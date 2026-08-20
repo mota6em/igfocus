@@ -60,6 +60,12 @@ export const Icons = {
       <path d="M8 8.75 10.9 6" />
     </Svg>
   ),
+  ghost: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M3.4 13.6V7a4.6 4.6 0 0 1 9.2 0v6.6l-1.5-1.2-1.6 1.2-1.5-1.2-1.5 1.2-1.6-1.2z" />
+      <path d="M6.4 6.9h.01M9.6 6.9h.01" strokeWidth={1.8} />
+    </Svg>
+  ),
   search: (p: IconProps) => (
     <Svg {...p}>
       <circle cx="7.2" cy="7.2" r="4.45" />

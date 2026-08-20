@@ -32,6 +32,14 @@ export const PRESETS: Preset[] = [
     },
   },
   {
+    id: 'ghost',
+    label: 'Ghost',
+    description: 'Read and watch without reporting any of it back. Nothing else changes.',
+    // The four signals are already on by default; the master switch is what
+    // arms them, so it's the only key this preset needs to state.
+    values: { ghostMode: true },
+  },
+  {
     id: 'performance',
     label: 'Performance Saver',
     description: 'Blocks video and images for the lightest possible page.',

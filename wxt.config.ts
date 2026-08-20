@@ -5,7 +5,11 @@ export default defineConfig({
   manifest: {
     name: 'IGFocus',
     description: 'Instagram, on your terms.',
-    permissions: ['storage'],
+    // `declarativeNetRequestWithHostAccess` rather than the plain
+    // `declarativeNetRequest`: the rules only ever fire on instagram.com,
+    // which the host permission below already covers, and this way the
+    // install prompt gains nothing about "blocking content on any site".
+    permissions: ['storage', 'declarativeNetRequestWithHostAccess'],
     host_permissions: ['*://*.instagram.com/*'],
     action: { default_title: 'IGFocus' },
   },

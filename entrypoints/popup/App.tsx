@@ -3,7 +3,7 @@ import {
   CATEGORIES,
   DEFAULT_SETTINGS,
   FEATURES,
-  isActive,
+  activeCount,
   type FeatureValue,
   type Settings,
 } from '@/src/config/features';
@@ -121,8 +121,8 @@ export default function App() {
   }, [query, lang]);
 
   const searching = query.trim().length > 0;
-  const activeTotal = FEATURES.filter((f) => isActive(f, settings[f.id])).length;
-  const isDefault = FEATURES.every((f) => !isActive(f, settings[f.id]));
+  const activeTotal = activeCount(FEATURES, settings);
+  const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
 
   if (!ready) return <div className="h-[320px]" aria-busy="true" />;
 

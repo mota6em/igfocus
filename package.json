@@ -11,6 +11,7 @@
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
     "compile": "tsc --noEmit",
+    "check:ghost": "node tools/check-ghost.mjs",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

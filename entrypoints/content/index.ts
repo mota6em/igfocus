@@ -1,5 +1,6 @@
 import './style.css';
 import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
+import { activeGhostSignals } from '@/src/config/ghost';
 import { FEATURES, type Settings } from '@/src/config/features';
 
 const TAB_TITLE = 'IGFocus';
@@ -27,6 +28,10 @@ export default defineContentScript({
 
       for (const feature of FEATURES) {
         if (feature.type !== 'toggle') continue;
+        // Ghost Mode acts on the network rather than the DOM, and a class on
+        // <html> would tell the page precisely which receipts are being
+        // blocked — which is the one thing this feature exists to withhold.
+        if (feature.category === 'privacy') continue;
         root.classList.toggle(`igf-${feature.id}`, enabled && settings[feature.id] === true);
       }
 
@@ -354,6 +359,29 @@ export default defineContentScript({
       window.addEventListener('igf:navigate', onNavigate);
     }
 
+    /* ── Ghost Mode bridge ─────────────────────────────────────────────
+       The page-world half of Ghost Mode (`entrypoints/ghost.content.ts`)
+       has Instagram's `fetch` but not storage, so which signals are armed
+       has to be posted across — on boot, on every settings change, and
+       again whenever that side announces itself, since the two scripts
+       start in no particular order.                                      */
+
+    function broadcastGhost() {
+      window.postMessage(
+        {
+          source: 'igfocus:ghost:config',
+          signals: activeGhostSignals(enabled, settings).map((signal) => signal.id),
+        },
+        '*',
+      );
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.source !== window) return;
+      if ((event.data as { source?: string } | null)?.source !== 'igfocus:ghost:ready') return;
+      broadcastGhost();
+    });
+
     /* ── Boot ──────────────────────────────────────────────────────────── */
 
     [enabled, settings] = await Promise.all([
@@ -362,6 +390,7 @@ export default defineContentScript({
     ]);
 
     applyClasses();
+    broadcastGhost();
     redirectIfNeeded(false);
     patchHistory();
 
@@ -381,6 +410,7 @@ export default defineContentScript({
 
     function onSettingsChanged() {
       applyClasses();
+      broadcastGhost();
       runPasses();
       if (videoNeedsReload) location.reload();
     }

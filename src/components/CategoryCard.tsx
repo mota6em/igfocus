@@ -1,5 +1,6 @@
 import type { Category, Feature, FeatureValue, Settings } from '@/src/config/features';
-import { isActive } from '@/src/config/features';
+import { activeCount as countActive } from '@/src/config/features';
+import { GHOST_MASTER, isGhostSignal } from '@/src/config/ghost';
 import type { LangCode } from '@/src/lib/storage';
 import { t, tr } from '@/src/lib/i18n';
 import { Icon, Icons } from './Icons';
@@ -28,7 +29,8 @@ export function CategoryCard({
   onChange,
   lang,
 }: CategoryCardProps) {
-  const activeCount = features.filter((f) => isActive(f, settings[f.id])).length;
+  const activeCount = countActive(features, settings);
+  const ghosting = settings[GHOST_MASTER] === true;
   const panelId = `igf-panel-${category.id}`;
 
   return (
@@ -75,6 +77,7 @@ export function CategoryCard({
             value={settings[feature.id]}
             onChange={(value) => onChange(feature.id, value)}
             lang={lang}
+            gated={isGhostSignal(feature.id) && !ghosting}
           />
         ))}
       </div>

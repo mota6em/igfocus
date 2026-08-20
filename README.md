@@ -14,6 +14,7 @@ npm run dev      # launches Chrome with the extension loaded, with HMR
 npm run build    # production build → .output/chrome-mv3
 npm run zip      # packaged for the Web Store
 npm run compile  # typecheck
+npm run check:ghost  # assert Ghost Mode's patterns against real request shapes
 ```
 
 To load a production build by hand: `chrome://extensions` → Developer mode →
@@ -26,19 +27,22 @@ the content-script selectors have only been written against Chrome.
 
 ```
 entrypoints/
-  popup/          React popup — App.tsx is the only stateful component
-  content/        index.ts applies classes to <html>; style.css does the hiding
-  background.ts   opens the popup when the in-page sidebar row is clicked
+  popup/            React popup — App.tsx is the only stateful component
+  content/          index.ts applies classes to <html>; style.css does the hiding
+  ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
+  background.ts     opens the popup, and owns Ghost Mode's network rules
 src/
   config/
-    features.ts   every toggle in the product, as data
-    presets.ts    Minimal / Light Focus / Performance Saver
-  components/     popup UI
+    features.ts     every toggle in the product, as data
+    ghost.ts        what Ghost Mode blocks, as data
+    presets.ts      Minimal / Light Focus / Ghost / Performance Saver
+  components/       popup UI
   lib/
-    storage.ts    chrome.storage.sync items, shared by popup and content script
-    i18n.ts       twelve languages, flat key/value per language
+    storage.ts      chrome.storage.sync items, shared by popup and content script
+    i18n.ts         twelve languages, flat key/value per language
 tools/
-  gen-icons.mjs   rasterizes the logo to public/icon/*.png
+  gen-icons.mjs     rasterizes the logo to public/icon/*.png
+  check-ghost.mjs   asserts Ghost Mode's patterns against real request shapes
 ```
 
 ## Adding a feature
@@ -96,6 +100,63 @@ item. A content script can't open the toolbar popup itself, so it messages the
 background, which calls `action.openPopup()` (Chrome 127+) and falls back to
 opening `popup.html` in a small window.
 
+## Ghost Mode
+
+Every other feature in IGFocus changes what you see. Ghost Mode changes what
+Instagram is told: story views, DM read receipts, typing indicators and live
+join notifications never leave the browser. It ships off, and the four signals
+under it are refinements — they do nothing until the master switch is on.
+
+Instagram reports activity over three transports, so Ghost Mode has three
+blockers, all driven from one definition in `src/config/ghost.ts`:
+
+- **`declarativeNetRequest`** dynamic rules, rebuilt in the background whenever
+  the settings change, for the plain REST receipts (`/api/v1/stories/reel/seen`,
+  `/api/v1/direct_v2/threads/*/items/*/seen`, and so on). Rules live in the
+  browser rather than in the service worker, which is what makes them survive
+  the worker being killed. Rule ids are derived from each signal's position, so
+  a toggle always owns the same ids and a stale rule can't outlive it.
+- **A page-world interceptor** (`entrypoints/ghost.content.ts`, `world: "MAIN"`)
+  patching `fetch`, `XMLHttpRequest`, `navigator.sendBeacon` and
+  `WebSocket.prototype.send`. This exists because Instagram batches unrelated
+  work through `/api/graphql`: a "mark this thread read" mutation travels down
+  the same URL as the query that fetched the messages, so blocking the URL would
+  break the inbox and only the payload can tell them apart. A content script in
+  the isolated world gets its own `fetch`, not Instagram's — hence `MAIN`.
+- **Frame filtering** on the realtime socket, since the typing beacon rides
+  Instagram's MQTT-over-WebSocket connection far more often than HTTP. The
+  connection stays open and single frames are dropped; binary frames are passed
+  through untouched, because guessing at a compressed MQTT payload risks cutting
+  a real message.
+
+The page world can't read `chrome.storage`, so the isolated content script posts
+the armed signal list across with `window.postMessage`. The two scripts start in
+no particular order, so the page-world half announces itself and the other side
+replies — and until it hears anything, it blocks nothing.
+
+Everything is written to fail open. A receipt that slips through is a privacy
+miss; a pattern greedy enough to swallow the request that *sends* a message is a
+broken inbox, and that failure is silent. `npm run check:ghost` asserts both
+halves of that against a table of real request shapes — the second half of the
+table is ordinary traffic that must go through untouched.
+
+Blocked requests are answered locally with `{"status":"ok"}` rather than failing,
+so Instagram's own retry logic stays quiet.
+
+### Ghost Mode caveats
+
+- **Blocking a receipt is not the same as being invisible.** Instagram can
+  reconstruct a view server-side whenever the client had to fetch the media, and
+  what its endpoints are called changes without notice. Treat this as best
+  effort, not a guarantee, and re-run `npm run check:ghost` after any Instagram
+  change that makes it look like receipts are getting through.
+- Read receipts are reciprocal by design. Blocking yours does not stop you
+  seeing other people's.
+- Blocking live viewer heartbeats can stop the viewer count and comment stream
+  updating, which is why that one is marked experimental.
+- Automating around Instagram's client behaviour is very likely against its
+  terms of use. That's a decision for whoever installs this.
+
 ### A caveat worth knowing
 
 Instagram's class names are generated and rotate without notice, so the selectors
@@ -120,4 +181,6 @@ meet WCAG AA in both themes, and all motion is 150–200ms ease-out behind a
 Feature descriptions are English-only in the tooltip; labels, categories, presets
 and all popup chrome are translated. The selectors have been written against
 Instagram's current DOM and exercised against a fixture that mimics it, but not
-verified against a live logged-in session — see the caveat above.
+verified against a live logged-in session — see the caveat above. The same is
+true of Ghost Mode: its patterns are asserted against recorded request shapes by
+`npm run check:ghost`, not against live traffic from a logged-in account.

@@ -10,13 +10,15 @@ interface FeatureRowProps {
   value: FeatureValue;
   onChange: (value: FeatureValue) => void;
   lang: LangCode;
+  /** Set on a row that belongs to a switch that is currently off. */
+  gated?: boolean;
 }
 
 /**
  * One row for every control type. New control types get a branch here and
  * nothing else in the tree changes.
  */
-export function FeatureRow({ feature, value, onChange, lang }: FeatureRowProps) {
+export function FeatureRow({ feature, value, onChange, lang, gated }: FeatureRowProps) {
   const labelId = useId();
   const tipId = useId();
   const label = tr(lang, `feature.${feature.id}`, feature.label);
@@ -30,6 +32,7 @@ export function FeatureRow({ feature, value, onChange, lang }: FeatureRowProps) 
             onChange={onChange}
             labelledBy={labelId}
             describedBy={feature.description ? tipId : undefined}
+            disabled={gated}
           />
         );
       case 'select':
@@ -72,7 +75,14 @@ export function FeatureRow({ feature, value, onChange, lang }: FeatureRowProps) 
   })();
 
   return (
-    <div className="flex items-center justify-between gap-3 py-[7px]">
+    <div
+      className={[
+        'flex items-center justify-between gap-3 py-[7px]',
+        // Kept legible rather than greyed to nothing: a gated row still has to
+        // say what it would do once the switch above it is on.
+        gated ? 'opacity-55' : '',
+      ].join(' ')}
+    >
       <span className="flex min-w-0 items-center gap-1.5">
         <span id={labelId} className="t-label truncate text-ink">
           {label}

@@ -6,10 +6,13 @@
  * `entrypoints/content/style.css`. No layout code should ever need to change.
  */
 
+import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
+
 export type CategoryId =
   | 'feed'
   | 'stories'
   | 'messages'
+  | 'privacy'
   | 'social'
   | 'appearance'
   | 'data';
@@ -55,6 +58,7 @@ export const CATEGORIES: Category[] = [
   { id: 'feed', label: 'Feed & Discovery', icon: 'compass' },
   { id: 'stories', label: 'Stories', icon: 'circle' },
   { id: 'messages', label: 'Messages & Navigation', icon: 'message' },
+  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost' },
   { id: 'social', label: 'Social Signals', icon: 'heart' },
   { id: 'appearance', label: 'Appearance', icon: 'palette' },
   { id: 'data', label: 'Data & Performance', icon: 'gauge' },
@@ -158,6 +162,56 @@ export const FEATURES: Feature[] = [
     category: 'messages',
     label: 'Hide the Threads button',
     description: 'Removes the Threads cross-promo from the navigation menu.',
+  },
+
+  // ── Ghost Mode ────────────────────────────────────────────────────────
+  // The one group that acts on the network rather than the DOM. `ghostMode`
+  // is the master switch; the four below refine it and do nothing on their
+  // own. See `src/config/ghost.ts` for what each one actually blocks.
+  {
+    id: 'ghostMode',
+    type: 'toggle',
+    default: false,
+    category: 'privacy',
+    label: 'Ghost Mode',
+    description:
+      'Stops Instagram reporting your activity back: story views, DM read receipts, typing indicators and live-viewer joins. Everything below is part of it.',
+  },
+  {
+    id: 'blockStorySeen',
+    type: 'toggle',
+    default: true,
+    category: 'privacy',
+    label: 'Block story view receipts',
+    description:
+      'Watch stories without appearing in the viewer list. The story still plays normally for you.',
+  },
+  {
+    id: 'blockDmSeen',
+    type: 'toggle',
+    default: true,
+    category: 'privacy',
+    label: 'Block DM read receipts',
+    description:
+      'Read messages without sending a "Seen" back. Your own unread badges stay accurate.',
+  },
+  {
+    id: 'blockTyping',
+    type: 'toggle',
+    default: true,
+    category: 'privacy',
+    label: 'Block typing indicators',
+    description: 'The other side never sees the three dots while you write.',
+  },
+  {
+    id: 'blockLiveJoin',
+    type: 'toggle',
+    default: true,
+    category: 'privacy',
+    label: 'Block live join notifications',
+    description:
+      'Watch a live broadcast without announcing your arrival. The viewer count may stop updating.',
+    experimental: true,
   },
 
   // ── Social Signals ────────────────────────────────────────────────────
@@ -273,4 +327,21 @@ export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
 export function isActive(feature: Feature, value: FeatureValue | undefined): boolean {
   if (value === undefined) return false;
   return value !== feature.default;
+}
+
+const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
+
+/**
+ * The badge counts, which need one exception: Ghost Mode's signals ship on by
+ * default and do nothing until the master switch is thrown, so they count as
+ * armed rather than as changed. Otherwise switching one *off* would read as a
+ * feature doing work.
+ */
+export function activeCount(features: Feature[], settings: Settings): number {
+  const ghosting = settings[GHOST_MASTER] === true;
+  return features.filter((feature) =>
+    GHOST_SIGNAL_IDS.has(feature.id)
+      ? ghosting && settings[feature.id] === true
+      : isActive(feature, settings[feature.id]),
+  ).length;
 }
