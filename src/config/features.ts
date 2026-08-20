@@ -1,0 +1,276 @@
+/**
+ * The single source of truth for the whole popup.
+ *
+ * Every toggle, dropdown and color picker in the UI is rendered from this
+ * array — adding feature #20 means adding one entry here and one CSS rule in
+ * `entrypoints/content/style.css`. No layout code should ever need to change.
+ */
+
+export type CategoryId =
+  | 'feed'
+  | 'stories'
+  | 'messages'
+  | 'social'
+  | 'appearance'
+  | 'data';
+
+export type FeatureValue = boolean | string;
+
+interface BaseFeature {
+  id: string;
+  label: string;
+  category: CategoryId;
+  /** Shown in the info tooltip. Required for anything ambiguous. */
+  description?: string;
+  experimental?: boolean;
+}
+
+export interface ToggleFeature extends BaseFeature {
+  type: 'toggle';
+  default: boolean;
+}
+
+export interface SelectFeature extends BaseFeature {
+  type: 'select';
+  default: string;
+  options: { value: string; label: string }[];
+}
+
+export interface ColorFeature extends BaseFeature {
+  type: 'color';
+  /** Empty string means "don't override". */
+  default: string;
+}
+
+export type Feature = ToggleFeature | SelectFeature | ColorFeature;
+
+export interface Category {
+  id: CategoryId;
+  label: string;
+  /** Key into the icon map in `src/components/Icons.tsx`. */
+  icon: string;
+}
+
+export const CATEGORIES: Category[] = [
+  { id: 'feed', label: 'Feed & Discovery', icon: 'compass' },
+  { id: 'stories', label: 'Stories', icon: 'circle' },
+  { id: 'messages', label: 'Messages & Navigation', icon: 'message' },
+  { id: 'social', label: 'Social Signals', icon: 'heart' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'data', label: 'Data & Performance', icon: 'gauge' },
+];
+
+export const FEATURES: Feature[] = [
+  // ── Feed & Discovery ──────────────────────────────────────────────────
+  {
+    id: 'disableFeed',
+    type: 'toggle',
+    default: false,
+    category: 'feed',
+    label: 'Disable Feed',
+    description:
+      'Hides the entire home timeline. Instagram still loads, but the main column stays empty.',
+    experimental: true,
+  },
+  {
+    id: 'disableRecommendations',
+    type: 'toggle',
+    default: false,
+    category: 'feed',
+    label: 'Disable suggested posts',
+    description:
+      'Removes "Suggested for you" posts from the feed, leaving posts from people you actually follow.',
+  },
+  {
+    id: 'hideSuggestedRail',
+    type: 'toggle',
+    default: false,
+    category: 'feed',
+    label: 'Hide "Suggested for you" sidebar',
+    description:
+      'Removes the account-suggestion rail beside the feed, without touching the feed itself.',
+  },
+  {
+    id: 'disableExplore',
+    type: 'toggle',
+    default: false,
+    category: 'feed',
+    label: 'Disable Explore page',
+    description: 'Hides the Explore entry in the sidebar and blanks the Explore page itself.',
+  },
+  {
+    id: 'disableReels',
+    type: 'toggle',
+    default: false,
+    category: 'feed',
+    label: 'Disable Reels page & Reels videos',
+    description: 'Hides the Reels tab and any Reel that appears inline in the feed.',
+  },
+
+  // ── Stories ───────────────────────────────────────────────────────────
+  {
+    id: 'hideStoriesHome',
+    type: 'toggle',
+    default: false,
+    category: 'stories',
+    label: 'Hide Stories section',
+    description: 'Removes the Stories tray from the main page only. Stories stay reachable elsewhere.',
+  },
+  {
+    id: 'disableStoriesEverywhere',
+    type: 'toggle',
+    default: false,
+    category: 'stories',
+    label: 'Disable Stories everywhere',
+    description: 'Removes the Stories tray, story rings on avatars, and the story viewer site-wide.',
+  },
+
+  // ── Messages & Navigation ─────────────────────────────────────────────
+  {
+    id: 'grayNewMessages',
+    type: 'toggle',
+    default: false,
+    category: 'messages',
+    label: 'Gray out "New messages" labels',
+    description: 'Keeps unread badges visible but drains their color so they stop pulling your eye.',
+  },
+  {
+    id: 'disableNewMessages',
+    type: 'toggle',
+    default: false,
+    category: 'messages',
+    label: 'Disable "New messages" labels entirely',
+    description: 'Hides unread counts and badges completely. Overrides the gray-out option.',
+  },
+  {
+    id: 'jumpToDirect',
+    type: 'toggle',
+    default: false,
+    category: 'messages',
+    label: 'Jump straight to Direct',
+    description:
+      'Opening instagram.com sends you to your inbox instead of the feed. Navigating back home still works.',
+  },
+  {
+    id: 'hideThreads',
+    type: 'toggle',
+    default: false,
+    category: 'messages',
+    label: 'Hide the Threads button',
+    description: 'Removes the Threads cross-promo from the navigation menu.',
+  },
+
+  // ── Social Signals ────────────────────────────────────────────────────
+  {
+    id: 'disableCounts',
+    type: 'toggle',
+    default: false,
+    category: 'social',
+    label: 'Disable like & follower counts',
+    description: 'Hides the numbers on posts and profiles. The actions themselves still work.',
+  },
+  {
+    id: 'disableComments',
+    type: 'toggle',
+    default: false,
+    category: 'social',
+    label: 'Disable Comments',
+    description: 'Hides comment threads and the comment composer under posts.',
+    experimental: true,
+  },
+  {
+    id: 'disableNotes',
+    type: 'toggle',
+    default: false,
+    category: 'social',
+    label: 'Disable Notes',
+    description: 'Removes the Notes bubbles above your inbox list.',
+    experimental: true,
+  },
+
+  // ── Appearance ────────────────────────────────────────────────────────
+  {
+    id: 'grayscale',
+    type: 'toggle',
+    default: false,
+    category: 'appearance',
+    label: 'Grayscale mode',
+    description: 'Drains all color from Instagram. Photos stay legible, but far less pull.',
+    experimental: true,
+  },
+  {
+    id: 'squareCorners',
+    type: 'toggle',
+    default: false,
+    category: 'appearance',
+    label: 'Force square corners & avatars',
+    description: 'Removes every border radius, including the circular crop on profile pictures.',
+  },
+  {
+    id: 'fontOverride',
+    type: 'select',
+    default: '',
+    category: 'appearance',
+    label: 'Site-wide font',
+    description: 'Replaces Instagram’s typeface with one of your own.',
+    options: [
+      { value: '', label: 'Instagram default' },
+      { value: 'Noto Sans', label: 'Noto Sans' },
+      { value: 'Inter', label: 'Inter' },
+      { value: 'Georgia', label: 'Georgia' },
+      { value: 'system-ui', label: 'System UI' },
+      { value: 'ui-monospace, SFMono-Regular, Menlo, monospace', label: 'Monospace' },
+    ],
+  },
+  {
+    id: 'accentColor',
+    type: 'color',
+    default: '',
+    category: 'appearance',
+    label: 'Accent color',
+    description: 'Recolors links, buttons and the active navigation state.',
+  },
+  {
+    id: 'renameTab',
+    type: 'toggle',
+    default: true,
+    category: 'appearance',
+    label: 'Rename browser tab to IGFocus',
+    description:
+      'The tab reads "IGFocus" instead of announcing Instagram every time you glance at it.',
+  },
+
+  // ── Data & Performance ────────────────────────────────────────────────
+  {
+    id: 'blockVideos',
+    type: 'toggle',
+    default: false,
+    category: 'data',
+    label: 'Block all videos',
+    description: 'Stops video elements from loading or playing anywhere on the site.',
+  },
+  {
+    id: 'blockImages',
+    type: 'toggle',
+    default: false,
+    category: 'data',
+    label: 'Block all images',
+    description: 'Stops photos from loading. Heavy-handed, but the fastest Instagram there is.',
+  },
+];
+
+export const FEATURES_BY_ID: Record<string, Feature> = Object.fromEntries(
+  FEATURES.map((f) => [f.id, f]),
+);
+
+export type Settings = Record<string, FeatureValue>;
+
+export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
+  FEATURES.map((f) => [f.id, f.default]),
+);
+
+/** A feature counts toward a category's "N active" badge when it isn't at its default. */
+export function isActive(feature: Feature, value: FeatureValue | undefined): boolean {
+  if (value === undefined) return false;
+  return value !== feature.default;
+}

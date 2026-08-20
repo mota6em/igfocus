@@ -1,0 +1,57 @@
+import { DEFAULT_SETTINGS, FEATURES, type Settings } from './features';
+
+export interface Preset {
+  id: string;
+  label: string;
+  description: string;
+  /** Only the keys this preset cares about; everything else resets to default. */
+  values: Settings;
+}
+
+/** Every boolean toggle on. Selects and colors stay at their defaults. */
+const everythingOn: Settings = Object.fromEntries(
+  FEATURES.filter((f) => f.type === 'toggle').map((f) => [f.id, true]),
+);
+
+export const PRESETS: Preset[] = [
+  {
+    id: 'minimal',
+    label: 'Minimal',
+    description: 'Every feature on. Instagram stripped to its bones.',
+    values: everythingOn,
+  },
+  {
+    id: 'lightFocus',
+    label: 'Light Focus',
+    description: 'Feed recommendations and Stories out of the way. Everything else stays.',
+    values: {
+      disableRecommendations: true,
+      hideSuggestedRail: true,
+      hideStoriesHome: true,
+      disableReels: true,
+    },
+  },
+  {
+    id: 'performance',
+    label: 'Performance Saver',
+    description: 'Blocks video and images for the lightest possible page.',
+    values: {
+      blockVideos: true,
+      blockImages: true,
+      disableReels: true,
+      grayscale: true,
+    },
+  },
+];
+
+/** A preset is "applied" when the current settings match it exactly. */
+export function matchesPreset(settings: Settings, preset: Preset): boolean {
+  return Object.keys(DEFAULT_SETTINGS).every((key) => {
+    const expected = preset.values[key] ?? DEFAULT_SETTINGS[key];
+    return settings[key] === expected;
+  });
+}
+
+export function applyPreset(preset: Preset): Settings {
+  return { ...DEFAULT_SETTINGS, ...preset.values };
+}

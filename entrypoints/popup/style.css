@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * One palette, two themes. Everything downstream reads these tokens, so
+   * the accent gradient can be spent in exactly one place (the logomark)
+   * without every component knowing about it.
+   */
+  :root {
+    --igf-surface: 255 255 255;
+    --igf-raised: 249 249 251;
+    --igf-line: 228 228 234;
+    --igf-ink: 18 18 23;
+    --igf-muted: 92 92 105;
+    --igf-faint: 138 138 152;
+    --igf-accent: 124 58 237;
+    --igf-accent-ink: 255 255 255;
+  }
+
+  :root.dark {
+    --igf-surface: 15 15 19;
+    --igf-raised: 24 24 30;
+    --igf-line: 40 40 49;
+    --igf-ink: 244 244 248;
+    --igf-muted: 163 163 176;
+    --igf-faint: 118 118 132;
+    --igf-accent: 167 114 255;
+    --igf-accent-ink: 18 18 23;
+  }
+
+  html,
+  body {
+    width: 384px;
+    margin: 0;
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+  }
+
+  /* A visible focus ring on every interactive element, not just a color shift. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-surface rounded-md;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* The type scale. Three distinct steps, so the list stops reading as a wall. */
+  .t-title {
+    @apply text-[15px] font-semibold leading-tight tracking-[-0.01em];
+  }
+  .t-section {
+    @apply text-[13px] font-semibold leading-tight tracking-[-0.005em];
+  }
+  .t-label {
+    @apply text-[13px] font-normal leading-snug;
+  }
+  .t-help {
+    @apply text-[11px] font-normal leading-relaxed text-muted;
+  }
+  .t-meta {
+    @apply text-[10px] font-medium uppercase tracking-[0.07em] text-faint;
+  }
+}
+
+/* Scrollbar, quietly. */
+.scroll-area::-webkit-scrollbar {
+  width: 10px;
+}
+.scroll-area::-webkit-scrollbar-thumb {
+  @apply rounded-full border-4 border-solid border-transparent bg-clip-content;
+  background-color: rgb(var(--igf-line));
+}
