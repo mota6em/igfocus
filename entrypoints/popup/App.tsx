@@ -23,7 +23,10 @@ import { OffState } from '@/src/components/OffState';
 import { PresetBar } from '@/src/components/PresetBar';
 import { SearchBar } from '@/src/components/SearchBar';
 import { CategoryCard } from '@/src/components/CategoryCard';
+import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
+import { PartnersCard } from '@/src/components/PartnersCard';
 import { Icons } from '@/src/components/Icons';
+import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -174,9 +177,23 @@ export default function App() {
                   onToggleOpen={() => toggleCategory(category.id)}
                   onChange={updateFeature}
                   lang={lang}
+                  footer={
+                    category.id !== 'stories'
+                      ? undefined
+                      : // While Auto-Like is under patch the meter would only
+                        // ever read zero, so the card says why instead.
+                        !AUTOLIKE_AVAILABLE
+                        ? <PatchNote text={t(lang, 'autoLikePatch')} />
+                        : settings[AUTOLIKE_MASTER] === true
+                          ? <AutoLikeMeter lang={lang} />
+                          : undefined
+                  }
                 />
               ))
             )}
+            {/* Only when the list is whole: a search is a request for matches,
+                and the partners board isn't one of them. */}
+            {searching ? null : <PartnersCard lang={lang} />}
           </div>
 
           <div className="flex shrink-0 items-center justify-between border-t border-line px-3 py-2">
@@ -197,6 +214,18 @@ export default function App() {
       )}
 
       <Footer lang={lang} />
+    </div>
+  );
+}
+
+/** The note a card carries while one of its features is offline for a patch. */
+function PatchNote({ text }: { text: string }) {
+  return (
+    <div className="mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">
+      <span className="mt-[1px] shrink-0 text-accent">
+        <Icons.wrench className="h-[14px] w-[14px]" />
+      </span>
+      <p className="t-help text-ink/80">{text}</p>
     </div>
   );
 }

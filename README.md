@@ -1,7 +1,49 @@
-# IGFocus
+<h1 align="center">IGFocus</h1>
 
-Instagram, on your terms. A Manifest V3 extension that strips the feed, Reels,
-Stories, vanity metrics and more out of instagram.com, from a settings popup.
+<p align="center"><strong>Instagram, on your terms.</strong></p>
+
+<p align="center">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
+  <img alt="Chrome &amp; Firefox" src="https://img.shields.io/badge/Chrome%20%26%20Firefox-supported-7C3AED">
+  <img alt="28 features" src="https://img.shields.io/badge/features-28-7C3AED">
+  <img alt="12 languages" src="https://img.shields.io/badge/languages-12-7C3AED">
+  <img alt="No tracking" src="https://img.shields.io/badge/telemetry-none-16A34A">
+</p>
+
+Instagram is built to keep you there. IGFocus takes it apart from the inside: a
+Manifest V3 extension that strips the feed, Reels, Stories, Explore, comments
+and vanity metrics out of instagram.com — each one a switch in a popup, none of
+them permanent, all of them yours.
+
+**Keep the parts you actually use. Delete the rest.**
+
+### Why people install it
+
+- **Kill the infinite scroll, keep your DMs.** Disable the feed, Explore and
+  Reels while messages, search and profiles keep working exactly as before. Or
+  land straight in your inbox and never see a timeline at all.
+- **Ghost Mode.** Read DMs without sending "Seen". Watch stories without
+  joining the viewer list. No typing dots, no live-join notification. It blocks
+  the receipts across all four transports Instagram uses — including the
+  SharedWorker that quietly sends the second copy.
+- **Turn the dopamine off.** Hide like and follower counts, drain the color out
+  of the whole site, square every corner, swap the typeface, pick your own
+  accent.
+- **Faster, lighter Instagram.** Block videos, block images, or both.
+- **Four presets, one tap.** Minimal · Light Focus · Ghost · Performance Saver.
+- **Twelve languages**, right-to-left included.
+- **Nothing leaves your browser.** No analytics, no accounts, no servers, no
+  ads. Settings live in your own browser profile. The whole thing is readable in
+  an afternoon, and you're reading it now.
+
+### Support the project
+
+IGFocus is free and always will be. If it saved you an hour of scrolling, put
+something behind it — **[PayPal](https://paypal.me/mota6em)**,
+**[Revolut](https://revolut.me/mota6em)** or
+**[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em`. Put your Instagram
+`@handle` in the payment note and you can take one of the three seats on the
+partners board inside the popup. 👑
 
 ## Running it
 
@@ -14,7 +56,8 @@ npm run dev      # launches Chrome with the extension loaded, with HMR
 npm run build    # production build → .output/chrome-mv3
 npm run zip      # packaged for the Web Store
 npm run compile  # typecheck
-npm run check:ghost  # assert Ghost Mode's patterns against real request shapes
+npm run check:ghost          # assert Ghost Mode's patterns against real request shapes
+npm run check:ghost:runtime  # run the interceptor itself, in a stand-in page and worker
 ```
 
 To load a production build by hand: `chrome://extensions` → Developer mode →
@@ -30,19 +73,27 @@ entrypoints/
   popup/            React popup — App.tsx is the only stateful component
   content/          index.ts applies classes to <html>; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
-  background.ts     opens the popup, and owns Ghost Mode's network rules
+  autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
+  background.ts     opens the popup, owns Ghost Mode's rules and the like budget
 src/
   config/
     features.ts     every toggle in the product, as data
     ghost.ts        what Ghost Mode blocks, as data
+    autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
+    support.ts      donation destinations and the partners board
     presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
   lib/
-    storage.ts      chrome.storage.sync items, shared by popup and content script
+    storage.ts      chrome.storage items, shared by popup and content scripts
+    messages.ts     the content ⇄ background protocol
     i18n.ts         twelve languages, flat key/value per language
 tools/
   gen-icons.mjs     rasterizes the logo to public/icon/*.png
   check-ghost.mjs   asserts Ghost Mode's patterns against real request shapes
+  check-ghost-runtime.mjs
+                    boots the built interceptor and pushes a receipt down every
+                    transport it patches, workers included
+  check-autolike.mjs  simulates a week of watching against the like caps
 ```
 
 ## Adding a feature
@@ -107,41 +158,78 @@ Instagram is told: story views, DM read receipts, typing indicators and live
 join notifications never leave the browser. It ships off, and the four signals
 under it are refinements — they do nothing until the master switch is on.
 
-Instagram reports activity over three transports, so Ghost Mode has three
+Instagram reports activity over four transports, so Ghost Mode has four
 blockers, all driven from one definition in `src/config/ghost.ts`:
 
 - **`declarativeNetRequest`** dynamic rules, rebuilt in the background whenever
   the settings change, for the plain REST receipts (`/api/v1/stories/reel/seen`,
-  `/api/v1/direct_v2/threads/*/items/*/seen`, and so on). Rules live in the
-  browser rather than in the service worker, which is what makes them survive
-  the worker being killed. Rule ids are derived from each signal's position, so
-  a toggle always owns the same ids and a stale rule can't outlive it.
+  `/api/v1/direct_v2/threads/*/items/*/seen`, and so on) and for the GraphQL
+  calls that name themselves in the query string. Rules live in the browser
+  rather than in the service worker, which is what makes them survive the worker
+  being killed. Rule ids are derived from each signal's position, so a toggle
+  always owns the same ids and a stale rule can't outlive it.
 - **A page-world interceptor** (`entrypoints/ghost.content.ts`, `world: "MAIN"`)
   patching `fetch`, `XMLHttpRequest`, `navigator.sendBeacon` and
   `WebSocket.prototype.send`. This exists because Instagram batches unrelated
   work through `/api/graphql`: a "mark this thread read" mutation travels down
   the same URL as the query that fetched the messages, so blocking the URL would
   break the inbox and only the payload can tell them apart. A content script in
-  the isolated world gets its own `fetch`, not Instagram's — hence `MAIN`.
+  the isolated world gets its own `fetch`, not Instagram's — hence `MAIN`. It
+  runs in every frame, because a same-origin frame is a way to reach a `fetch`
+  that was never patched.
 - **Frame filtering** on the realtime socket, since the typing beacon rides
   Instagram's MQTT-over-WebSocket connection far more often than HTTP. The
-  connection stays open and single frames are dropped; binary frames are passed
-  through untouched, because guessing at a compressed MQTT payload risks cutting
-  a real message.
+  connection stays open and single frames are dropped. Those frames are binary,
+  so they are scanned as bytes — an MQTT packet carries its topic as plain UTF-8
+  ahead of the payload, which is legible even when what follows is compressed. A
+  `Blob` can't be read without going async and is passed through.
+- **A shim around `Worker` and `SharedWorker`.** A DM read receipt is sent
+  twice: once from the page, and once as a confirmation from the SharedWorker
+  that backs the inbox. A worker has its own global scope and its own `fetch`,
+  so it never saw any of the above — blocking the first call still left "Seen"
+  showing. The constructor is wrapped to boot the worker from a blob that
+  installs the same interceptor and then loads Instagram's real bundle. A blob
+  URL keeps the page's origin, so the worker's cookies and network access are
+  unchanged. The cost is that a shimmed `SharedWorker` is keyed to a blob URL
+  and no longer shared between tabs, which is why it only happens while a signal
+  that needs it is actually armed.
 
 The page world can't read `chrome.storage`, so the isolated content script posts
-the armed signal list across with `window.postMessage`. The two scripts start in
-no particular order, so the page-world half announces itself and the other side
-replies — and until it hears anything, it blocks nothing.
+the armed signal list across with `window.postMessage`, and pushes changes into
+already-running workers over a `BroadcastChannel`. The two scripts start in no
+particular order, so the page-world half announces itself and the other side
+replies — and the other side stays quiet until storage has actually been read,
+because answering with the empty defaults would disarm the patches at exactly
+the moment they are meant to arm. A request that does beat the settings across
+is held for up to 1.5s rather than let through; if nothing ever answers, that
+grace period expires once and never again.
 
 Everything is written to fail open. A receipt that slips through is a privacy
 miss; a pattern greedy enough to swallow the request that *sends* a message is a
-broken inbox, and that failure is silent. `npm run check:ghost` asserts both
-halves of that against a table of real request shapes — the second half of the
-table is ordinary traffic that must go through untouched.
+broken inbox, and that failure is silent. Instagram's newer direct stack batches,
+so a payload can carry a read receipt and the message you just typed — anything
+that looks like a send is never dropped, whatever else is riding along with it.
+
+Two checks cover this. `npm run check:ghost` asserts the patterns against a
+table of real request shapes, half of which is ordinary traffic that must go
+through untouched. `npm run check:ghost:runtime` builds the interceptor exactly
+as production does, minifier and all, drops it into a stand-in page and pushes a
+receipt down every transport — then takes the blob it hands to the SharedWorker
+and runs *that* in a stand-in worker.
 
 Blocked requests are answered locally with `{"status":"ok"}` rather than failing,
 so Instagram's own retry logic stays quiet.
+
+### On the names
+
+Ghost Mode's first release matched DM receipts on a `Direct*` prefix that
+Instagram's web client does not use. The mutations are `useIGDMarkThreadAsRead`
+`Mutation` and its `…ValidationMutation` twin; story views go out as
+`PolarisStoriesV3SeenMutation`. Nothing matched, and because the whole design
+fails open, nothing looked wrong. Two things guard against a repeat: the
+patterns are shape-based rather than literal, and not one of them uses `\b` —
+these names arrive glued into camel case, where every word "boundary" sits
+between two word characters and the anchor can never match.
 
 ### Ghost Mode caveats
 
@@ -150,6 +238,10 @@ so Instagram's own retry logic stays quiet.
   what its endpoints are called changes without notice. Treat this as best
   effort, not a guarantee, and re-run `npm run check:ghost` after any Instagram
   change that makes it look like receipts are getting through.
+- **Turning Ghost Mode on mid-session doesn't reach a worker that already
+  started.** Instagram's inbox SharedWorker is booted once; if it was created
+  before the signal was armed, it is Instagram's own and stays that way until
+  the tab reloads. The page's own copy of the receipt is still blocked.
 - Read receipts are reciprocal by design. Blocking yours does not stop you
   seeing other people's.
 - Blocking live viewer heartbeats can stop the viewer count and comment stream
@@ -167,6 +259,72 @@ rings are `<canvas>` elements) is tagged with an `igf-*` class by a marker pass
 in JS first. Expect individual selectors to need maintenance after Instagram
 redesigns; the class-per-feature structure is meant to make that a one-line fix.
 
+## Story Auto-Liker — under patch
+
+> **Currently offline.** Instagram's story player changed and the click path is
+> no longer reliable against it, so the feature is locked: the switch in the
+> popup is inert, the content script returns before it observes anything, and
+> the card says why. A half-working automation on someone's real account is
+> worse than no automation.
+>
+> The quota arithmetic below is unchanged and still proven by
+> `npm run check:autolike`; only the DOM half is being rebuilt. One flag turns
+> the whole feature back on — `AUTOLIKE_AVAILABLE` in `src/config/autolike.ts`
+> — and nothing else needs to change when the patch lands.
+
+What it does, once it is back: the one feature that acts on the account instead
+of on the page, and the only one presets deliberately leave alone. It likes
+*some* of the stories you watch, while you watch them — it never opens a story
+by itself.
+
+The shape of one story, in `entrypoints/autolike.content.ts`:
+
+1. A story appears. It's identified by its URL plus the media source, because
+   the URL doesn't always change between slides.
+2. The dice are rolled once. At the default rate ~70% of stories survive this
+   step; the exact figure is re-drawn from a band each session, so the ratio is
+   never identical twice.
+3. A randomized 4–8.5s pause. Nothing is ever liked on arrival.
+4. Everything is re-checked: same story, tab still focused and visible, heart
+   still there and not already red.
+5. The tab asks the background worker for permission, clicks, and reports back.
+
+`entrypoints/background.ts` owns the budget, because the limit belongs to the
+account and a tab only knows about itself. It hands out one claim at a time and
+only counts a like once the click has actually gone out, so a story that turned
+out to be liked already costs nothing:
+
+| Limit | Value |
+| --- | --- |
+| Per hour | 25, then a cooldown of the rest of the hour plus 5–15 random minutes |
+| Per day | 120, local calendar day |
+| Between likes | 25s floor |
+| Never liked | sponsored stories, stories already liked, anything while the tab is unfocused |
+
+Counters live in `chrome.storage.local`, not `sync`: a rate limit that synced
+across devices would let two browsers spend the same budget twice. The popup
+reads them live under the toggle — *Likes today: X / 120*, the hour's usage, and
+a countdown when a cooldown is running.
+
+`npm run check:autolike` simulates a week of nonstop story-watching against the
+quota rules and asserts that no cap is ever exceeded, no two likes land closer
+than the floor, and every window rolls over when it should.
+
+### What "anti-detection" can and cannot mean here
+
+`isTrusted` cannot be forged from an extension's isolated world, and nothing in
+this code pretends otherwise. What the click does reproduce is the rest of what
+a real tap emits — the pointer/mouse sequence in browser order, real
+coordinates a few pixels off the button's centre, focus on the element — which
+is what React's handlers actually read.
+
+The caps are the real defence, and they are a defence against *pattern*, not
+against detection: the thing that gets accounts restricted is liking at machine
+speed, at machine regularity, and at 100% of what passes by. Automating any
+account is against Instagram's terms and carries risk that no amount of jitter
+removes. The feature ships off, is marked experimental, and — while the patch
+is outstanding — cannot be switched on at all.
+
 ## Accessibility
 
 Every toggle is a `role="switch"` with `aria-checked` and an explicit
@@ -183,4 +341,19 @@ and all popup chrome are translated. The selectors have been written against
 Instagram's current DOM and exercised against a fixture that mimics it, but not
 verified against a live logged-in session — see the caveat above. The same is
 true of Ghost Mode: its patterns are asserted against recorded request shapes by
-`npm run check:ghost`, not against live traffic from a logged-in account.
+`npm run check:ghost`, and the interceptor around them is booted and driven by
+`npm run check:ghost:runtime` — but neither has seen live traffic from a
+logged-in account, and the endpoint names came from published research rather
+than from a capture of your own session.
+
+The Auto-Liker's arithmetic is covered by `npm run check:autolike`, but its DOM
+half — finding the active story's heart, and the click landing — has the same
+"written against the current DOM, not verified against a live session" caveat as
+everything else here. Its `aria-label` matching covers the twelve languages the
+popup ships; an Instagram UI in any other language is a no-op rather than a
+guess. All of that is moot while the feature is locked, and re-verifying it
+against a live session is what the patch is for.
+
+The partners board in `src/config/support.ts` is filled in by hand per release
+from real payment notes; nothing on it is ever generated, and an unclaimed seat
+is shown empty rather than padded out with an invented name.

@@ -1,6 +1,7 @@
 import type { Category, Feature, FeatureValue, Settings } from '@/src/config/features';
-import { activeCount as countActive } from '@/src/config/features';
+import { activeCount as countActive, isAutoLikeOption } from '@/src/config/features';
 import { GHOST_MASTER, isGhostSignal } from '@/src/config/ghost';
+import { AUTOLIKE_MASTER } from '@/src/config/autolike';
 import type { LangCode } from '@/src/lib/storage';
 import { t, tr } from '@/src/lib/i18n';
 import { Icon, Icons } from './Icons';
@@ -14,6 +15,8 @@ interface CategoryCardProps {
   onToggleOpen: () => void;
   onChange: (id: string, value: FeatureValue) => void;
   lang: LangCode;
+  /** Rendered under the rows. Used for the Auto-Liker's counters. */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -28,9 +31,11 @@ export function CategoryCard({
   onToggleOpen,
   onChange,
   lang,
+  footer,
 }: CategoryCardProps) {
   const activeCount = countActive(features, settings);
   const ghosting = settings[GHOST_MASTER] === true;
+  const liking = settings[AUTOLIKE_MASTER] === true;
   const panelId = `igf-panel-${category.id}`;
 
   return (
@@ -77,9 +82,13 @@ export function CategoryCard({
             value={settings[feature.id]}
             onChange={(value) => onChange(feature.id, value)}
             lang={lang}
-            gated={isGhostSignal(feature.id) && !ghosting}
+            gated={
+              (isGhostSignal(feature.id) && !ghosting) ||
+              (isAutoLikeOption(feature.id) && !liking)
+            }
           />
         ))}
+        {footer}
       </div>
     </section>
   );

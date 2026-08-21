@@ -7,6 +7,7 @@
  */
 
 import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
+import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 
 export type CategoryId =
   | 'feed'
@@ -26,6 +27,12 @@ interface BaseFeature {
   /** Shown in the info tooltip. Required for anything ambiguous. */
   description?: string;
   experimental?: boolean;
+  /**
+   * Locked in the popup: shown, described, and inert. A feature that is being
+   * patched stays visible so people can see it is coming rather than assume it
+   * was dropped — but it cannot be switched on until the patch lands.
+   */
+  comingSoon?: boolean;
 }
 
 export interface ToggleFeature extends BaseFeature {
@@ -127,6 +134,33 @@ export const FEATURES: Feature[] = [
     category: 'stories',
     label: 'Disable Stories everywhere',
     description: 'Removes the Stories tray, story rings on avatars, and the story viewer site-wide.',
+  },
+
+  {
+    id: 'autoLikeStories',
+    type: 'toggle',
+    default: false,
+    category: 'stories',
+    label: 'Auto-Like Stories (Safe Mode)',
+    description:
+      'Likes some of the stories you actually watch, after a human-length pause. Never all of them, never faster than 25 an hour or 120 a day, and never a sponsored one. Currently under patch: the click path is being rebuilt against Instagram’s new story player, and the switch is locked until it is safe.',
+    experimental: true,
+    comingSoon: !AUTOLIKE_AVAILABLE,
+  },
+  {
+    id: 'autoLikeRate',
+    type: 'select',
+    default: 'natural',
+    category: 'stories',
+    label: 'How often it likes',
+    description:
+      'The share of watched stories that get a like. The exact figure is re-drawn inside the band each session, so your ratio is never identical twice.',
+    options: [
+      { value: 'cautious', label: 'Cautious (~40%)' },
+      { value: 'natural', label: 'Natural (~70%)' },
+      { value: 'generous', label: 'Generous (~85%)' },
+    ],
+    comingSoon: !AUTOLIKE_AVAILABLE,
   },
 
   // ── Messages & Navigation ─────────────────────────────────────────────
@@ -331,6 +365,11 @@ export function isActive(feature: Feature, value: FeatureValue | undefined): boo
 
 const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
 
+/** True for the row that only means anything while Auto-Like is on. */
+export function isAutoLikeOption(featureId: string): boolean {
+  return featureId === AUTOLIKE_RATE;
+}
+
 /**
  * The badge counts, which need one exception: Ghost Mode's signals ship on by
  * default and do nothing until the master switch is thrown, so they count as
@@ -339,9 +378,15 @@ const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
  */
 export function activeCount(features: Feature[], settings: Settings): number {
   const ghosting = settings[GHOST_MASTER] === true;
-  return features.filter((feature) =>
-    GHOST_SIGNAL_IDS.has(feature.id)
-      ? ghosting && settings[feature.id] === true
-      : isActive(feature, settings[feature.id]),
-  ).length;
+  const liking = settings[AUTOLIKE_MASTER] === true;
+  return features.filter((feature) => {
+    // A locked feature does nothing, so it never counts — including a stale
+    // `true` left in storage from before the patch took it offline.
+    if (feature.comingSoon) return false;
+    if (GHOST_SIGNAL_IDS.has(feature.id)) return ghosting && settings[feature.id] === true;
+    // Same exception, one row: the pace only does work while the switch above
+    // it is on, so a changed pace on its own isn't a feature doing anything.
+    if (isAutoLikeOption(feature.id)) return liking && isActive(feature, settings[feature.id]);
+    return isActive(feature, settings[feature.id]);
+  }).length;
 }

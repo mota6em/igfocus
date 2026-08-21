@@ -9,8 +9,21 @@ export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
   runAt: 'document_start',
   cssInjectionMode: 'manifest',
+  // Ghost Mode's page-world half runs in every frame, because Instagram can
+  // reach an unpatched `fetch` through one. This side has to be there too or
+  // those frames would never learn which signals are armed — see
+  // `runGhostBridge` below, which is all a subframe runs.
+  allFrames: true,
+  matchOriginAsFallback: true,
 
   async main() {
+    // Everything below this point is the top document's job: one nav button,
+    // one set of classes on one <html>, one redirect.
+    if (window.top !== window.self) {
+      await runGhostBridge();
+      return;
+    }
+
     const root = document.documentElement;
     let settings: Settings = {};
     let enabled = true;
@@ -366,7 +379,18 @@ export default defineContentScript({
        again whenever that side announces itself, since the two scripts
        start in no particular order.                                      */
 
+    /**
+     * Not until storage has been read.
+     *
+     * The page-world half treats the first config message as the truth and
+     * stops holding requests once it arrives, so answering its `ready` ping
+     * with the empty defaults — which is what this did before `await` had
+     * resolved — disarmed it at exactly the moment it was meant to be armed.
+     */
+    let settingsLoaded = false;
+
     function broadcastGhost() {
+      if (!settingsLoaded) return;
       window.postMessage(
         {
           source: 'igfocus:ghost:config',
@@ -388,6 +412,7 @@ export default defineContentScript({
       enabledItem.getValue(),
       settingsItem.getValue().then(withDefaults),
     ]);
+    settingsLoaded = true;
 
     applyClasses();
     broadcastGhost();
@@ -443,4 +468,52 @@ function hexToTriplet(hex: string): string {
   const value = Number.parseInt(full, 16);
   if (Number.isNaN(value) || full.length !== 6) return '';
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
+}
+
+/**
+ * The Ghost Mode bridge on its own, for frames that need nothing else.
+ *
+ * Instagram nests same-origin frames, and a frame comes with a `fetch` that
+ * has never been patched — so the page-world script runs in all of them. It
+ * can't read storage, so this has to be there to answer it; without it a
+ * subframe would sit disarmed while every request in it waited out the grace
+ * period.
+ */
+async function runGhostBridge() {
+  let enabled = true;
+  let settings: Settings = {};
+  let loaded = false;
+
+  function broadcast() {
+    if (!loaded) return;
+    window.postMessage(
+      {
+        source: 'igfocus:ghost:config',
+        signals: activeGhostSignals(enabled, settings).map((signal) => signal.id),
+      },
+      '*',
+    );
+  }
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window) return;
+    if ((event.data as { source?: string } | null)?.source !== 'igfocus:ghost:ready') return;
+    broadcast();
+  });
+
+  [enabled, settings] = await Promise.all([
+    enabledItem.getValue(),
+    settingsItem.getValue().then(withDefaults),
+  ]);
+  loaded = true;
+  broadcast();
+
+  enabledItem.watch((value) => {
+    enabled = value;
+    broadcast();
+  });
+  settingsItem.watch((value) => {
+    settings = withDefaults(value);
+    broadcast();
+  });
 }

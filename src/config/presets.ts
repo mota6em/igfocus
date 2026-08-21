@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, FEATURES, type Settings } from './features';
+import { AUTOLIKE_MASTER } from './autolike';
 
 export interface Preset {
   id: string;
@@ -8,9 +9,13 @@ export interface Preset {
   values: Settings;
 }
 
-/** Every boolean toggle on. Selects and colors stay at their defaults. */
+/**
+ * Every boolean toggle on — except the Auto-Liker, which is the one feature
+ * that acts on the account rather than on the page. Nothing should ever start
+ * touching someone's likes because they clicked a tidy-up preset.
+ */
 const everythingOn: Settings = Object.fromEntries(
-  FEATURES.filter((f) => f.type === 'toggle').map((f) => [f.id, true]),
+  FEATURES.filter((f) => f.type === 'toggle' && f.id !== AUTOLIKE_MASTER).map((f) => [f.id, true]),
 );
 
 export const PRESETS: Preset[] = [

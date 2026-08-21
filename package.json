@@ -1,6 +1,6 @@
 {
   "name": "igfocus",
-  "description": "Instagram, on your terms.",
+  "description": "Instagram, on your terms — a distraction-free Instagram with Ghost Mode, as an MV3 extension.",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -12,6 +12,8 @@
     "zip": "wxt zip",
     "compile": "tsc --noEmit",
     "check:ghost": "node tools/check-ghost.mjs",
+    "check:ghost:runtime": "node tools/check-ghost-runtime.mjs",
+    "check:autolike": "node tools/check-autolike.mjs",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

@@ -123,6 +123,50 @@ export const Icons = {
       <path d="M3.9 10.4a4.9 4.9 0 1 0 .3-4.4" />
     </Svg>
   ),
+  mail: (p: IconProps) => (
+    <Svg {...p}>
+      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="2" />
+      <path d="m2.4 4.6 5.6 4 5.6-4" />
+    </Svg>
+  ),
+  spark: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M8 1.6l1.5 3.9L13.4 7 9.5 8.5 8 12.4 6.5 8.5 2.6 7l3.9-1.5z" />
+      <path d="M12.6 11.4l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" />
+    </Svg>
+  ),
+  /** Shown on a feature that is offline while it is being patched. */
+  wrench: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M10.1 1.9a3.6 3.6 0 0 0-4 5.2l-4.2 4.2a1.5 1.5 0 0 0 2.1 2.1l4.2-4.2a3.6 3.6 0 0 0 4.7-4.5l-2 2-1.9-.5-.5-1.9z" />
+    </Svg>
+  ),
+  crown: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M2.4 12.1h11.2M2.4 12.1 1.5 4.6l3.4 2.5L8 2.6l3.1 4.5 3.4-2.5-.9 7.5" />
+    </Svg>
+  ),
+  /* The three wallets. Drawn as letterforms and a cup rather than as copies of
+     the brand marks — close enough to recognise, honest about not being them. */
+  paypal: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4.4 13.4 6 2.6h3.7a2.6 2.6 0 0 1 0 5.2H6.4" />
+      <path d="M7.2 13.4 7.9 9h2.4" />
+    </Svg>
+  ),
+  revolut: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M4.6 13.4V2.6h3.6a3 3 0 0 1 0 6H4.6" />
+      <path d="m8.1 8.6 3.3 4.8" />
+    </Svg>
+  ),
+  kofi: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M2.6 6.1h8.2v3.5a3 3 0 0 1-3 3H5.6a3 3 0 0 1-3-3z" />
+      <path d="M10.8 7.1h1.3a1.8 1.8 0 0 1 0 3.6h-1.3" />
+      <path d="M5.2 3.9c0-.8.9-.8.9-1.6M7.6 3.9c0-.8.9-.8.9-1.6" />
+    </Svg>
+  ),
 } satisfies Record<string, (p: IconProps) => JSX.Element>;
 
 export type IconName = keyof typeof Icons;
