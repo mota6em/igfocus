@@ -1,6 +1,7 @@
 import { storage } from 'wxt/storage';
 import { DEFAULT_SETTINGS, type Settings } from '@/src/config/features';
 import { EMPTY_STATS, type AutoLikeStats } from '@/src/config/autolike';
+import type { UnsendRecord } from '@/src/config/unsend';
 import type { LangCode } from './i18n';
 
 export type ThemeName = 'light' | 'dark';
@@ -38,6 +39,16 @@ export const collapsedItem = storage.defineItem<string[]>('sync:collapsed', {
  */
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,
+});
+
+/**
+ * The Anti-Unsend log. `local` for the same reason the Auto-Liker's counters
+ * are: it is written whenever a chat is open, it can run to a few hundred
+ * entries, and message text is the last thing that should be shipped to
+ * another device by a sync quota nobody asked about.
+ */
+export const unsendLogItem = storage.defineItem<UnsendRecord[]>('local:unsendLog', {
+  fallback: [],
 });
 
 /** Fills in defaults for features added after the user last saved. */

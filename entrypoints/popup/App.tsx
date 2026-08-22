@@ -15,6 +15,7 @@ import {
   langItem,
   settingsItem,
   themeItem,
+  unsendLogItem,
   withDefaults,
   type ThemeName,
 } from '@/src/lib/storage';
@@ -29,7 +30,9 @@ import { CategoryCard } from '@/src/components/CategoryCard';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
 import { PartnersCard } from '@/src/components/PartnersCard';
 import { Icons } from '@/src/components/Icons';
+import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
+import { UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -39,6 +42,8 @@ export default function App() {
   const [lang, setLang] = useState<LangCode>('en');
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
+  const [logOpen, setLogOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -55,6 +60,13 @@ export default function App() {
       setCollapsed(savedCollapsed);
       setReady(true);
     });
+  }, []);
+
+  // The log is written by the content script while a chat is open, so the
+  // popup follows it rather than reading it once.
+  useEffect(() => {
+    void unsendLogItem.getValue().then(setUnsent);
+    return unsendLogItem.watch((value) => setUnsent(value ?? []));
   }, []);
 
   useEffect(() => {
@@ -131,6 +143,25 @@ export default function App() {
   const activeTotal = activeCount(FEATURES, settings);
   const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
 
+  /** The panel a category carries under its rows, for the two that have one. */
+  function cardFooter(categoryId: string) {
+    if (categoryId === 'unsend') {
+      return (
+        <UnsendSummary
+          records={unsent}
+          armed={settings[UNSEND_MASTER] === true}
+          lang={lang}
+          onOpen={() => setLogOpen(true)}
+        />
+      );
+    }
+    if (categoryId !== 'autolike') return undefined;
+    // While Auto-Like is under patch the meter would only ever read zero, so
+    // the card says why instead.
+    if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
+    return settings[AUTOLIKE_MASTER] === true ? <AutoLikeMeter lang={lang} /> : undefined;
+  }
+
   function renderColumn(column: ColumnId, className?: string) {
     const groups = filtered.filter((group) => group.category.column === column);
     const primary = column === 'primary';
@@ -156,17 +187,7 @@ export default function App() {
             onToggleOpen={() => toggleCategory(category.id)}
             onChange={updateFeature}
             lang={lang}
-            footer={
-              category.id !== 'autolike'
-                ? undefined
-                : // While Auto-Like is under patch the meter would only
-                  // ever read zero, so the card says why instead.
-                  !AUTOLIKE_AVAILABLE
-                  ? <PatchNote text={t(lang, 'autoLikePatch')} />
-                  : settings[AUTOLIKE_MASTER] === true
-                    ? <AutoLikeMeter lang={lang} />
-                    : undefined
-            }
+            footer={cardFooter(category.id)}
           />
         ))}
       </Column>
@@ -179,7 +200,7 @@ export default function App() {
   if (!ready) return <div className="h-[600px]" aria-busy="true" />;
 
   return (
-    <div className="flex h-[600px] flex-col bg-surface">
+    <div className="relative flex h-[600px] flex-col bg-surface">
       <Header
         enabled={enabled}
         onToggleEnabled={toggleEnabled}
@@ -231,6 +252,18 @@ export default function App() {
 
       {/* Always, whatever else is on screen — including while IGFocus is off. */}
       <PartnersCard lang={lang} />
+
+      {logOpen ? (
+        <UnsendLog
+          records={unsent}
+          lang={lang}
+          onClear={() => {
+            setUnsent([]);
+            void unsendLogItem.setValue([]);
+          }}
+          onClose={() => setLogOpen(false)}
+        />
+      ) : null}
 
       <Footer
         lang={lang}

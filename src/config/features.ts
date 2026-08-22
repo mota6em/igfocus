@@ -8,12 +8,14 @@
 
 import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
+import { UNSEND_MASTER } from './unsend';
 
 export type CategoryId =
   | 'feed'
   | 'stories'
   | 'messages'
   | 'privacy'
+  | 'unsend'
   | 'autolike'
   | 'social'
   | 'appearance'
@@ -89,6 +91,7 @@ export const CATEGORIES: Category[] = [
   { id: 'data', label: 'Data & Performance', icon: 'gauge', column: 'primary' },
 
   { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
+  { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind', column: 'unique' },
   { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
   { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
   { id: 'appearance', label: 'Appearance', icon: 'palette', column: 'unique' },
@@ -275,6 +278,18 @@ export const FEATURES: Feature[] = [
     label: 'Block live join notifications',
     description:
       'Watch a live broadcast without announcing your arrival. The viewer count may stop updating.',
+    experimental: true,
+  },
+
+  // ── Anti-Unsend ───────────────────────────────────────────────────────
+  {
+    id: UNSEND_MASTER,
+    type: 'toggle',
+    default: false,
+    category: 'unsend',
+    label: 'Anti-Unsend Logger',
+    description:
+      'Keeps a private copy of the messages in a chat while you have it open, so anything unsent afterwards is still readable in the log below. Local to this browser — nothing is uploaded, and Instagram is never told.',
     experimental: true,
   },
 

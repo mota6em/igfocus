@@ -270,6 +270,49 @@ rings are `<canvas>` elements) is tagged with an `igf-*` class by a marker pass
 in JS first. Expect individual selectors to need maintenance after Instagram
 redesigns; the class-per-feature structure is meant to make that a one-line fix.
 
+## Anti-Unsend Logger
+
+Instagram's "Unsend" removes a message from both sides. This keeps a private
+copy of what was already on your screen, so a message taken back while you were
+looking at it stays readable — in the popup, on this machine, and nowhere else.
+
+`entrypoints/unsend.content.ts` watches an open thread and holds its visible
+messages in memory. Nothing is written to storage until a message actually
+disappears; the running copy is never persisted, never leaves the tab, and dies
+with it. The log that *is* written is `local:unsendLog` — local rather than
+sync, because message text has no business being pushed to another device by a
+quota nobody asked about — and it is capped at 300 entries, newest first.
+
+The whole difficulty is telling an unsend apart from everything else that makes
+a row vanish. Instagram virtualizes the thread, so scrolling drops messages off
+both ends of the DOM, and switching chats replaces all of them at once. So the
+detection is a diff, not a disappearance check: each pass takes the longest
+common subsequence between what was on screen and what is on screen now, and
+only a message that is *missing between two messages that are still there*
+counts as unsent. A gap at either end is scrolling. No overlap at all is a
+different chat. Fewer than two anchors and it declines to guess.
+
+Identity is the message text plus its direction, so the same word from each side
+is two different messages, and a surviving message keeps the timestamp it was
+first seen at rather than the time of the pass that re-read it.
+
+`npm run check:unsend` runs that diff through a thread's whole life — scrolling
+both ways, chat switches, duplicate wording, two unsends in one pass — plus the
+log's own trimming and de-duplication. A false positive here invents a message
+nobody deleted, which is worse than missing one.
+
+When something is caught, a small toast says so in the corner of the page; the
+count and the messages themselves live in the popup, under Anti-Unsend, behind
+"Open the log" — with copy-all and clear.
+
+### What it can and cannot see
+
+It can only keep what your browser was shown. A message unsent before you opened
+the chat, or while the tab was closed, was never on your screen and is not
+recoverable by anything running in a browser. Attachments are recorded by
+whatever text accompanies them, not downloaded. And a thread with fewer than two
+messages left has no anchors to reason from, so it is left alone.
+
 ## Story Auto-Liker — under patch
 
 > **Currently offline.** Instagram's story player changed and the click path is
@@ -364,6 +407,11 @@ everything else here. Its `aria-label` matching covers the twelve languages the
 popup ships; an Instagram UI in any other language is a no-op rather than a
 guess. All of that is moot while the feature is locked, and re-verifying it
 against a live session is what the patch is for.
+
+The Anti-Unsend logger's diff is covered end to end by `npm run check:unsend`,
+but its DOM half — which element is a message row, which side of the thread it
+sits on — carries the same "written against the current DOM, not verified
+against a live session" caveat as everything else here.
 
 The partners board in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat

@@ -14,6 +14,7 @@
     "check:ghost": "node tools/check-ghost.mjs",
     "check:ghost:runtime": "node tools/check-ghost-runtime.mjs",
     "check:autolike": "node tools/check-autolike.mjs",
+    "check:unsend": "node tools/check-unsend.mjs",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
