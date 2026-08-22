@@ -83,12 +83,71 @@ export default defineContentScript({
     const SUGGESTED_TEXT =
       /suggested for you|suggestions for you|sugerencias para ti|sugestões para você|vorschläge für dich|suggestions pour vous/i;
 
-    function markSuggestedPosts() {
-      if (!enabled || settings.disableRecommendations !== true) return;
-      for (const article of document.querySelectorAll<HTMLElement>('main article')) {
-        const header = article.querySelector('header')?.textContent ?? '';
-        article.classList.toggle('igf-suggested-post', SUGGESTED_TEXT.test(header));
+    /**
+     * Comment wording in the languages the popup already speaks, so the
+     * "view all N comments" line and the comment button can be found by what
+     * they say rather than by a class name that rotates weekly.
+     */
+    const COMMENT_TEXT =
+      /comment|comentario|comentário|commentaire|kommentar|commento|commenti|yorum|коммент|تعليق|टिप्पण|komentar|评论/i;
+
+    /* Marker classes are recomputed from scratch on every pass rather than
+       added once and trusted. Instagram reuses the same DOM nodes across SPA
+       navigations, and a node that was a comment list on the feed is a photo
+       grid on a profile a moment later — which is how "hide comments" ended up
+       hiding the profile grid. Setting a mark also has to leave the element
+       that already carries it alone, so nothing flickers back into view for a
+       frame while the pass runs. */
+
+    function setMarks(name: string, targets: Set<Element>) {
+      for (const el of document.querySelectorAll(`.${name}`)) {
+        if (!targets.has(el)) el.classList.remove(name);
       }
+      for (const el of targets) el.classList.add(name);
+    }
+
+    function setMark(name: string, target: Element | null) {
+      setMarks(name, target ? new Set([target]) : new Set());
+    }
+
+    /** True for a container that holds feed posts — never a tray, never a rail. */
+    function holdsFeed(el: Element): boolean {
+      return el.querySelector('article, [role="feed"]') !== null;
+    }
+
+    /** True for a container so large that hiding it would take the page with it. */
+    function holdsPage(el: Element): boolean {
+      return el.querySelector('main, [role="navigation"]') !== null;
+    }
+
+    /**
+     * One post, as opposed to a grid of them.
+     *
+     * A profile's photo grid is an <article> too, and it carries a dozen post
+     * links; a single post carries its own permalink a couple of times over.
+     * Everything that reasons about "a post" has to ask this first, or the
+     * grid gets treated as one enormous post and disappears whole.
+     */
+    function isSinglePost(el: HTMLElement): boolean {
+      if (el.querySelector('article')) return false;
+      return el.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]').length <= 6;
+    }
+
+    function feedPosts(): HTMLElement[] {
+      return Array.from(document.querySelectorAll<HTMLElement>('main article')).filter(
+        isSinglePost,
+      );
+    }
+
+    function markSuggestedPosts() {
+      const marks = new Set<Element>();
+      if (enabled && settings.disableRecommendations === true) {
+        for (const article of feedPosts()) {
+          const header = article.querySelector('header')?.textContent ?? '';
+          if (SUGGESTED_TEXT.test(header)) marks.add(article);
+        }
+      }
+      setMarks('igf-suggested-post', marks);
     }
 
     /**
@@ -96,7 +155,12 @@ export default defineContentScript({
      * identified by its heading text, then walked up to the section that owns it.
      */
     function markSuggestedRail() {
-      if (!enabled || settings.hideSuggestedRail !== true) return;
+      const marks = new Set<Element>();
+      if (!enabled || settings.hideSuggestedRail !== true) {
+        setMarks('igf-suggested-rail', marks);
+        return;
+      }
+
       const main = document.querySelector('main');
       for (const span of document.querySelectorAll<HTMLElement>('span, h1, h2, h3, div')) {
         if (span.childElementCount > 0) continue;
@@ -108,8 +172,11 @@ export default defineContentScript({
           if (node.querySelector('a[href^="/"] img') && node.querySelectorAll('a').length > 2) break;
           node = node.parentElement;
         }
-        node?.classList.add('igf-suggested-rail');
+        // Six steps is enough to reach an ancestor of <main> on some layouts,
+        // and hiding that hides the page.
+        if (node && !holdsPage(node) && !holdsFeed(node)) marks.add(node);
       }
+      setMarks('igf-suggested-rail', marks);
     }
 
     /**
@@ -118,7 +185,10 @@ export default defineContentScript({
      * happens to live inside it, in which case the narrower rules apply.
      */
     function markFeedColumn() {
-      if (!enabled || settings.disableFeed !== true || location.pathname !== '/') return;
+      if (!enabled || settings.disableFeed !== true || location.pathname !== '/') {
+        setMark('igf-feed-column', null);
+        return;
+      }
       const main = document.querySelector('main');
       if (!main) return;
       const articles = Array.from(main.querySelectorAll('article'));
@@ -128,15 +198,18 @@ export default defineContentScript({
       while (node && !articles.every((article) => node!.contains(article))) {
         node = node.parentElement;
       }
-      if (!node || node === main || node.querySelector('canvas')) return;
-      node.classList.add('igf-feed-column');
+      if (!node || node === main || holdsPage(node) || node.querySelector('canvas')) return;
+      setMark('igf-feed-column', node);
     }
 
     function markReels() {
-      if (!enabled || settings.disableReels !== true) return;
-      for (const article of document.querySelectorAll<HTMLElement>('main article')) {
-        if (article.querySelector('a[href*="/reel/"]')) article.classList.add('igf-reel');
+      const marks = new Set<Element>();
+      if (enabled && settings.disableReels === true) {
+        for (const article of feedPosts()) {
+          if (article.querySelector('a[href*="/reel/"]')) marks.add(article);
+        }
       }
+      setMarks('igf-reel', marks);
     }
 
     /**
@@ -144,11 +217,20 @@ export default defineContentScript({
      * ancestor holding all of them — climbed up until one more step would
      * swallow a post. Home only: that's the only page the bar exists on, and
      * story rings elsewhere (the inbox) live next to content worth keeping.
+     *
+     * The climb runs before the feed has painted, though, and back when the
+     * result was tagged once and kept, "no article inside" was true of the
+     * column the feed was about to arrive in — so hiding the tray hid the
+     * feed with it. Recomputing every pass is what fixes that: the moment the
+     * first post renders, the mark moves off that container by itself.
      */
     function markStoryTray() {
       const wanted =
         settings.hideStoriesHome === true || settings.disableStoriesEverywhere === true;
-      if (!enabled || !wanted || location.pathname !== '/') return;
+      if (!enabled || !wanted || location.pathname !== '/') {
+        setMark('igf-story-tray', null);
+        return;
+      }
 
       const main = document.querySelector('main');
       if (!main) return;
@@ -159,18 +241,24 @@ export default defineContentScript({
       while (node && !canvases.every((canvas) => node!.contains(canvas))) {
         node = node.parentElement;
       }
-      if (!node) return;
+      if (!node || node === main) return;
 
       while (
         node.parentElement &&
         node.parentElement !== main &&
-        !node.parentElement.querySelector('article')
+        !holdsFeed(node.parentElement)
       ) {
         node = node.parentElement;
       }
 
-      // Never tag a container that also holds the feed.
-      if (!node.querySelector('article')) node.classList.add('igf-story-tray');
+      // Never tag a container that also holds the feed, and never one the
+      // size of the page: a tray is a strip, so anything taller than the
+      // viewport is something else that hasn't finished rendering.
+      if (holdsFeed(node) || holdsPage(node)) return;
+      const height = node.getBoundingClientRect().height;
+      if (height > window.innerHeight * 0.9) return;
+
+      setMark('igf-story-tray', node);
     }
 
     /** Unread badges: a small element whose entire text is a number, inside a nav link. */
@@ -193,20 +281,52 @@ export default defineContentScript({
     }
 
     /**
-     * Carousels are <ul> elements too, so hiding every list inside a post takes
-     * the photo with it. A comment list is the one that carries no media of its
-     * own — avatars are small, post media is not.
+     * Comments, all of them: the thread, the "view all 214 comments" line, the
+     * count under the post, the comment button in the action bar and the
+     * composer. Hiding only the thread left the post still announcing how much
+     * conversation you were missing, which is most of what the feature is for.
+     *
+     * Carousels are <ul> elements too, so a list only counts as comments when
+     * it carries text and no media of its own — and only inside a single post,
+     * never inside a profile grid.
      */
     function markComments() {
-      if (!enabled || settings.disableComments !== true) return;
-      for (const article of document.querySelectorAll<HTMLElement>('article')) {
-        for (const list of article.querySelectorAll<HTMLElement>('ul')) {
-          const carriesMedia =
-            list.querySelector('video, canvas') !== null ||
-            Array.from(list.querySelectorAll('img')).some((img) => img.offsetWidth > 120);
-          list.classList.toggle('igf-comments', !carriesMedia);
+      const lists = new Set<Element>();
+      const actions = new Set<Element>();
+
+      if (enabled && settings.disableComments === true) {
+        for (const article of document.querySelectorAll<HTMLElement>('article')) {
+          if (!isSinglePost(article)) continue;
+
+          for (const list of article.querySelectorAll<HTMLElement>('ul')) {
+            const carriesMedia =
+              list.querySelector('video, canvas') !== null ||
+              list.querySelector('a[href*="/p/"], a[href*="/reel/"]') !== null ||
+              Array.from(list.querySelectorAll('img')).some((img) => img.offsetWidth > 120);
+            // A carousel is images and nothing else; a comment thread is text.
+            const carriesText = (list.textContent ?? '').trim().length > 8;
+            if (carriesText && !carriesMedia) lists.add(list);
+          }
+
+          for (const icon of article.querySelectorAll<HTMLElement>('svg[aria-label]')) {
+            if (!COMMENT_TEXT.test(icon.getAttribute('aria-label') ?? '')) continue;
+            const button = icon.closest('button, [role="button"], a');
+            if (button) actions.add(button);
+          }
+
+          for (const leaf of article.querySelectorAll<HTMLElement>('span, div, a')) {
+            if (leaf.childElementCount > 0) continue;
+            const text = leaf.textContent?.trim() ?? '';
+            if (text.length === 0 || text.length > 48) continue;
+            if (!COMMENT_TEXT.test(text)) continue;
+            // The clickable row, or the line itself when it isn't one.
+            actions.add(leaf.closest('a, button, [role="button"]') ?? leaf);
+          }
         }
       }
+
+      setMarks('igf-comments', lists);
+      setMarks('igf-comment-action', actions);
     }
 
     /* ── Media blocking ────────────────────────────────────────────────

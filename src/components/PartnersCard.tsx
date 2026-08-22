@@ -8,10 +8,13 @@ import { Icons } from './Icons';
  *
  * Pinned along the bottom of the popup rather than parked in the scroll: the
  * board only does its job if it is seen, and something you have to scroll to
- * is something most people never reach. Three seats side by side, whether or
- * not anyone is sitting in them — an empty numbered throne says "this is
- * claimable" in a way a hidden section can't. Handles link out to the real
- * profile, which is the entire reward.
+ * is something most people never reach. A band of accent light crosses the
+ * strip every few seconds for the same reason: it has to catch an eye that
+ * came here to flip a switch.
+ *
+ * Three seats side by side, whether or not anyone is sitting in them — an
+ * empty numbered throne says "this is claimable" in a way a hidden section
+ * can't. Handles link out to the real profile, which is the entire reward.
  */
 export function PartnersCard({ lang }: { lang: LangCode }) {
   // Sorted here rather than trusted from the config: the board's whole claim
@@ -21,7 +24,7 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
   const seats = Array.from({ length: PARTNER_SEATS }, (_, index) => ranked[index] ?? null);
 
   return (
-    <section className="shrink-0 border-t border-line bg-raised px-3 py-2.5">
+    <section className="igf-aura shrink-0 border-t border-line bg-raised px-3 py-2.5">
       <div className="mb-1.5 flex items-center gap-2">
         <span className="text-accent">
           <Icons.crown className="h-[15px] w-[15px]" />

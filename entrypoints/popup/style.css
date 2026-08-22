@@ -92,3 +92,63 @@
   @apply rounded-full border-4 border-solid border-transparent bg-clip-content;
   background-color: rgb(var(--igf-line));
 }
+
+/* ── The partners board's sweep ───────────────────────────────────────────
+   A band of accent light crossing the board left to right, once every few
+   seconds. The board is the one part of the popup that has to be noticed
+   rather than looked for, and a slow pass of light does that without moving
+   anything, blinking, or asking to be clicked.
+
+   `overflow: hidden` keeps the band inside the strip; `pointer-events: none`
+   keeps it out of the way of the seats underneath. */
+
+.igf-aura {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.igf-aura::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 38%,
+    rgb(var(--igf-accent) / 0.05) 46%,
+    rgb(var(--igf-accent) / 0.16) 50%,
+    rgb(var(--igf-accent) / 0.05) 54%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  animation: igf-sweep 5.5s cubic-bezier(0.33, 0, 0.15, 1) infinite;
+}
+
+/* The children sit above the light rather than under it. */
+.igf-aura > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes igf-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  /* The band crosses in the first third; the rest of the cycle is the rest
+     it needs to read as a pulse instead of a strobe. */
+  35%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* The global reduced-motion rule collapses durations to nothing, which for an
+   infinite animation means repainting as fast as the browser will allow. */
+@media (prefers-reduced-motion: reduce) {
+  .igf-aura::after {
+    animation: none !important;
+    opacity: 0;
+  }
+}

@@ -45,6 +45,13 @@ html.igf-on.igf-disableReels a[href^='/reels/audio/'],
 html.igf-on.igf-disableReels .igf-reel {
   display: none !important;
 }
+
+/* A Reel in a profile grid is a tile, not a post: hiding the tile leaves the
+   grid — and the rest of the profile — exactly where it was. */
+html.igf-on.igf-disableReels main a[href^='/reel/'],
+html.igf-on.igf-disableReels main a[href*='/reel/']:has(img) {
+  display: none !important;
+}
 html.igf-on.igf-disableReels.igf-page-reels main {
   visibility: hidden !important;
 }
@@ -93,10 +100,19 @@ html.igf-on.igf-disableCounts section a[href*='/liked_by/'] {
 
 /* `.igf-comments` is only ever set on a list that carries no post media —
    see markComments(). Hiding every <ul> in an article would take the
-   carousel, and therefore the photo, with it. */
+   carousel, and therefore the photo, with it.
+
+   `.igf-comment-action` is the rest of it: the comment button in the action
+   bar, the "view all 214 comments" line and the count under the post. Leaving
+   those behind meant the feature hid the conversation while still announcing
+   how much of it you were missing. */
 html.igf-on.igf-disableComments .igf-comments,
+html.igf-on.igf-disableComments .igf-comment-action,
 html.igf-on.igf-disableComments article form,
-html.igf-on.igf-disableComments article textarea {
+html.igf-on.igf-disableComments article textarea,
+html.igf-on.igf-disableComments article [contenteditable='true'],
+html.igf-on.igf-disableComments article [aria-label*='comment' i],
+html.igf-on.igf-disableComments article [placeholder*='comment' i] {
   display: none !important;
 }
 

@@ -136,6 +136,17 @@ single class removal rather than a teardown pass. Instagram is a client-rendered
 SPA, so a `MutationObserver` plus patched `pushState`/`replaceState` re-apply
 page-scoped rules on in-app navigation.
 
+Anything a CSS selector can't express — "the story tray", "a comment thread",
+"a suggested post" — is found in JS and tagged with an `igf-*` marker class that
+the stylesheet then hides. Those marks are **recomputed from scratch on every
+pass** rather than added once and trusted. Instagram reuses the same DOM nodes
+across in-app navigations, and a `<ul>` that was a comment thread on the feed is
+a photo grid on a profile a moment later; the tray's container looks exactly
+like the feed's container until the first post renders into it. Recomputing is
+what lets a mark move off a node the moment it stops being what it was, and it
+is why the pass reads geometry *before* clearing anything — otherwise a hidden
+element would flash back into view for a frame on every mutation.
+
 Two details make toggles apply instantly and reversibly:
 
 - The mutation pass is debounced with `setTimeout`, not `requestAnimationFrame`.
