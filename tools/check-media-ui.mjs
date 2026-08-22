@@ -1,0 +1,430 @@
+import { build } from 'esbuild';
+import { JSDOM } from 'jsdom';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+/*
+ * Drives the download buttons in a real DOM — `npm run check:media:ui`.
+ *
+ * The other two media checks cover the logic and the sniffer around it. This
+ * one covers the half that is only ever exercised by a pointer: that hovering
+ * a photo produces a bar, that the bar saves the *catalog's* URL rather than
+ * the downscaled one the page is showing, that the MP3 button appears on a
+ * video and never on a photo, that the story pill counts the right account's
+ * items and saves them in order, and that all of it disappears the moment the
+ * switches are off.
+ *
+ * The page is jsdom, so what it proves is the wiring, not the pixels: the
+ * selectors still have Instagram's real markup as their only spec.
+ */
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+const built = await build({
+  entryPoints: ['entrypoints/mediaui.content.ts'],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  globalName: 'ui',
+  platform: 'browser',
+  target: 'chrome120',
+  alias: {
+    // Storage belongs to the extension, not to the page.
+    '@/src/lib/storage': path.join(here, 'fixtures/storage-stub.mjs'),
+    '@': process.cwd(),
+  },
+  banner: { js: 'var defineContentScript = (d) => d;' },
+  footer: { js: 'globalThis.__ui = ui.default;' },
+});
+
+const code = built.outputFiles[0].text;
+
+let failures = 0;
+
+function check(passed, label, note = '') {
+  if (!passed) failures += 1;
+  console.log(`${passed ? '  ok  ' : '  FAIL'} ${label}${note}`);
+}
+
+const CDN = 'https://scontent.cdninstagram.com/v/t51.2885-15';
+const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function asset(overrides) {
+  return {
+    key: 'k',
+    kind: 'image',
+    url: `${CDN}/full_1080.jpg?oh=AAA`,
+    width: 1080,
+    height: 1350,
+    owner: 'natgeo',
+    code: 'CodeOne',
+    takenAt: 1_720_000_000,
+    story: false,
+    ...overrides,
+  };
+}
+
+/**
+ * A page with the media UI booted into it.
+ *
+ * jsdom has no layout, so every media element is given the box the code will
+ * read back — the hover logic is entirely a question of how big a thing is and
+ * where, and a page where everything is 0×0 would prove nothing.
+ */
+async function page({ url = 'https://www.instagram.com/', settings = {}, body = '' }) {
+  const dom = new JSDOM(`<!doctype html><html><body>${body}</body></html>`, {
+    url,
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  });
+
+  const { window } = dom;
+  const sent = [];
+
+  window.browser = {
+    runtime: {
+      sendMessage: async (message) => {
+        sent.push(message);
+        return { ok: true, id: sent.length };
+      },
+    },
+  };
+
+  window.__igfState = { enabled: true, settings, lang: 'en' };
+
+  window.eval(code);
+  await window.__ui.main();
+  await settle();
+
+  const storage = window.__igfStorage;
+
+  function box(element, rect) {
+    element.getBoundingClientRect = () => ({
+      top: rect.top ?? 100,
+      left: rect.left ?? 100,
+      width: rect.width ?? 470,
+      height: rect.height ?? 590,
+      right: (rect.left ?? 100) + (rect.width ?? 470),
+      bottom: (rect.top ?? 100) + (rect.height ?? 590),
+    });
+  }
+
+  function publish(assets) {
+    window.dispatchEvent(
+      new window.MessageEvent('message', {
+        source: window,
+        data: { source: 'igfocus:media:assets', assets },
+      }),
+    );
+  }
+
+  function hover(element) {
+    element.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
+  }
+
+  const bar = () => window.document.querySelector('.igf-media-bar');
+  const buttons = () => [...(bar()?.querySelectorAll('.igf-media-btn') ?? [])];
+  const pill = () => window.document.querySelector('.igf-media-pill');
+  const toast = () => window.document.querySelector('.igf-media-toast')?.textContent ?? '';
+
+  return { window, sent, storage, box, publish, hover, bar, buttons, pill, toast };
+}
+
+const POST = `
+  <main>
+    <article>
+      <a href="/natgeo/">natgeo</a>
+      <div class="wrap">
+        <img id="photo" alt="Photo by natgeo"
+             src="${CDN}/s640x640/full_1080.jpg?oh=BBB"
+             srcset="${CDN}/s320x320/full_1080.jpg?oh=CCC 320w, ${CDN}/s640x640/full_1080.jpg?oh=BBB 640w">
+        <div id="cover"></div>
+      </div>
+      <a href="/p/CodeOne/">1 hour ago</a>
+    </article>
+  </main>`;
+
+console.log('\nthe hover bar');
+
+{
+  const p = await page({ settings: { mediaDownloader: true }, body: POST });
+  const photo = p.window.document.getElementById('photo');
+  const cover = p.window.document.getElementById('cover');
+  p.box(photo, { width: 470, height: 590 });
+  p.box(cover, { width: 470, height: 590 });
+  p.publish([asset({})]);
+
+  p.hover(photo);
+  check(p.bar() !== null, 'hovering a photo builds the bar');
+  check(p.bar().classList.contains('igf-media-open'), 'and opens it');
+  check(p.buttons().length === 1, 'with one button while only the downloader is on');
+
+  // Instagram lays a transparent div over its media; the pointer lands there.
+  p.hover(cover);
+  check(p.bar().classList.contains('igf-media-open'), 'a click-catcher over the photo still counts');
+
+  p.buttons()[0].click();
+  await settle();
+  const [message] = p.sent;
+  check(message?.type === 'igfocus:media:save', 'clicking it asks the background to save');
+  check(
+    message?.url === `${CDN}/full_1080.jpg?oh=AAA`,
+    'and hands over the catalog URL, not the 640px one on screen',
+    ` (${message?.url?.slice(-30)})`,
+  );
+  check(
+    message?.filename === 'IGFocus/natgeo/2024-07-03_CodeOne.jpg',
+    'named by account, date and shortcode',
+    ` (${message?.filename})`,
+  );
+  check(p.toast().length > 0, 'and it says so on the page');
+}
+
+{
+  // Nothing in the catalog: the DOM still knows the widest source it was given.
+  const p = await page({ settings: { mediaDownloader: true }, body: POST });
+  const photo = p.window.document.getElementById('photo');
+  p.box(photo, { width: 470, height: 590 });
+
+  p.hover(photo);
+  check(p.buttons().length === 1, 'a photo with no catalog entry still offers a save');
+  p.buttons()[0].click();
+  await settle();
+  check(
+    p.sent[0]?.url.includes('s640x640'),
+    'falling back to the widest source the page itself declared',
+    ` (${p.sent[0]?.url?.slice(-40)})`,
+  );
+  check(p.sent[0]?.filename.includes('CodeOne'), 'still named from the post it sits in');
+}
+
+{
+  const p = await page({ settings: {}, body: POST });
+  const photo = p.window.document.getElementById('photo');
+  p.box(photo, { width: 470, height: 590 });
+  p.publish([asset({})]);
+  p.hover(photo);
+  check(
+    p.bar() === null || !p.bar().classList.contains('igf-media-open'),
+    'with every switch off, hovering does nothing at all',
+  );
+}
+
+{
+  const p = await page({ settings: { mediaDownloader: true }, body: POST });
+  const photo = p.window.document.getElementById('photo');
+  p.box(photo, { width: 470, height: 590 });
+  p.publish([asset({})]);
+  p.hover(photo);
+  check(p.bar().classList.contains('igf-media-open'), 'the bar is open');
+
+  await p.storage.enabledItem.setValue(false);
+  await settle();
+  check(!p.bar().classList.contains('igf-media-open'), 'turning IGFocus off closes it immediately');
+}
+
+{
+  // An avatar is media too. It is not what anyone means by "save this".
+  const p = await page({
+    settings: { mediaDownloader: true },
+    body: `<main><article><img id="avatar" src="${CDN}/avatar.jpg"></article></main>`,
+  });
+  const avatar = p.window.document.getElementById('avatar');
+  p.box(avatar, { width: 32, height: 32 });
+  p.hover(avatar);
+  check(
+    p.bar() === null || !p.bar().classList.contains('igf-media-open'),
+    'a 32px avatar never gets a save button',
+  );
+}
+
+console.log('\nthe MP3 button');
+
+const REEL = `
+  <main>
+    <article>
+      <video id="clip"></video>
+      <a href="/reel/ReelCode/">reel</a>
+    </article>
+  </main>`;
+
+{
+  const p = await page({
+    settings: { mediaDownloader: true, mediaAudio: true },
+    body: REEL,
+  });
+  const clip = p.window.document.getElementById('clip');
+  p.box(clip, { width: 470, height: 830 });
+  p.publish([asset({ key: 'r', kind: 'video', code: 'ReelCode', url: `${CDN}/reel.mp4` })]);
+
+  p.hover(clip);
+  check(p.buttons().length === 2, 'a Reel offers both save and MP3', ` (${p.buttons().length})`);
+  check(
+    p.buttons()[1].getAttribute('aria-label').toLowerCase().includes('mp3'),
+    'and the second one is the MP3',
+  );
+
+  p.buttons()[0].click();
+  await settle();
+  check(p.sent[0]?.filename.endsWith('.mp4'), 'saving the Reel saves the video file');
+}
+
+{
+  const p = await page({
+    settings: { mediaDownloader: true, mediaAudio: true },
+    body: POST,
+  });
+  const photo = p.window.document.getElementById('photo');
+  p.box(photo, { width: 470, height: 590 });
+  p.publish([asset({})]);
+  p.hover(photo);
+  check(p.buttons().length === 1, 'a photo never offers to extract audio it does not have');
+}
+
+{
+  const p = await page({ settings: { mediaAudio: true }, body: REEL });
+  const clip = p.window.document.getElementById('clip');
+  p.box(clip, { width: 470, height: 830 });
+  p.publish([asset({ key: 'r', kind: 'video', code: 'ReelCode', url: `${CDN}/reel.mp4` })]);
+  p.hover(clip);
+  check(
+    p.buttons().length === 1 && p.buttons()[0].getAttribute('aria-label').toLowerCase().includes('mp3'),
+    'the extractor can be on with the downloader off, and offers only itself',
+  );
+}
+
+console.log('\nthe story pill');
+
+const STORY_URL = 'https://www.instagram.com/stories/natgeo/3400000000000000001/';
+
+function storyItems() {
+  return [
+    asset({ key: 's2', story: true, takenAt: 200, url: `${CDN}/s2.jpg`, code: '' }),
+    asset({ key: 's1', story: true, takenAt: 100, url: `${CDN}/s1.jpg`, code: '' }),
+    asset({
+      key: 's3',
+      story: true,
+      kind: 'video',
+      takenAt: 300,
+      url: `${CDN}/s3.mp4`,
+      code: '',
+    }),
+    asset({ key: 'other', story: true, takenAt: 150, owner: 'someoneelse', url: `${CDN}/x.jpg` }),
+    asset({ key: 'post', story: false, takenAt: 400, url: `${CDN}/p.jpg` }),
+  ];
+}
+
+{
+  const p = await page({ url: STORY_URL, settings: { mediaBatch: true } });
+  check(p.pill() === null, 'with nothing loaded there is no pill');
+
+  p.publish(storyItems());
+  await settle();
+  check(p.pill() !== null, 'once the stories arrive, the pill does');
+  check(
+    p.pill().textContent.includes('3'),
+    "and counts only that account's story items",
+    ` (“${p.pill().textContent}”)`,
+  );
+
+  p.pill().click();
+  // Three items, with the batch's own pause between each.
+  await settle(3 * 400 + 300);
+  check(p.sent.length === 3, 'clicking it saves all three', ` (${p.sent.length})`);
+  check(
+    p.sent.map((message) => message.url).join() ===
+      [`${CDN}/s1.jpg`, `${CDN}/s2.jpg`, `${CDN}/s3.mp4`].join(),
+    'in the order they were posted',
+  );
+  check(
+    p.sent[1]?.filename.includes('_02.') && p.sent[2]?.filename.includes('_03.'),
+    'numbered so the folder sorts the same way',
+    ` (${p.sent.map((message) => message.filename.split('/').pop()).join(', ')})`,
+  );
+  check(p.sent[2].filename.endsWith('.mp4'), 'a video story keeps its own extension');
+  check(p.toast().includes('3'), 'and the page is told how many were saved');
+}
+
+{
+  const p = await page({ url: STORY_URL, settings: { mediaBatch: false, mediaDownloader: true } });
+  p.publish(storyItems());
+  await settle();
+  check(p.pill() === null, 'the pill needs its own switch, not just the downloader');
+}
+
+{
+  const p = await page({ url: 'https://www.instagram.com/', settings: { mediaBatch: true } });
+  p.publish(storyItems());
+  await settle();
+  check(p.pill() === null, 'and it never appears outside the story viewer');
+}
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/stories/highlights/17900000000000000/',
+    settings: { mediaBatch: true },
+  });
+  p.publish(storyItems());
+  await settle();
+  check(p.pill() !== null, 'a highlight gets one too');
+  check(
+    p.pill().textContent.includes('4'),
+    'covering every story item known, since the URL names no account',
+    ` (“${p.pill().textContent}”)`,
+  );
+}
+
+{
+  const p = await page({ url: STORY_URL, settings: { mediaBatch: true } });
+  p.publish(storyItems());
+  await settle();
+  await p.storage.settingsItem.setValue({ mediaBatch: false });
+  await settle();
+  check(p.pill() === null, 'switching the batch saver off takes the pill with it');
+}
+
+console.log('\nthe catalog');
+
+{
+  const p = await page({ settings: { mediaDownloader: true }, body: POST });
+  const photo = p.window.document.getElementById('photo');
+  p.box(photo, { width: 470, height: 590 });
+
+  // The small copy first, the full-resolution one after — which is the order
+  // a page actually loads them in.
+  p.publish([asset({ url: `${CDN}/full_1080.jpg?oh=SMALL`, width: 640, height: 800 })]);
+  p.publish([asset({ url: `${CDN}/full_1080.jpg?oh=LARGE`, width: 1080, height: 1350 })]);
+
+  p.hover(photo);
+  p.buttons()[0].click();
+  await settle();
+  check(p.sent[0]?.url.includes('LARGE'), 'a later, larger copy of the same asset wins');
+
+  p.publish([asset({ url: `${CDN}/full_1080.jpg?oh=TINY`, width: 150, height: 150 })]);
+  p.hover(photo);
+  p.buttons()[0].click();
+  await settle();
+  check(p.sent[1]?.url.includes('LARGE'), 'and a smaller one never replaces it');
+}
+
+{
+  const p = await page({ settings: { mediaDownloader: true }, body: POST });
+  const before = p.window.document.body.innerHTML;
+  p.publish([asset({})]);
+  p.publish(null);
+  p.window.dispatchEvent(
+    new p.window.MessageEvent('message', { source: {}, data: { source: 'igfocus:media:assets', assets: [asset({})] } }),
+  );
+  await settle();
+  check(
+    p.window.document.querySelector('main').innerHTML === new JSDOM(`<body>${before}</body>`).window.document.querySelector('main').innerHTML,
+    'nothing the sniffer says ever rewrites the page',
+  );
+}
+
+console.log(
+  failures === 0
+    ? '\nall checks passed\n'
+    : `\n${failures} check${failures === 1 ? '' : 's'} failed\n`,
+);
+process.exit(failures === 0 ? 0 : 1);

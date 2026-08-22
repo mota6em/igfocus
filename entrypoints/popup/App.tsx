@@ -33,6 +33,7 @@ import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
+import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -44,6 +45,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
   const [logOpen, setLogOpen] = useState(false);
+  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     Promise.all([
@@ -87,6 +89,19 @@ export default function App() {
   }
 
   function updateFeature(id: string, value: FeatureValue) {
+    setNotice('');
+    // The MP3 extractor is the one feature that needs a permission the install
+    // prompt didn't ask for, and the popup is the only place allowed to ask:
+    // a permission request has to come from an extension page with a real
+    // click behind it. Denied means the switch stays off rather than sitting
+    // on and quietly failing on every Reel.
+    if (id === MEDIA_AUDIO && value === true) {
+      void grantMediaAccess().then((granted) => {
+        updateSettings({ ...settings, [id]: granted });
+        if (!granted) setNotice(t(lang, 'mediaPermission'));
+      });
+      return;
+    }
     updateSettings({ ...settings, [id]: value });
   }
 
@@ -224,6 +239,12 @@ export default function App() {
             />
           </div>
 
+          {notice ? (
+            <p className="t-help shrink-0 border-b border-line bg-accent/[0.07] px-3 py-2 text-ink/80">
+              {notice}
+            </p>
+          ) : null}
+
           {filtered.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-3 text-center">
               <p className="t-section mb-1 text-ink">
@@ -280,6 +301,20 @@ export default function App() {
       />
     </div>
   );
+}
+
+/**
+ * Read access to Instagram's CDN, asked for at the moment it starts mattering.
+ * Already-granted returns true without a second prompt.
+ */
+async function grantMediaAccess(): Promise<boolean> {
+  try {
+    const permissions = { origins: [...MEDIA_ORIGINS] };
+    if (await browser.permissions.contains(permissions)) return true;
+    return await browser.permissions.request(permissions);
+  } catch {
+    return false;
+  }
 }
 
 /** The note a card carries while one of its features is offline for a patch. */

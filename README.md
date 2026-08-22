@@ -74,18 +74,25 @@ entrypoints/
   content/          index.ts applies classes to <html>; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
   autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
-  background.ts     opens the popup, owns Ghost Mode's rules and the like budget
+  unsend.content.ts    the Anti-Unsend logger: watches an open thread, diffs it
+  media.content.ts     the media sniffer, in the page's world: reads responses
+  mediaui.content.ts   the download bar, the MP3 button, the story pill
+  background.ts     opens the popup, owns Ghost Mode's rules, the like budget
+                    and every download
 src/
   config/
     features.ts     every toggle in the product, as data
     ghost.ts        what Ghost Mode blocks, as data
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
+    unsend.ts       the unsend diff and the log's own rules, pure
+    media.ts        candidate picking, harvesting, file naming, pure
     support.ts      donation destinations and the partners board
     presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
   lib/
     storage.ts      chrome.storage items, shared by popup and content scripts
     messages.ts     the content ⇄ background protocol
+    mp3.ts          PCM to MP3, over LAME
     i18n.ts         twelve languages, flat key/value per language
 tools/
   gen-icons.mjs     rasterizes the logo to public/icon/*.png
@@ -94,7 +101,16 @@ tools/
                     boots the built interceptor and pushes a receipt down every
                     transport it patches, workers included
   check-autolike.mjs  simulates a week of watching against the like caps
+  check-unsend.mjs    drives the unsend diff through a thread's whole life
+  check-media.mjs     harvests real response shapes; names files; guards saves
+  check-media-runtime.mjs
+                    boots the built sniffer in a stand-in page and proves it
+                    only ever reads
+  check-media-ui.mjs  drives the download buttons in a jsdom page
+  check-mp3.mjs       encodes real audio and reads the frame headers back
 ```
+
+`npm run check` runs every one of those, plus `tsc`.
 
 ## Adding a feature
 
@@ -270,6 +286,101 @@ rings are `<canvas>` elements) is tagged with an `igf-*` class by a marker pass
 in JS first. Expect individual selectors to need maintenance after Instagram
 redesigns; the class-per-feature structure is meant to make that a one-line fix.
 
+## Media & Archiving
+
+Three features over one machine: a hover button that saves what you are looking
+at, an MP3 button on anything with a soundtrack, and a "save all" in the story
+viewer that takes a whole timeline or highlight at once.
+
+### Where the full-resolution file comes from
+
+Not from the page. What is on screen is a re-encode picked for your viewport —
+usually 640px — and a Reel's `<video>` carries a `blob:` URL that belongs to a
+MediaSource and dies with it. Neither is downloadable and neither is the
+original.
+
+The real URLs arrive in the JSON Instagram fetched to build the page, so
+`entrypoints/media.content.ts` sits in the page's world, reads responses as they
+go past, and keeps a catalog. It **only reads**: `fetch` gets a `clone()` so the
+page's own body is never consumed, XHR is read from its `load` event, nothing is
+blocked, rewritten, delayed or re-requested, and every path is wrapped — a
+sniffer that throws is worse than a sniffer that misses.
+
+Harvesting is a deep walk rather than a set of known paths. Instagram serves the
+same media through the REST API, three generations of GraphQL and whatever the
+web app is being migrated to this quarter; the envelopes change constantly, but
+the leaves (`image_versions2.candidates`, `video_versions`, `display_resources`)
+have outlived all of them. A carousel slide or a story item inherits the
+shortcode, the account and the timestamp from whatever it was nested in, because
+it carries none of its own.
+
+`entrypoints/mediaui.content.ts` is the other half, in the isolated world where
+storage and the extension are. Its bar is a single element parked on `<body>`
+and moved to whatever is under the pointer, never injected into a post:
+Instagram re-renders a post the moment anything happens to it. Given an element,
+it finds the asset by URL first — the CDN re-signs its query string on every
+request but keeps the file name, and the size lives in the path, so the 640px
+`<img src>` on screen matches the 1080px original in the catalog — then by
+shortcode, then by whatever the DOM itself can prove.
+
+Files are named `IGFocus/<account>/<date>_<shortcode>.<ext>`, and a batch numbers
+them so the folder sorts the way the timeline did.
+
+### Downloading, and who is allowed to ask
+
+The download itself happens in the background, through `chrome.downloads`. That
+is deliberate: the browser fetches the file, so the extension needs no read
+access to the CDN at all. The background checks two things before it obliges —
+the URL is one of Instagram's own hosts, and the filename stays inside the
+folder it claims to be in. A content script is the part of an extension a
+hostile page gets closest to, and `chrome.downloads` will fetch whatever it is
+handed and write it wherever it is told.
+
+### The MP3 extractor
+
+This one genuinely needs the bytes: the audio is fetched, decoded with
+`decodeAudioData`, and encoded to MP3 in your browser with LAME. Reading the
+bytes means cross-origin access to Instagram's media host, so that permission is
+**optional** and requested by the popup at the moment the switch is thrown —
+denied leaves the switch off rather than on and quietly failing on every Reel.
+Encoding runs in blocks with a yield between them; it is about a second for a
+30-second reel, and that second lands on the page's thread.
+
+Nothing is uploaded and there is no server: the file is produced in the tab and
+handed to the browser as a blob.
+
+### Tests
+
+- `npm run check:media` — the logic: candidate picking, harvesting timelines,
+  stories, highlights, carousels and the legacy shape, filename sanitation
+  (traversal, reserved characters, non-Latin handles, empty names), URL
+  matching across re-signed CDN URLs, catalog merging, and the background's
+  two guards.
+- `npm run check:media:runtime` — the sniffer booted into a stand-in page,
+  minified as production ships it: Instagram still gets an unread body, nothing
+  is fetched twice, non-JSON is untouched, a network failure still reaches the
+  caller, and a late listener can ask for what it missed.
+- `npm run check:media:ui` — the buttons, in a jsdom page: hovering builds the
+  bar, the saved URL is the catalog's rather than the one on screen, a
+  click-catcher over a photo still counts, a 32px avatar never gets a button,
+  MP3 appears on video and never on a photo, the story pill counts one
+  account's items and saves them in order, and every switch turns its own half
+  off.
+- `npm run check:mp3` — real audio in, and the bytes read back out: frame
+  headers, declared sample rate, channel mode and bitrate, duration against the
+  input, clipping rather than wrapping, odd sample rates resampled to ones MPEG
+  defines, and progress that only ever moves forwards.
+
+`npm run check` runs all of those along with everything else in the project.
+
+### What it cannot do
+
+It can only save what Instagram served to you: an account you cannot see has no
+media in your responses. Media that has not loaded yet is not in the catalog,
+which is why "save all" counts what it has rather than what exists — let a story
+finish loading first. And downloading someone's photos does not make them yours;
+what you do with the file is on you.
+
 ## Anti-Unsend Logger
 
 Instagram's "Unsend" removes a message from both sides. This keeps a private
@@ -407,6 +518,12 @@ everything else here. Its `aria-label` matching covers the twelve languages the
 popup ships; an Instagram UI in any other language is a no-op rather than a
 guess. All of that is moot while the feature is locked, and re-verifying it
 against a live session is what the patch is for.
+
+The media suite's DOM half is exercised in jsdom, which proves the wiring but
+not the pixels: which element is a post, which is a story, and where a bar sits
+over them still have Instagram's live markup as their only real spec. The MP3
+extractor's decode step is the browser's own `decodeAudioData`, so a codec
+Chrome cannot open is a failure this cannot work around.
 
 The Anti-Unsend logger's diff is covered end to end by `npm run check:unsend`,
 but its DOM half — which element is a message row, which side of the thread it

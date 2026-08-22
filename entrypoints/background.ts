@@ -1,5 +1,6 @@
 import type { DeclarativeNetRequest } from 'wxt/browser';
 import { activeGhostSignals, GHOST_SIGNALS } from '@/src/config/ghost';
+import { isSafeFilename, isSavableUrl } from '@/src/config/media';
 import {
   checkQuota,
   normalizeStats,
@@ -11,8 +12,10 @@ import {
   AUTOLIKE_CLAIM,
   AUTOLIKE_COMMIT,
   AUTOLIKE_STATS,
+  MEDIA_SAVE,
   OPEN_POPUP,
   type ClaimReply,
+  type SaveReply,
 } from '@/src/lib/messages';
 
 /**
@@ -26,6 +29,9 @@ import {
  *    settings change rather than checked per request.
  * 3. The Auto-Liker's budget. Every tab asks here before it clicks, because
  *    the limit belongs to the account and a tab only knows about itself.
+ * 4. Saving media. `chrome.downloads` is background-only, and it is also the
+ *    one way to pull a file off Instagram's CDN without the extension needing
+ *    read access to the CDN itself — the browser fetches it, not us.
  */
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
@@ -39,6 +45,8 @@ export default defineBackground(() => {
     else if (type === AUTOLIKE_COMMIT)
       void commit((message as { token?: string }).token ?? '').then(sendResponse);
     else if (type === AUTOLIKE_STATS) void readStats().then(sendResponse);
+    else if (type === MEDIA_SAVE)
+      void saveMedia(message as { url?: string; filename?: string }).then(sendResponse);
     else sendResponse(undefined);
 
     return true;
@@ -72,6 +80,32 @@ async function openSettings() {
     width: 740,
     height: 660,
   });
+}
+
+/* ── Saving media ────────────────────────────────────────────────────────
+   `conflictAction: 'uniquify'` rather than overwrite: two stories a minute
+   apart can carry the same media id, and losing the first one to the second
+   is not what "save all" was asked to do.                                   */
+
+async function saveMedia(message: { url?: string; filename?: string }): Promise<SaveReply> {
+  const url = message.url ?? '';
+  const filename = message.filename ?? '';
+  // Instagram's own hosts, and a name that stays inside the folder it claims
+  // to be in. Both are asserted by `npm run check:media`.
+  if (!isSavableUrl(url)) return { ok: false, error: 'refused' };
+  if (!isSafeFilename(filename)) return { ok: false, error: 'name' };
+
+  try {
+    const id = await browser.downloads.download({
+      url,
+      filename,
+      conflictAction: 'uniquify',
+      saveAs: false,
+    });
+    return { ok: true, id };
+  } catch (error) {
+    return { ok: false, error: String(error) };
+  }
 }
 
 /* ── Ghost Mode rules ────────────────────────────────────────────────────

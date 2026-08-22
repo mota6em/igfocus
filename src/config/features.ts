@@ -9,6 +9,7 @@
 import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 import { UNSEND_MASTER } from './unsend';
+import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 
 export type CategoryId =
   | 'feed'
@@ -16,6 +17,7 @@ export type CategoryId =
   | 'messages'
   | 'privacy'
   | 'unsend'
+  | 'media'
   | 'autolike'
   | 'social'
   | 'appearance'
@@ -92,6 +94,7 @@ export const CATEGORIES: Category[] = [
 
   { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
   { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind', column: 'unique' },
+  { id: 'media', label: 'Media & Archiving', icon: 'save', column: 'unique' },
   { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
   { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
   { id: 'appearance', label: 'Appearance', icon: 'palette', column: 'unique' },
@@ -290,6 +293,38 @@ export const FEATURES: Feature[] = [
     label: 'Anti-Unsend Logger',
     description:
       'Keeps a private copy of the messages in a chat while you have it open, so anything unsent afterwards is still readable in the log below. Local to this browser — nothing is uploaded, and Instagram is never told.',
+    experimental: true,
+  },
+
+  // ── Media & Archiving ─────────────────────────────────────────────────
+  {
+    id: MEDIA_DOWNLOAD,
+    type: 'toggle',
+    default: false,
+    category: 'media',
+    label: 'One-click media downloader',
+    description:
+      'Hover a photo, video or Reel and a save button appears. It downloads the full-resolution file Instagram itself fetched, not the re-encode sized for your screen.',
+    experimental: true,
+  },
+  {
+    id: MEDIA_AUDIO,
+    type: 'toggle',
+    default: false,
+    category: 'media',
+    label: 'MP3 audio extractor',
+    description:
+      'Adds a second button on anything with a soundtrack: the audio is decoded and encoded to MP3 in your own browser. Switching it on asks for read access to Instagram’s media host, which is the only way to get at the bytes.',
+    experimental: true,
+  },
+  {
+    id: MEDIA_BATCH,
+    type: 'toggle',
+    default: false,
+    category: 'media',
+    label: 'Batch story & highlight saver',
+    description:
+      'A "save all" button in the story viewer takes the whole timeline — or an entire highlight — in one click, in the order it was posted.',
     experimental: true,
   },
 

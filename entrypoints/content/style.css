@@ -226,3 +226,118 @@ html.igf-on.igf-blockImages img {
     transition: none;
   }
 }
+
+/* ── The media suite's furniture ──────────────────────────────────────────
+   All of it lives on <body> and is positioned over the page rather than
+   injected into it: Instagram re-renders a post the moment anything happens
+   to it, and a button placed inside one is gone by the next frame.
+
+   Colors are fixed rather than inherited here — these sit *on top of* photos,
+   where `currentColor` is whatever the picture happens to be. */
+
+.igf-media-bar {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-100%);
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(20, 20, 26, 0.72);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.igf-media-bar.igf-media-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.igf-media-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font: 600 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.igf-media-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.igf-media-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The story viewer's "save all". Bottom-centre, clear of Instagram's own
+   controls at both top corners and of the reply box along the bottom edge. */
+.igf-media-pill {
+  position: fixed;
+  z-index: 2147483000;
+  inset-inline-start: 50%;
+  bottom: 76px;
+  transform: translateX(-50%);
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 20, 26, 0.82);
+  color: #fff;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.igf-media-pill:hover {
+  background: rgba(20, 20, 26, 0.94);
+}
+
+.igf-media-pill:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.igf-media-toast {
+  position: fixed;
+  z-index: 2147483001;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  max-width: 300px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(20, 20, 26, 0.94);
+  color: #fff;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+.igf-media-toast.igf-media-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .igf-media-bar,
+  .igf-media-btn,
+  .igf-media-pill,
+  .igf-media-toast {
+    transition: none;
+  }
+}
