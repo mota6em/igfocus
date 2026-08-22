@@ -69,8 +69,8 @@ async function openSettings() {
   await browser.windows.create({
     url: browser.runtime.getURL('/popup.html'),
     type: 'popup',
-    width: 400,
-    height: 620,
+    width: 740,
+    height: 660,
   });
 }
 

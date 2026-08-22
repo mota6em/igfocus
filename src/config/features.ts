@@ -14,9 +14,20 @@ export type CategoryId =
   | 'stories'
   | 'messages'
   | 'privacy'
+  | 'autolike'
   | 'social'
   | 'appearance'
   | 'data';
+
+/**
+ * Which of the popup's two columns a category sits in.
+ *
+ * `primary` is the everyday quieting — the switches someone throws on day one.
+ * `unique` is the half nothing else does: Ghost Mode, the Auto-Liker, and the
+ * cosmetic surgery. Splitting them is what lets the popup be read at a glance
+ * instead of scrolled through.
+ */
+export type ColumnId = 'primary' | 'unique';
 
 export type FeatureValue = boolean | string;
 
@@ -27,6 +38,15 @@ interface BaseFeature {
   /** Shown in the info tooltip. Required for anything ambiguous. */
   description?: string;
   experimental?: boolean;
+  /**
+   * Reloads the Instagram tab the moment this is switched on.
+   *
+   * For the handful of features that decide something at page load — where to
+   * land, what the first paint contains — applying live is not enough: the
+   * decision has already been made. Only on the way on; switching off never
+   * costs anyone their scroll position.
+   */
+  reloadOnEnable?: boolean;
   /**
    * Locked in the popup: shown, described, and inert. A feature that is being
    * patched stays visible so people can see it is coming rather than assume it
@@ -59,17 +79,24 @@ export interface Category {
   label: string;
   /** Key into the icon map in `src/components/Icons.tsx`. */
   icon: string;
+  column: ColumnId;
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'feed', label: 'Feed & Discovery', icon: 'compass' },
-  { id: 'stories', label: 'Stories', icon: 'circle' },
-  { id: 'messages', label: 'Messages & Navigation', icon: 'message' },
-  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost' },
-  { id: 'social', label: 'Social Signals', icon: 'heart' },
-  { id: 'appearance', label: 'Appearance', icon: 'palette' },
-  { id: 'data', label: 'Data & Performance', icon: 'gauge' },
+  { id: 'feed', label: 'Feed & Discovery', icon: 'compass', column: 'primary' },
+  { id: 'stories', label: 'Stories', icon: 'circle', column: 'primary' },
+  { id: 'messages', label: 'Messages & Navigation', icon: 'message', column: 'primary' },
+  { id: 'data', label: 'Data & Performance', icon: 'gauge', column: 'primary' },
+
+  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
+  { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
+  { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette', column: 'unique' },
 ];
+
+export function categoriesIn(column: ColumnId): Category[] {
+  return CATEGORIES.filter((category) => category.column === column);
+}
 
 export const FEATURES: Feature[] = [
   // ── Feed & Discovery ──────────────────────────────────────────────────
@@ -125,7 +152,9 @@ export const FEATURES: Feature[] = [
     default: false,
     category: 'stories',
     label: 'Hide Stories section',
-    description: 'Removes the Stories tray from the main page only. Stories stay reachable elsewhere.',
+    description:
+      'Removes the Stories tray from the main page only. Stories stay reachable elsewhere. Instagram reloads so the tray never gets a chance to paint.',
+    reloadOnEnable: true,
   },
   {
     id: 'disableStoriesEverywhere',
@@ -140,7 +169,7 @@ export const FEATURES: Feature[] = [
     id: 'autoLikeStories',
     type: 'toggle',
     default: false,
-    category: 'stories',
+    category: 'autolike',
     label: 'Auto-Like Stories (Safe Mode)',
     description:
       'Likes some of the stories you actually watch, after a human-length pause. Never all of them, never faster than 25 an hour or 120 a day, and never a sponsored one. Currently under patch: the click path is being rebuilt against Instagram’s new story player, and the switch is locked until it is safe.',
@@ -151,7 +180,7 @@ export const FEATURES: Feature[] = [
     id: 'autoLikeRate',
     type: 'select',
     default: 'natural',
-    category: 'stories',
+    category: 'autolike',
     label: 'How often it likes',
     description:
       'The share of watched stories that get a like. The exact figure is re-drawn inside the band each session, so your ratio is never identical twice.',
@@ -187,7 +216,8 @@ export const FEATURES: Feature[] = [
     category: 'messages',
     label: 'Jump straight to Direct',
     description:
-      'Opening instagram.com sends you to your inbox instead of the feed. Navigating back home still works.',
+      'Opening instagram.com sends you to your inbox instead of the feed. Navigating back home still works. Instagram reloads on the spot so you land there immediately.',
+    reloadOnEnable: true,
   },
   {
     id: 'hideThreads',
@@ -351,10 +381,24 @@ export const FEATURES_BY_ID: Record<string, Feature> = Object.fromEntries(
   FEATURES.map((f) => [f.id, f]),
 );
 
+const COLUMN_BY_CATEGORY: Record<string, ColumnId> = Object.fromEntries(
+  CATEGORIES.map((category) => [category.id, category.column]),
+);
+
+/** Every feature in one column, whatever category it sits in. */
+export function featuresIn(column: ColumnId): Feature[] {
+  return FEATURES.filter((feature) => COLUMN_BY_CATEGORY[feature.category] === column);
+}
+
 export type Settings = Record<string, FeatureValue>;
 
 export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
   FEATURES.map((f) => [f.id, f.default]),
+);
+
+/** Feature ids whose switch-on has to be answered with a page reload. */
+export const RELOAD_ON_ENABLE: string[] = FEATURES.filter((f) => f.reloadOnEnable).map(
+  (f) => f.id,
 );
 
 /** A feature counts toward a category's "N active" badge when it isn't at its default. */

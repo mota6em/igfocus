@@ -42,7 +42,7 @@ export function DonateMenu({ lang }: { lang: LangCode }) {
         aria-haspopup="menu"
         aria-expanded={open}
         className={[
-          'group flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-[7px]',
+          'group flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-[7px]',
           'bg-accent text-accent-ink transition-transform duration-150 ease-out',
           'hover:brightness-110 active:scale-[0.98]',
         ].join(' ')}
@@ -55,7 +55,7 @@ export function DonateMenu({ lang }: { lang: LangCode }) {
         <div
           role="menu"
           aria-label={t(lang, 'donateCta')}
-          className="absolute bottom-[calc(100%+8px)] end-0 start-0 z-30 rounded-xl border border-line bg-surface p-1.5 shadow-xl"
+          className="absolute bottom-[calc(100%+8px)] end-0 z-30 w-[268px] rounded-xl border border-line bg-surface p-1.5 shadow-xl"
         >
           <p className="t-help px-1.5 pb-1.5 pt-0.5">{t(lang, 'donateBlurb')}</p>
 

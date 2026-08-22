@@ -12,6 +12,13 @@
     --igf-surface: 255 255 255;
     --igf-raised: 249 249 251;
     --igf-line: 228 228 234;
+    /*
+     * The unchecked switch track. It cannot be `--igf-line`: a hairline that
+     * reads correctly as a 1px border disappears entirely as a 38px fill, and
+     * in light mode the only way to find an off switch was to hover it.
+     */
+    --igf-track: 203 203 214;
+    --igf-track-line: 186 186 199;
     --igf-ink: 18 18 23;
     --igf-muted: 92 92 105;
     --igf-faint: 138 138 152;
@@ -23,6 +30,8 @@
     --igf-surface: 15 15 19;
     --igf-raised: 24 24 30;
     --igf-line: 40 40 49;
+    --igf-track: 62 62 75;
+    --igf-track-line: 82 82 97;
     --igf-ink: 244 244 248;
     --igf-muted: 163 163 176;
     --igf-faint: 118 118 132;
@@ -32,7 +41,8 @@
 
   html,
   body {
-    width: 384px;
+    /* Two columns of controls, side by side. Chrome caps a popup at 800px. */
+    width: 720px;
     margin: 0;
   }
 

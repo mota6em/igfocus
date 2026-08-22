@@ -40,7 +40,7 @@ export function AutoLikeMeter({ lang }: { lang: LangCode }) {
         </span>
       </div>
 
-      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+      <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-track">
         <div
           className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out"
           style={{ width: `${dayPct}%` }}

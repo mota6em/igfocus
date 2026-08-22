@@ -1,7 +1,7 @@
 import './style.css';
 import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
 import { activeGhostSignals } from '@/src/config/ghost';
-import { FEATURES, type Settings } from '@/src/config/features';
+import { FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
 
 const TAB_TITLE = 'IGFocus';
 
@@ -447,8 +447,16 @@ export default defineContentScript({
     });
 
     settingsItem.watch((value) => {
-      settings = withDefaults(value);
+      const next = withDefaults(value);
+      // A feature that decides something at load time can't be talked into it
+      // afterwards: "jump to Direct" has already missed its moment, and the
+      // story tray has already painted. Those switches reload instead.
+      const reload =
+        enabled &&
+        RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true);
+      settings = next;
       onSettingsChanged();
+      if (reload) location.reload();
     });
 
     // Read once so the sidebar button can be localised later without a refactor.

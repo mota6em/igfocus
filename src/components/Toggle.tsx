@@ -22,7 +22,7 @@ export function Toggle({ checked, onChange, labelledBy, describedBy, disabled }:
         'disabled:cursor-not-allowed disabled:opacity-40',
         checked
           ? 'border-accent bg-accent shadow-[0_0_0_3px_rgb(var(--igf-accent)/0.14)]'
-          : 'border-line bg-line hover:bg-faint/40',
+          : 'border-track-line bg-track hover:bg-track-line',
       ].join(' ')}
     >
       <span

@@ -70,7 +70,7 @@ export interface Partner {
  * than being padded out — see the note above.
  */
 export const PARTNERS: Partner[] = [
-  { handle: 'mota6em', usd: 460, note: 'Built IGFocus, then funded it too.' },
+  { handle: 'mota6em', usd: 460, note: 'Built it, then funded it.' },
 ];
 
 /** `$460`, not `$460.00` — the board has one line per seat and no room. */

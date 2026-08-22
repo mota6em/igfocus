@@ -6,9 +6,12 @@ import { Icons } from './Icons';
 /**
  * شركاء IGFocus — the board of the three largest supporters.
  *
- * Always three seats, whether or not anyone is sitting in them: an empty
- * numbered throne says "this is claimable" in a way a hidden section can't.
- * Handles link out to the real profile, which is the entire reward.
+ * Pinned along the bottom of the popup rather than parked in the scroll: the
+ * board only does its job if it is seen, and something you have to scroll to
+ * is something most people never reach. Three seats side by side, whether or
+ * not anyone is sitting in them — an empty numbered throne says "this is
+ * claimable" in a way a hidden section can't. Handles link out to the real
+ * profile, which is the entire reward.
  */
 export function PartnersCard({ lang }: { lang: LangCode }) {
   // Sorted here rather than trusted from the config: the board's whole claim
@@ -18,28 +21,30 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
   const seats = Array.from({ length: PARTNER_SEATS }, (_, index) => ranked[index] ?? null);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-accent/30 bg-raised">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
+    <section className="shrink-0 border-t border-line bg-raised px-3 py-2.5">
+      <div className="mb-1.5 flex items-center gap-2">
         <span className="text-accent">
-          <Icons.crown className="h-[17px] w-[17px]" />
+          <Icons.crown className="h-[15px] w-[15px]" />
         </span>
-        <span className="t-section min-w-0 flex-1 truncate text-ink">
-          {t(lang, 'partners')}
-        </span>
-        <span className="t-meta rounded-full bg-accent/12 px-1.5 py-[2px] text-accent">
+        <span className="t-section shrink-0 text-ink">{t(lang, 'partners')}</span>
+        <span className="t-meta shrink-0 rounded-full bg-accent/12 px-1.5 py-[2px] text-accent">
           {t(lang, 'partnersTop', { n: PARTNER_SEATS })}
+        </span>
+        {/* The long version is the tooltip; the strip has one line to spend. */}
+        <span className="t-help ms-auto min-w-0 truncate" title={t(lang, 'partnersHow')}>
+          {t(lang, 'partnersClaim')}
         </span>
       </div>
 
-      <ol className="px-1.5 py-1.5">
+      <ol className="grid grid-cols-3 gap-1.5">
         {seats.map((partner, index) => (
-          <li key={index}>
+          <li key={index} className="min-w-0">
             {partner ? (
               <a
                 href={partnerUrl(partner.handle)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors duration-150 ease-out hover:bg-line/40"
+                className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1.5 transition-colors duration-150 ease-out hover:border-accent/50"
               >
                 <Rank index={index} />
                 <span className="min-w-0 flex-1">
@@ -47,7 +52,11 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
                     @{partner.handle}
                   </span>
                   {partner.note ? (
-                    <span className="t-help block truncate">{partner.note}</span>
+                    // The note is whatever the donor wrote, in whatever script:
+                    // `auto` keeps it from being truncated at the wrong end.
+                    <span className="t-help block truncate" dir="auto">
+                      {partner.note}
+                    </span>
                   ) : null}
                 </span>
                 <span
@@ -58,7 +67,7 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
                 </span>
               </a>
             ) : (
-              <div className="flex items-center gap-2.5 px-1.5 py-1.5">
+              <div className="flex items-center gap-2 rounded-lg border border-dashed border-line px-2 py-1.5">
                 <Rank index={index} empty />
                 <span className="min-w-0 flex-1">
                   <span className="t-label block truncate text-muted">
@@ -71,8 +80,6 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
           </li>
         ))}
       </ol>
-
-      <p className="t-help border-t border-line px-3 py-2">{t(lang, 'partnersHow')}</p>
     </section>
   );
 }

@@ -9,7 +9,7 @@ import { Icons } from './Icons';
  */
 export function OffState({ onTurnOn, lang }: { onTurnOn: () => void; lang: LangCode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-9 text-center">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-9 text-center">
       <span className="mb-3 grid h-11 w-11 place-items-center rounded-full border border-line text-faint">
         <Icons.power className="h-5 w-5" />
       </span>

@@ -8,6 +8,8 @@ export default {
         surface: 'rgb(var(--igf-surface) / <alpha-value>)',
         raised: 'rgb(var(--igf-raised) / <alpha-value>)',
         line: 'rgb(var(--igf-line) / <alpha-value>)',
+        track: 'rgb(var(--igf-track) / <alpha-value>)',
+        'track-line': 'rgb(var(--igf-track-line) / <alpha-value>)',
         ink: 'rgb(var(--igf-ink) / <alpha-value>)',
         muted: 'rgb(var(--igf-muted) / <alpha-value>)',
         faint: 'rgb(var(--igf-faint) / <alpha-value>)',
