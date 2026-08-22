@@ -9,6 +9,8 @@ import {
   MEDIA_READY,
   assetsForPath,
   audioName,
+  avatarName,
+  avatarUrl,
   codeFromHref,
   fileName,
   isStoryPath,
@@ -199,10 +201,11 @@ export default defineContentScript({
       return reply?.ok === true;
     }
 
-    async function saveOne(asset: MediaAsset) {
+    async function saveOne(asset: MediaAsset): Promise<boolean> {
       toast(t(lang, 'mediaSaving'));
       const done = await save(asset);
       toast(done ? t(lang, 'mediaSaved') : t(lang, 'mediaFailed'));
+      return done;
     }
 
     async function saveAll() {
@@ -300,19 +303,44 @@ export default defineContentScript({
       return element;
     }
 
-    function button(label: string, glyph: string, run: () => void): HTMLElement {
+    const ICONS: Record<string, string> = {
+      save: '<path d="M12 3.5v10.5m0 0 4-4m-4 4-4-4"/><path d="M4.5 16.5v2A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-2"/>',
+      audio:
+        '<path d="M9 18V6.2l10-2v11.6"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="15.8" r="2.6"/>',
+      view: '<path d="M2.8 12S6.9 5.5 12 5.5 21.2 12 21.2 12 17.1 18.5 12 18.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3.1"/>',
+      close: '<path d="M6 6l12 12M18 6 6 18"/>',
+      done: '<path d="m5 12.5 4.5 4.5L19 7"/>',
+    };
+
+    function icon(name: string): string {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    }
+
+    function button(label: string, glyph: string, run: () => void): HTMLButtonElement {
       const element = document.createElement('button');
       element.type = 'button';
       element.className = 'igf-media-btn';
-      element.title = label;
       element.setAttribute('aria-label', label);
-      element.textContent = glyph;
+      element.innerHTML = `<span class="igf-media-icon">${icon(glyph)}</span><span class="igf-media-label">${label}</span>`;
       element.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         run();
       });
       return element;
+    }
+
+    function flashDone(element: HTMLButtonElement, ok: boolean) {
+      const slot = element.querySelector('.igf-media-icon');
+      if (!slot) return;
+      const was = slot.innerHTML;
+      slot.innerHTML = icon(ok ? 'done' : 'close');
+      element.classList.add(ok ? 'igf-media-ok' : 'igf-media-bad');
+      setTimeout(() => {
+        slot.innerHTML = was;
+        element.classList.remove('igf-media-ok', 'igf-media-bad');
+      }, 1400);
     }
 
     function showBar(media: HTMLElement) {
@@ -327,10 +355,13 @@ export default defineContentScript({
       bar.textContent = '';
 
       if (on(MEDIA_DOWNLOAD)) {
-        bar.appendChild(button(t(lang, 'mediaSave'), '⤓', () => void saveOne(asset)));
+        const save = button(t(lang, 'mediaSave'), 'save', () => {
+          void saveOne(asset).then((ok) => flashDone(save, ok));
+        });
+        bar.appendChild(save);
       }
       if (on(MEDIA_AUDIO) && asset.kind === 'video') {
-        bar.appendChild(button(t(lang, 'mediaMp3'), '♪', () => void extract(asset)));
+        bar.appendChild(button(t(lang, 'mediaMp3'), 'audio', () => void extract(asset)));
       }
       if (bar.childElementCount === 0) {
         hideBar();
@@ -361,6 +392,17 @@ export default defineContentScript({
         if (!(target instanceof HTMLElement)) return;
         if (bar && (target === bar || bar.contains(target))) return;
 
+        if (avatarBar && (target === avatarBar || avatarBar.contains(target))) return;
+
+        const avatar = avatarUnder(target);
+        if (avatar) {
+          if (avatar !== avatarAnchor) showAvatarBar(avatar);
+          else placeAvatarBar(avatar);
+          hideBar();
+          return;
+        }
+        if (avatarAnchor && !avatarAnchor.matches(':hover')) hideAvatarBar();
+
         const media = mediaUnder(target);
         if (!media) {
           if (anchor && !anchor.matches(':hover')) hideBar();
@@ -376,11 +418,137 @@ export default defineContentScript({
       'scroll',
       () => {
         if (anchor) placeBar(anchor);
+        if (avatarAnchor) placeAvatarBar(avatarAnchor);
       },
       true,
     );
     window.addEventListener('resize', () => {
       if (anchor) placeBar(anchor);
+      if (avatarAnchor) placeAvatarBar(avatarAnchor);
+    });
+
+    const NOT_PROFILE =
+      /^(explore|reels?|direct|stories|accounts|p|tv|about|legal|privacy|terms|challenge|emails|your_activity|archive)$/;
+
+    function profileOwner(): string {
+      const match = location.pathname.match(/^\/([^/]+)\/?$/);
+      return match && !NOT_PROFILE.test(match[1]) ? match[1] : '';
+    }
+
+    function avatarUnder(target: HTMLElement): HTMLImageElement | null {
+      if (!on(MEDIA_DOWNLOAD) || profileOwner() === '') return null;
+      const header = target.closest('header');
+      if (!header) return null;
+      const image = header.querySelector<HTMLImageElement>('img');
+      if (!image) return null;
+      const box = image.getBoundingClientRect();
+      if (box.width > 0 && (box.width < 36 || box.width > 260)) return null;
+      return image;
+    }
+
+    let avatarBar: HTMLElement | null = null;
+    let avatarAnchor: HTMLImageElement | null = null;
+
+    function showAvatarBar(image: HTMLImageElement) {
+      const source = domUrl(image);
+      if (!source) return;
+      const owner = profileOwner();
+      const full = avatarUrl(source) || source;
+
+      if (!avatarBar) {
+        avatarBar = document.createElement('div');
+        avatarBar.className = 'igf-media-bar igf-avatar-bar';
+        avatarBar.addEventListener('mouseleave', () => {
+          if (!avatarAnchor?.matches(':hover')) hideAvatarBar();
+        });
+        document.body.appendChild(avatarBar);
+      }
+
+      avatarAnchor = image;
+      avatarBar.textContent = '';
+      avatarBar.appendChild(
+        button(t(lang, 'mediaAvatarView'), 'view', () => openViewer(full, owner)),
+      );
+      const save = button(t(lang, 'mediaAvatarSave'), 'save', () => {
+        void saveAvatar(full, owner).then((ok) => flashDone(save, ok));
+      });
+      avatarBar.appendChild(save);
+
+      placeAvatarBar(image);
+      avatarBar.classList.add('igf-media-open');
+    }
+
+    function placeAvatarBar(image: HTMLImageElement) {
+      if (!avatarBar) return;
+      const box = image.getBoundingClientRect();
+      avatarBar.style.top = `${box.bottom - 14}px`;
+      avatarBar.style.left = `${box.left + box.width / 2}px`;
+    }
+
+    function hideAvatarBar() {
+      avatarAnchor = null;
+      avatarBar?.classList.remove('igf-media-open');
+    }
+
+    async function saveAvatar(url: string, owner: string): Promise<boolean> {
+      toast(t(lang, 'mediaSaving'));
+      const reply = (await browser.runtime.sendMessage({
+        type: MEDIA_SAVE,
+        url,
+        filename: avatarName(owner),
+      })) as SaveReply | undefined;
+      const ok = reply?.ok === true;
+      toast(ok ? t(lang, 'mediaSaved') : t(lang, 'mediaFailed'));
+      return ok;
+    }
+
+    let viewer: HTMLElement | null = null;
+
+    function openViewer(url: string, owner: string) {
+      closeViewer();
+      viewer = document.createElement('div');
+      viewer.className = 'igf-media-lightbox';
+      viewer.setAttribute('role', 'dialog');
+      viewer.setAttribute('aria-modal', 'true');
+      viewer.setAttribute('aria-label', t(lang, 'mediaAvatarView'));
+
+      const frame = document.createElement('div');
+      frame.className = 'igf-media-frame';
+
+      const image = document.createElement('img');
+      image.className = 'igf-media-full';
+      image.src = url;
+      image.alt = owner;
+
+      const foot = document.createElement('div');
+      foot.className = 'igf-media-foot';
+      const name = document.createElement('span');
+      name.className = 'igf-media-who';
+      name.textContent = owner ? `@${owner}` : '';
+      const save = button(t(lang, 'mediaAvatarSave'), 'save', () => {
+        void saveAvatar(url, owner).then((ok) => flashDone(save, ok));
+      });
+      foot.append(name, save);
+
+      const close = button(t(lang, 'mediaClose'), 'close', () => closeViewer());
+      close.classList.add('igf-media-x');
+
+      frame.append(close, image, foot);
+      viewer.appendChild(frame);
+      viewer.addEventListener('click', (event) => {
+        if (event.target === viewer) closeViewer();
+      });
+      document.body.appendChild(viewer);
+      requestAnimationFrame(() => viewer?.classList.add('igf-media-open'));
+    }
+
+    function closeViewer() {
+      viewer?.remove();
+      viewer = null;
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeViewer();
     });
 
     /* ── the story pill ────────────────────────────────────────────────── */
@@ -450,15 +618,22 @@ export default defineContentScript({
     ]);
     syncBatch();
 
+    function syncOff() {
+      if (!anyOn()) hideBar();
+      if (!on(MEDIA_DOWNLOAD)) {
+        hideAvatarBar();
+        closeViewer();
+      }
+      syncBatch();
+    }
+
     enabledItem.watch((value) => {
       enabled = value;
-      if (!anyOn()) hideBar();
-      syncBatch();
+      syncOff();
     });
     settingsItem.watch((value) => {
       settings = withDefaults(value);
-      if (!anyOn()) hideBar();
-      syncBatch();
+      syncOff();
     });
     langItem.watch((value) => {
       lang = value;
@@ -471,6 +646,8 @@ export default defineContentScript({
       if (location.pathname === lastPath) return;
       lastPath = location.pathname;
       hideBar();
+      hideAvatarBar();
+      closeViewer();
       syncBatch();
     }, 500);
   },

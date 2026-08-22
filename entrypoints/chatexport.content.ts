@@ -91,35 +91,76 @@ export default defineContentScript({
       }
     }
 
-    let pill: HTMLButtonElement | null = null;
+    const CALL_LABEL = /call|llamada|chamada|appel|anruf|chiamata|ara|звон|مكالمة|कॉल|panggil|通话|通話/i;
+
+    let button: HTMLButtonElement | null = null;
+
+    function threadHeader(): HTMLElement | null {
+      for (const header of document.querySelectorAll<HTMLElement>('header')) {
+        if (header.closest('main, [role="main"]')) return header;
+      }
+      return null;
+    }
+
+    function callRow(header: HTMLElement): HTMLElement | null {
+      const calls: HTMLElement[] = [];
+      for (const glyph of header.querySelectorAll<SVGElement>('svg[aria-label]')) {
+        if (!CALL_LABEL.test(glyph.getAttribute('aria-label') ?? '')) continue;
+        const control = glyph.closest<HTMLElement>('div[role="button"], button, a');
+        if (control) calls.push(control);
+      }
+      if (calls.length === 0) return null;
+
+      let row = calls[0].parentElement;
+      while (row && !calls.every((call) => row!.contains(call))) row = row.parentElement;
+      return row && row !== header ? row : null;
+    }
+
+    function makeButton(): HTMLButtonElement {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.className = 'igf-chat-btn';
+      element.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3.5v10.5m0 0 4-4m-4 4-4-4"/>
+        <path d="M4.5 16.5v2A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-2"/>
+      </svg>`;
+      element.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        void exportOpen();
+      });
+      return element;
+    }
 
     function sync() {
       const thread = armed() ? openThread() : null;
       const messages = thread?.messages.length ?? 0;
 
       if (!thread || messages === 0) {
-        pill?.remove();
-        pill = null;
+        button?.remove();
+        button = null;
         return;
       }
 
-      if (!pill) {
-        pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = 'igf-chat-pill';
-        pill.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          void exportOpen();
-        });
-        document.body.appendChild(pill);
-      }
+      const header = threadHeader();
+      if (!header) return;
+      const row = callRow(header);
+      const host = row ?? header;
 
-      pill.disabled = busy;
-      pill.textContent = busy
-        ? t(lang, 'chatBusy')
-        : t(lang, 'chatExportN', { n: messages });
+      button ??= makeButton();
+      if (button.parentElement !== host) host.appendChild(button);
+
+      button.disabled = busy;
+      const label = busy ? t(lang, 'chatBusy') : t(lang, 'chatExportN', { n: messages });
+      button.title = label;
+      button.setAttribute('aria-label', label);
     }
+
+    new MutationObserver(() => {
+      if (button && !button.isConnected) sync();
+      else if (!button && armed()) sync();
+    }).observe(document.documentElement, { childList: true, subtree: true });
 
     let note: HTMLElement | null = null;
     let noteTimer: ReturnType<typeof setTimeout> | null = null;

@@ -128,9 +128,29 @@ export default defineContentScript({
      * Everything that reasons about "a post" has to ask this first, or the
      * grid gets treated as one enormous post and disappears whole.
      */
+    const PERMALINK = /\/(?:p|reel|tv)\/([^/?#]+)/;
+
+    function postCodes(el: Element): Set<string> {
+      const codes = new Set<string>();
+      for (const link of el.querySelectorAll('a[href*="/p/"], a[href*="/reel/"], a[href*="/tv/"]')) {
+        const code = link.getAttribute('href')?.match(PERMALINK)?.[1];
+        if (code) codes.add(code);
+      }
+      return codes;
+    }
+
     function isSinglePost(el: HTMLElement): boolean {
       if (el.querySelector('article')) return false;
-      return el.querySelectorAll('a[href*="/p/"], a[href*="/reel/"]').length <= 6;
+      if (!el.querySelector('header')) return false;
+      return postCodes(el).size <= 1;
+    }
+
+    function markPosts() {
+      const marks = new Set<Element>();
+      for (const article of document.querySelectorAll<HTMLElement>('article')) {
+        if (isSinglePost(article)) marks.add(article);
+      }
+      setMarks('igf-post', marks);
     }
 
     function feedPosts(): HTMLElement[] {
@@ -224,21 +244,27 @@ export default defineContentScript({
      * feed with it. Recomputing every pass is what fixes that: the moment the
      * first post renders, the mark moves off that container by itself.
      */
+    function trayParts(main: Element): Element[] {
+      const links = Array.from(main.querySelectorAll('a[href^="/stories/"]'));
+      if (links.length > 0) return links;
+      return Array.from(main.querySelectorAll('canvas'));
+    }
+
     function markStoryTray() {
       const wanted =
         settings.hideStoriesHome === true || settings.disableStoriesEverywhere === true;
       if (!enabled || !wanted || location.pathname !== '/') {
-        setMark('igf-story-tray', null);
+        setMarks('igf-story-tray', new Set());
         return;
       }
 
       const main = document.querySelector('main');
       if (!main) return;
-      const canvases = Array.from(main.querySelectorAll('canvas'));
-      if (canvases.length === 0) return;
+      const parts = trayParts(main);
+      if (parts.length === 0) return;
 
-      let node: HTMLElement | null = canvases[0].parentElement;
-      while (node && !canvases.every((canvas) => node!.contains(canvas))) {
+      let node: HTMLElement | null = parts[0].parentElement;
+      while (node && !parts.every((part) => node!.contains(part))) {
         node = node.parentElement;
       }
       if (!node || node === main) return;
@@ -258,26 +284,79 @@ export default defineContentScript({
       const height = node.getBoundingClientRect().height;
       if (height > window.innerHeight * 0.9) return;
 
-      setMark('igf-story-tray', node);
+      const marks = new Set<Element>([node]);
+      for (const sibling of [node.previousElementSibling, node.nextElementSibling]) {
+        if (sibling && isSpacer(sibling)) marks.add(sibling);
+      }
+      setMarks('igf-story-tray', marks);
     }
 
-    /** Unread badges: a small element whose entire text is a number, inside a nav link. */
-    function markUnreadBadges() {
-      const wanted =
-        settings.grayNewMessages === true || settings.disableNewMessages === true;
-      if (!enabled || !wanted) return;
-      const links = document.querySelectorAll<HTMLElement>(
-        'nav a, [role="navigation"] a, a[href^="/direct/"], a[href^="/notifications"]',
-      );
-      for (const link of links) {
-        for (const span of link.querySelectorAll<HTMLElement>('span, div')) {
-          if (span.children.length > 0) continue;
-          const text = span.textContent?.trim() ?? '';
-          if (text.length > 0 && text.length <= 3 && /^\d+\+?$/.test(text)) {
-            span.classList.add('igf-unread');
+    function isSpacer(el: Element): boolean {
+      if (el.querySelector('a, img, video, canvas, article, button, svg')) return false;
+      return (el.textContent ?? '').trim().length === 0;
+    }
+
+    function markStoryRings() {
+      const rings = new Set<Element>();
+      const links = new Set<Element>();
+      if (enabled && settings.disableStoriesEverywhere === true) {
+        for (const canvas of document.querySelectorAll('canvas')) {
+          const box = canvas.parentElement;
+          if (box?.querySelector('img') || box?.parentElement?.querySelector('img')) {
+            rings.add(canvas);
           }
         }
+        for (const link of document.querySelectorAll('a[href^="/stories/"]')) links.add(link);
       }
+      setMarks('igf-story-ring', rings);
+      setMarks('igf-story-link', links);
+    }
+
+    function isBadgeColor(el: Element): boolean {
+      const paint = getComputedStyle(el).backgroundColor;
+      const rgb = paint.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (!rgb) return false;
+      const [red, green, blue] = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+      if (rgb[4] !== undefined && Number(rgb[4]) === 0) return false;
+      return red > 150 && green < 110 && blue < 110;
+    }
+
+    function markUnreadBadges() {
+      const marks = new Set<Element>();
+      const wanted =
+        enabled &&
+        (settings.grayNewMessages === true || settings.disableNewMessages === true);
+      if (!wanted) {
+        setMarks('igf-unread', marks);
+        return;
+      }
+
+      const links = document.querySelectorAll<HTMLElement>(
+        'nav a, nav div[role="button"], [role="navigation"] a, a[href^="/direct/"], a[href^="/notifications"]',
+      );
+      for (const link of links) {
+        for (const node of link.querySelectorAll<HTMLElement>('span, div')) {
+          const text = node.textContent?.trim() ?? '';
+          const looksLikeCount = text.length > 0 && text.length <= 3 && /^\d+\+?$/.test(text);
+          const looksLikeDot = text.length === 0 && node.childElementCount === 0;
+          if (!looksLikeCount && !looksLikeDot) continue;
+
+          const box = node.getBoundingClientRect();
+          if (box.width > 44 || box.height > 44) continue;
+
+          if (looksLikeCount) {
+            const pill = node.parentElement;
+            const wrapped =
+              pill && pill !== link && (pill.textContent?.trim() ?? '') === text && isBadgeColor(pill)
+                ? pill
+                : node;
+            marks.add(wrapped);
+            continue;
+          }
+          if (isBadgeColor(node)) marks.add(node);
+        }
+      }
+      setMarks('igf-unread', marks);
     }
 
     /**
@@ -428,6 +507,25 @@ export default defineContentScript({
       list.querySelector('.igf-nav-item')?.classList.toggle('igf-nav-compact', compact);
     }
 
+    function blockStoryOpeners() {
+      document.addEventListener(
+        'click',
+        (event) => {
+          if (!enabled || settings.disableStoriesEverywhere !== true) return;
+          const target = event.target as Element | null;
+          if (!target?.closest) return;
+          if (
+            target.closest('a[href^="/stories/"], .igf-story-link, .igf-story-ring') === null
+          ) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        true,
+      );
+    }
+
     function redirectIfNeeded(onNavigation: boolean) {
       if (!enabled) return;
       // Only on a cold load — otherwise you could never navigate home by hand.
@@ -457,11 +555,13 @@ export default defineContentScript({
     }
 
     function runPasses() {
+      markPosts();
       markFeedColumn();
       markSuggestedPosts();
       markSuggestedRail();
       markReels();
       markStoryTray();
+      markStoryRings();
       markUnreadBadges();
       markComments();
       applyMedia();
@@ -538,6 +638,7 @@ export default defineContentScript({
     broadcastGhost();
     redirectIfNeeded(false);
     patchHistory();
+    blockStoryOpeners();
 
     new MutationObserver(scan).observe(document.documentElement, {
       childList: true,

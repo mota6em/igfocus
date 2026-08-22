@@ -32,7 +32,7 @@ import { PartnersCard } from '@/src/components/PartnersCard';
 import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
-import { UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
+import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
 import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
 
 export default function App() {
@@ -161,6 +161,7 @@ export default function App() {
   /** The panel a category carries under its rows, for the two that have one. */
   function cardFooter(categoryId: string) {
     if (categoryId === 'unsend') {
+      if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
       return (
         <UnsendSummary
           records={unsent}

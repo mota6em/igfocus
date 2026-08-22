@@ -1,5 +1,7 @@
 export const UNSEND_MASTER = 'antiUnsend';
 
+export const UNSEND_AVAILABLE = false;
+
 export const UNSEND_LOG_LIMIT = 300;
 export const UNSEND_TEXT_LIMIT = 600;
 export const UNSEND_TITLE_LIMIT = 60;
@@ -23,14 +25,77 @@ export interface UnsendMessage {
   at: number;
 }
 
+export const UNSEND_GHOST_LIMIT = 60;
+export const UNSEND_GHOST_THREADS = 8;
+
+export interface UnsendAnchor {
+  text: string;
+  outgoing: boolean;
+  rank: number;
+}
+
+export interface UnsendGone extends UnsendMessage {
+  after: UnsendAnchor | null;
+  before: UnsendAnchor | null;
+}
+
+export interface UnsendGhost {
+  id: string;
+  text: string;
+  author: string;
+  outgoing: boolean;
+  at: number;
+  after: UnsendAnchor | null;
+  before: UnsendAnchor | null;
+}
+
+export interface UnsendPlacement {
+  ghost: UnsendGhost;
+  index: number;
+  side: 'after' | 'before';
+}
+
 function same(a: UnsendMessage, b: UnsendMessage): boolean {
   return a.text === b.text && a.outgoing === b.outgoing;
+}
+
+function keyOf(message: { text: string; outgoing: boolean }): string {
+  return `${message.outgoing ? '>' : '<'}${message.text}`;
+}
+
+function rankOf(messages: UnsendMessage[], index: number): number {
+  const key = keyOf(messages[index]);
+  let rank = 0;
+  for (let i = 0; i < index; i += 1) if (keyOf(messages[i]) === key) rank += 1;
+  return rank;
+}
+
+function anchorAt(messages: UnsendMessage[], index: number): UnsendAnchor {
+  return {
+    text: messages[index].text,
+    outgoing: messages[index].outgoing,
+    rank: rankOf(messages, index),
+  };
+}
+
+export function findAnchor(sequence: UnsendMessage[], anchor: UnsendAnchor | null): number {
+  if (!anchor) return -1;
+  const key = keyOf(anchor);
+  let rank = 0;
+  let last = -1;
+  for (let i = 0; i < sequence.length; i += 1) {
+    if (keyOf(sequence[i]) !== key) continue;
+    if (rank === anchor.rank) return i;
+    rank += 1;
+    last = i;
+  }
+  return last;
 }
 
 export function unsentBetween(
   previous: UnsendMessage[],
   current: UnsendMessage[],
-): UnsendMessage[] {
+): UnsendGone[] {
   if (previous.length === 0 || current.length === 0) return [];
 
   const table: number[][] = Array.from({ length: previous.length + 1 }, () =>
@@ -44,12 +109,12 @@ export function unsentBetween(
     }
   }
 
-  const matched = new Set<number>();
+  const matched = new Map<number, number>();
   let i = 0;
   let j = 0;
   while (i < previous.length && j < current.length) {
     if (same(previous[i], current[j])) {
-      matched.add(i);
+      matched.set(i, j);
       current[j].at = previous[i].at;
       i += 1;
       j += 1;
@@ -61,13 +126,65 @@ export function unsentBetween(
   }
   if (matched.size < 2) return [];
 
-  const first = Math.min(...matched);
-  const last = Math.max(...matched);
-  const gone: UnsendMessage[] = [];
+  const kept = [...matched.keys()];
+  const first = kept[0];
+  const last = kept[kept.length - 1];
+  const gone: UnsendGone[] = [];
   for (let index = first + 1; index < last; index += 1) {
-    if (!matched.has(index)) gone.push(previous[index]);
+    if (matched.has(index)) continue;
+    let above = index - 1;
+    while (above > first && !matched.has(above)) above -= 1;
+    let below = index + 1;
+    while (below < last && !matched.has(below)) below += 1;
+    gone.push({
+      ...previous[index],
+      after: matched.has(above) ? anchorAt(current, matched.get(above)!) : null,
+      before: matched.has(below) ? anchorAt(current, matched.get(below)!) : null,
+    });
   }
   return gone;
+}
+
+export function addGhosts(existing: UnsendGhost[], gone: UnsendGone[]): UnsendGhost[] {
+  const out = [...existing];
+  for (const message of gone) {
+    const duplicate = out.some(
+      (ghost) =>
+        ghost.text === message.text &&
+        ghost.outgoing === message.outgoing &&
+        keyOf(ghost.after ?? { text: '', outgoing: false }) ===
+          keyOf(message.after ?? { text: '', outgoing: false }),
+    );
+    if (duplicate) continue;
+    out.push({
+      id: logId(),
+      text: message.text,
+      author: message.author,
+      outgoing: message.outgoing,
+      at: message.at,
+      after: message.after,
+      before: message.before,
+    });
+  }
+  return out.slice(-UNSEND_GHOST_LIMIT);
+}
+
+export function placeGhosts(
+  ghosts: UnsendGhost[],
+  sequence: UnsendMessage[],
+): UnsendPlacement[] {
+  if (sequence.length === 0) return [];
+  const placements: UnsendPlacement[] = [];
+  for (const ghost of ghosts) {
+    const after = findAnchor(sequence, ghost.after);
+    if (after >= 0) {
+      placements.push({ ghost, index: after, side: 'after' });
+      continue;
+    }
+    const before = findAnchor(sequence, ghost.before);
+    if (before >= 0) placements.push({ ghost, index: before, side: 'before' });
+  }
+  return placements;
 }
 
 export function logId(): string {

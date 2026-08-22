@@ -51,7 +51,26 @@ export const unsendLogItem = storage.defineItem<UnsendRecord[]>('local:unsendLog
   fallback: [],
 });
 
-/** Fills in defaults for features added after the user last saved. */
+export interface AvatarEntry {
+  url: string | null;
+  at: number;
+}
+
+export const partnerAvatarsItem = storage.defineItem<Record<string, AvatarEntry>>(
+  'local:partnerAvatars',
+  { fallback: {} },
+);
+
+export interface DmDraft {
+  handle: string;
+  text: string;
+  at: number;
+}
+
+export const dmDraftItem = storage.defineItem<DmDraft | null>('local:dmDraft', {
+  fallback: null,
+});
+
 export function withDefaults(saved: Settings | null | undefined): Settings {
   return { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
 }

@@ -1,4 +1,14 @@
-import { PARTNERS, PARTNER_SEATS, formatUsd, partnerUrl } from '@/src/config/support';
+import { useEffect, useState } from 'react';
+import {
+  PARTNERS,
+  PARTNER_SEATS,
+  formatUsd,
+  isAvatarUrl,
+  partnerInitial,
+  partnerUrl,
+  type Partner,
+} from '@/src/config/support';
+import { PARTNER_AVATAR, type AvatarReply } from '@/src/lib/messages';
 import { t } from '@/src/lib/i18n';
 import type { LangCode } from '@/src/lib/storage';
 import { Icons } from './Icons';
@@ -49,7 +59,15 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
                 rel="noreferrer"
                 className="flex items-center gap-2 rounded-lg border border-line bg-surface px-2 py-1.5 transition-colors duration-150 ease-out hover:border-accent/50"
               >
-                <Rank index={index} />
+                <span className="relative shrink-0">
+                  <Avatar partner={partner} />
+                  <span
+                    className="t-meta absolute -bottom-[3px] -end-[3px] grid h-[15px] w-[15px] place-items-center rounded-full border border-surface bg-accent text-[9px] leading-none text-accent-ink"
+                    dir="ltr"
+                  >
+                    {index + 1}
+                  </span>
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="t-label block truncate text-ink" dir="ltr">
                     @{partner.handle}
@@ -71,7 +89,7 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
               </a>
             ) : (
               <div className="flex items-center gap-2 rounded-lg border border-dashed border-line px-2 py-1.5">
-                <Rank index={index} empty />
+                <Rank index={index} />
                 <span className="min-w-0 flex-1">
                   <span className="t-label block truncate text-muted">
                     {t(lang, 'partnerEmpty')}
@@ -87,19 +105,56 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
   );
 }
 
-/** 1 · 2 · 3, with the top seat wearing the accent. */
-function Rank({ index, empty }: { index: number; empty?: boolean }) {
+function Avatar({ partner }: { partner: Partner }) {
+  const bundled = partner.avatar && isAvatarUrl(partner.avatar) ? partner.avatar : '';
+  const [url, setUrl] = useState(bundled);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (bundled) return;
+    let live = true;
+    void (async () => {
+      try {
+        const reply = (await browser.runtime.sendMessage({
+          type: PARTNER_AVATAR,
+          handle: partner.handle,
+        })) as AvatarReply | undefined;
+        const found = reply?.url ?? '';
+        if (live && found && isAvatarUrl(found)) setUrl(found);
+      } catch {
+        /* a partner with no picture falls back to an initial */
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [partner.handle, bundled]);
+
+  const shown = url !== '' && !failed;
+
   return (
-    <span
-      className={[
-        't-meta grid h-6 w-6 shrink-0 place-items-center rounded-full border',
-        empty
-          ? 'border-dashed border-line text-faint'
-          : index === 0
-            ? 'border-accent bg-accent/12 text-accent'
-            : 'border-line text-muted',
-      ].join(' ')}
-    >
+    <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full border border-accent/40 bg-accent/12">
+      {shown ? (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <span className="t-meta text-accent" dir="ltr">
+          {partnerInitial(partner.handle)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Rank({ index }: { index: number }) {
+  return (
+    <span className="t-meta grid h-7 w-7 shrink-0 place-items-center rounded-full border border-dashed border-line text-faint">
       {index + 1}
     </span>
   );

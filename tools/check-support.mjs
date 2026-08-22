@@ -1,0 +1,182 @@
+import { build } from 'esbuild';
+import { JSDOM } from 'jsdom';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+/*
+ * The two halves of "talk to IGFocus" — `npm run check:support`.
+ *
+ * One is a rule about URLs: whatever comes back from Instagram's profile
+ * endpoint ends up in an <img src> on the partners board, so what counts as an
+ * avatar URL is checked here rather than trusted.
+ *
+ * The other is the DM draft, which writes text into a chat box — the one thing
+ * in the extension that puts words in someone's mouth. The cases below are all
+ * the ways it must decline to: a chat that isn't the one the popup opened, a
+ * draft old enough to belong to a forgotten click, a box with something in it
+ * already, and a second tab racing for the same draft.
+ */
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+const bundle = await build({
+  entryPoints: ['src/config/support.ts'],
+  bundle: true,
+  write: false,
+  format: 'esm',
+  platform: 'node',
+});
+
+const support = await import(
+  `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
+);
+
+const draftScript = await build({
+  entryPoints: ['entrypoints/dmdraft.content.ts'],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  globalName: 'dm',
+  platform: 'browser',
+  target: 'chrome120',
+  alias: {
+    '@/src/lib/storage': path.join(here, 'fixtures/storage-stub.mjs'),
+    '@': process.cwd(),
+  },
+  banner: { js: 'var defineContentScript = (d) => d;' },
+  footer: { js: 'globalThis.__dm = dm.default;' },
+});
+
+const draftCode = draftScript.outputFiles[0].text;
+
+let failures = 0;
+
+function check(passed, label, note = '') {
+  if (!passed) failures += 1;
+  console.log(`${passed ? '  ok  ' : '  FAIL'} ${label}${note}`);
+}
+
+const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+
+console.log('\nwhat may be shown as a partner');
+
+for (const [url, allowed, why] of [
+  ['https://scontent-lhr8-1.cdninstagram.com/v/t51/avatar.jpg?oh=1', true, 'an Instagram CDN URL'],
+  ['https://scontent.xx.fbcdn.net/v/t51/avatar.jpg', true, 'the other CDN it uses'],
+  ['/partners/mota6em.jpg', true, 'a file bundled with the extension'],
+  ['http://scontent.cdninstagram.com/avatar.jpg', false, 'the same host over plain http'],
+  ['https://evil.example.com/avatar.jpg', false, 'somebody else entirely'],
+  ['https://cdninstagram.com.evil.example/a.jpg', false, 'a host that only looks like it'],
+  ['//evil.example.com/a.jpg', false, 'a protocol-relative URL'],
+  ['javascript:alert(1)', false, 'a javascript: URL'],
+  ['data:image/svg+xml,<svg onload="alert(1)"/>', false, 'an inline SVG'],
+]) {
+  check(support.isAvatarUrl(url) === allowed, `${allowed ? 'shows' : 'refuses'} ${why}`);
+}
+
+check(support.normalizeHandle('@GetIGFocus ') === 'getigfocus', 'a handle is cleaned before use');
+check(
+  !support.normalizeHandle('../../etc').includes('/'),
+  'and stripped of anything a path could use',
+  ` (${support.normalizeHandle('../../etc')})`,
+);
+check(support.dmUrl() === 'https://ig.me/m/getigfocus', 'the DM link points at the account');
+check(support.dmStarterKey('request') === 'dmStartRequest', 'each topic has its own opening line');
+check(support.partnerInitial('mota6em') === 'M', 'a seat with no picture falls back to an initial');
+
+console.log('\nthe opening line lands in the box');
+
+/** A DM thread with Instagram's composer in it, and a draft waiting. */
+async function page({ url = 'https://www.instagram.com/direct/t/17999/', draft, body }) {
+  const dom = new JSDOM(
+    `<!doctype html><html><body>${
+      body ??
+      `<div role="textbox" contenteditable="true" aria-label="Message"></div>`
+    }</body></html>`,
+    { url, runScripts: 'outside-only', pretendToBeVisual: true },
+  );
+
+  const { window } = dom;
+  window.__igfState = { enabled: true, settings: {}, lang: 'en', dmDraft: draft ?? null };
+
+  // jsdom has no editor behind execCommand, so this is the editor: it does what
+  // Instagram's does with an insertText — puts the text in at the caret.
+  const commands = [];
+  window.document.execCommand = (name, _ui, value) => {
+    commands.push({ name, value });
+    const target = window.document.activeElement;
+    if (name === 'insertText' && target) target.textContent += value;
+    return true;
+  };
+
+  window.eval(draftCode);
+  await window.__dm.main();
+  await settle();
+
+  const composer = window.document.querySelector('[role="textbox"], textarea');
+  return {
+    window,
+    commands,
+    text: () => (composer ? (composer.value ?? composer.textContent) : ''),
+    draft: () => window.__igfStorage.state.dmDraft,
+    focused: () => window.document.activeElement === composer,
+  };
+}
+
+const fresh = () => ({ handle: 'getigfocus', text: 'HI IGFOCUS 👋 I need help with: ', at: Date.now() });
+
+{
+  const p = await page({ draft: fresh() });
+  check(p.text() === 'HI IGFOCUS 👋 I need help with: ', 'a fresh draft is typed into the composer');
+  check(p.focused(), 'with the box focused, ready to keep typing');
+  check(p.commands[0]?.name === 'insertText', 'as an insertText, not an assignment', ` (${p.commands[0]?.name})`);
+  check(p.draft() === null, 'and the draft is spent');
+}
+
+{
+  const p = await page({
+    draft: fresh(),
+    body: '<textarea placeholder="Message..."></textarea>',
+  });
+  check(p.text().startsWith('HI IGFOCUS'), 'a plain textarea composer works too');
+}
+
+console.log('\nand nowhere else');
+
+{
+  const stale = { ...fresh(), at: Date.now() - support.DM_DRAFT_TTL - 1000 };
+  const p = await page({ draft: stale });
+  check(p.text() === '', 'a draft older than its window is never typed');
+  check(p.draft() === null, 'and is thrown away rather than left waiting');
+}
+
+{
+  const p = await page({
+    draft: fresh(),
+    body: '<div role="textbox" contenteditable="true">a message I was writing</div>',
+  });
+  check(p.text() === 'a message I was writing', 'a composer with something in it is left alone');
+}
+
+{
+  const p = await page({ url: 'https://www.instagram.com/natgeo/', draft: fresh() });
+  check(p.text() === '', 'nothing is typed outside a chat');
+  check(p.draft() !== null, 'and the draft survives for the tab it was meant for');
+}
+
+{
+  const p = await page({ draft: null });
+  check(p.text() === '', 'no draft, no text');
+}
+
+{
+  // Two tabs, one draft: the second finds it already claimed.
+  const draft = fresh();
+  const first = await page({ draft });
+  const second = await page({ draft: first.draft() });
+  check(first.text().startsWith('HI IGFOCUS'), 'the tab that claims it gets the line');
+  check(second.text() === '', 'a second tab racing for the same draft gets nothing');
+}
+
+console.log(failures === 0 ? '\nall good\n' : `\n${failures} failing\n`);
+process.exit(failures === 0 ? 0 : 1);

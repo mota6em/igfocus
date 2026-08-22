@@ -9,10 +9,31 @@
 
 export const LINKS = {
   contribute: 'https://github.com/igfocus/igfocus',
-  contact: 'https://motasem.dev/connect',
-  support: 'https://github.com/igfocus/igfocus/issues',
-  request: 'https://github.com/igfocus/igfocus/issues/new?labels=feature',
 } as const;
+
+export const IG_HANDLE = 'getigfocus';
+
+export const DM_TOPICS = ['support', 'request', 'contact'] as const;
+
+export type DmTopic = (typeof DM_TOPICS)[number];
+
+export const DM_DRAFT_TTL = 180 * 1000;
+
+export function normalizeHandle(handle: string): string {
+  return handle
+    .trim()
+    .replace(/^@/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, '');
+}
+
+export function dmUrl(handle: string = IG_HANDLE): string {
+  return `https://ig.me/m/${handle}`;
+}
+
+export function dmStarterKey(topic: string): string {
+  return `dmStart${topic[0].toUpperCase()}${topic.slice(1)}`;
+}
 
 export interface DonationMethod {
   id: string;
@@ -59,6 +80,8 @@ export const DONATION_METHODS: DonationMethod[] = [
 export interface Partner {
   /** Instagram handle, without the `@`. */
   handle: string;
+  /** A picture bundled with the extension, when the CDN cannot be asked. */
+  avatar?: string;
   /** Lifetime total put behind the project, in whole USD. Sorts the board. */
   usd: number;
   /** Optional one-liner the donor sent along. Kept short by the layout. */
@@ -83,4 +106,20 @@ export const PARTNER_SEATS = 3;
 
 export function partnerUrl(handle: string): string {
   return `https://www.instagram.com/${handle}/`;
+}
+
+export function partnerInitial(handle: string): string {
+  return (handle.match(/[\p{L}\p{N}]/u)?.[0] ?? '@').toUpperCase();
+}
+
+const AVATAR_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
+
+export function isAvatarUrl(url: string): boolean {
+  if (url.startsWith('/')) return !url.startsWith('//');
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && AVATAR_HOST.test(parsed.hostname);
+  } catch {
+    return false;
+  }
 }

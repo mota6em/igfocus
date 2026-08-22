@@ -20,11 +20,15 @@ const bundle = await build({
 });
 
 const {
+  UNSEND_GHOST_LIMIT,
   UNSEND_LOG_LIMIT,
   UNSEND_REPEAT_WINDOW,
+  addGhosts,
   asPlainText,
+  findAnchor,
   isDuplicate,
   logId,
+  placeGhosts,
   trimLog,
   unsentBetween,
 } = await import(
@@ -181,6 +185,152 @@ console.log('\nunsend detection');
     caught.length === 1 && caught[0].text === '6',
     'a full session of scrolling yields exactly the one unsend',
     ` (${JSON.stringify(texts(caught))})`,
+  );
+}
+
+/* ── putting them back where they were ─────────────────────────────────────
+ *
+ * The log is a list; the thread is a place. Restoring a message means naming
+ * the gap it left in terms that survive Instagram re-rendering the whole thread
+ * — which it does constantly — and then keeping several restored messages in
+ * the order they were said. That is what these cover.
+ */
+
+console.log('\nanchoring a vanished message');
+
+{
+  const before = thread('hey', 'you up?', 'forget it', '>ok');
+  const [gone] = unsentBetween(before, thread('hey', 'you up?', '>ok'));
+  report(
+    gone.after?.text === 'you up?' && gone.after?.outgoing === false,
+    'a vanished message names the message above it',
+  );
+  report(
+    gone.before?.text === 'ok' && gone.before?.outgoing === true,
+    'and the message below it',
+  );
+}
+
+{
+  // Both neighbours are the same words. Only the rank tells them apart.
+  const before = thread('ok', 'ok', 'sure', 'ok', 'end');
+  const [gone] = unsentBetween(before, thread('ok', 'ok', 'ok', 'end'));
+  const current = thread('ok', 'ok', 'ok', 'end');
+  report(gone.after?.rank === 1, 'the anchor knows which repeat of the wording it is');
+  report(
+    findAnchor(current, gone.after) === 1,
+    'and finds that same repeat again in the thread',
+  );
+}
+
+{
+  const current = thread('a', 'b', 'c');
+  report(findAnchor(current, { text: 'b', outgoing: false, rank: 0 }) === 1, 'an anchor is found');
+  report(
+    findAnchor(current, { text: 'b', outgoing: true, rank: 0 }) === -1,
+    'an anchor from the other side is not this message',
+  );
+  report(findAnchor(current, null) === -1, 'no anchor finds nothing');
+  report(
+    findAnchor(thread('x', 'b'), { text: 'b', outgoing: false, rank: 3 }) === 1,
+    'a repeat that scrolled away falls back to the last copy on screen',
+  );
+}
+
+{
+  const before = thread('a', 'gone one', 'gone two', 'b');
+  const gone = unsentBetween(before, thread('a', 'b'));
+  report(
+    gone.length === 2 &&
+      gone[0].after?.text === 'a' &&
+      gone[1].after?.text === 'a' &&
+      gone[0].text === 'gone one',
+    'two messages unsent from the same gap share an anchor, in order',
+  );
+}
+
+console.log('\nplacing them back');
+
+{
+  const before = thread('a', 'gone', 'b', 'c');
+  const current = thread('a', 'b', 'c');
+  const ghosts = addGhosts([], unsentBetween(before, current));
+  const placed = placeGhosts(ghosts, current);
+  report(
+    placed.length === 1 && placed[0].index === 0 && placed[0].side === 'after',
+    'a ghost is placed straight after the message it followed',
+    ` (${JSON.stringify(placed.map((p) => [p.side, p.index]))})`,
+  );
+}
+
+{
+  // Two gone from the same gap have to come back the right way round.
+  const before = thread('a', 'first', 'second', 'b');
+  const current = thread('a', 'b');
+  const ghosts = addGhosts([], unsentBetween(before, current));
+  const placed = placeGhosts(ghosts, current);
+  report(
+    placed.length === 2 &&
+      placed[0].ghost.text === 'first' &&
+      placed[1].ghost.text === 'second' &&
+      placed.every((p) => p.index === 0 && p.side === 'after'),
+    'two ghosts in one gap keep the order they were said',
+  );
+}
+
+{
+  // The message above scrolled off; the one below is still there.
+  const before = thread('a', 'gone', 'b', 'c');
+  const ghosts = addGhosts([], unsentBetween(before, thread('a', 'b', 'c')));
+  const placed = placeGhosts(ghosts, thread('b', 'c', 'd'));
+  report(
+    placed.length === 1 && placed[0].side === 'before' && placed[0].index === 0,
+    'with the message above gone, the ghost hangs off the one below',
+  );
+}
+
+{
+  const before = thread('a', 'gone', 'b', 'c');
+  const ghosts = addGhosts([], unsentBetween(before, thread('a', 'b', 'c')));
+  report(
+    placeGhosts(ghosts, thread('x', 'y', 'z')).length === 0,
+    'a ghost with neither neighbour on screen is not placed at all',
+  );
+  report(placeGhosts(ghosts, []).length === 0, 'an empty thread places nothing');
+}
+
+{
+  const before = thread('a', 'gone', 'b');
+  const gone = unsentBetween(before, thread('a', 'b'));
+  const once = addGhosts([], gone);
+  const twice = addGhosts(once, gone);
+  report(twice.length === 1, 'the same unsend seen twice is one ghost, not two');
+  report(once[0].id !== '' && typeof once[0].id === 'string', 'every ghost has an id');
+}
+
+{
+  const before = thread('a', 'mine', 'b');
+  const outgoing = unsentBetween(
+    [...before.slice(0, 1), { ...before[1], outgoing: true }, ...before.slice(2)],
+    thread('a', 'b'),
+  );
+  const ghosts = addGhosts([], outgoing);
+  report(
+    ghosts.length === 1 && ghosts[0].outgoing === true,
+    'a ghost remembers which side sent it, so only theirs can be shown',
+  );
+}
+
+{
+  let ghosts = [];
+  for (let index = 0; index < UNSEND_GHOST_LIMIT + 25; index += 1) {
+    const before = thread('a', `m${index}`, 'b');
+    ghosts = addGhosts(ghosts, unsentBetween(before, thread('a', 'b')));
+  }
+  report(ghosts.length === UNSEND_GHOST_LIMIT, `a thread keeps at most ${UNSEND_GHOST_LIMIT} ghosts`);
+  report(
+    ghosts[ghosts.length - 1].text === `m${UNSEND_GHOST_LIMIT + 24}`,
+    'and it is the oldest ghost that falls off, not the newest',
   );
 }
 

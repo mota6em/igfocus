@@ -85,6 +85,9 @@ const BLOCKED_BODIES = [
     'https://www.instagram.com/api/v1/stories/reel/seen/',
     'reelMediaId=3210&reelMediaOwnerId=17&reelId=17&viewSeenAt=1718000000',
   ],
+  // The same field on its own, which is the receipt the fence above still
+  // has to catch.
+  ['https://www.instagram.com/api/v1/media/1/seen/', '{"media_seen":1,"reel_id":"17"}'],
   // DMs. Neither of these carries "Direct" in its name, which is what the old
   // patterns keyed on — and the second is sent from a SharedWorker.
   [GRAPHQL, 'fb_api_req_friendly_name=useIGDMarkThreadAsReadMutation&variables=%7B%7D'],
@@ -116,6 +119,31 @@ const ALLOWED_BODIES = [
   [GRAPHQL, 'fb_api_req_friendly_name=useIGDUnsendMessageMutation'],
   // Notifications, which are not a receipt to anybody else.
   [GRAPHQL, 'fb_api_req_friendly_name=PolarisMarkAllAsReadMutation'],
+  // The profile grid and the feed both ask for a story ring's state as part
+  // of an ordinary query. `include_reel_media_seen_timestamp` has
+  // `media_seen` inside it, and matching that substring answered the query
+  // with `{"status":"ok"}` — which is a profile whose posts never load.
+  [
+    GRAPHQL,
+    'fb_api_req_friendly_name=PolarisProfilePostsQuery&variables=' +
+      encodeURIComponent(
+        JSON.stringify({
+          after: null,
+          data: { count: 12, include_reel_media_seen_timestamp: true, latest_reel_media: true },
+          first: 12,
+          username: 'someone',
+        }),
+      ) +
+      '&doc_id=1234',
+  ],
+  [
+    GRAPHQL,
+    '{"fb_api_req_friendly_name":"PolarisProfilePostsTabContentQuery","variables":{"include_reel_media_seen_timestamp":true}}',
+  ],
+  [
+    'https://www.instagram.com/api/v1/feed/user/17841400000/username/someone/',
+    'include_reel_media_seen_timestamp=true&count=12',
+  ],
 ];
 
 /* Realtime frames, as MQTT actually hands them over: a binary fixed header, a
@@ -130,6 +158,7 @@ const BLOCKED_FRAMES = [
 ];
 
 const ALLOWED_FRAMES = [
+  '{"topic":"/ig_sub_iris","include_reel_media_seen_timestamp":true}',
   '\u0032\u00d0/ig_send_message\u0000{"text":"see you at eight","thread_id":"1"}',
   '{"topic":"/ig_sub_iris","seq_id":12345}',
   '\u0000\u0000\u0000\u0000binary-nonsense-with-no-markers',

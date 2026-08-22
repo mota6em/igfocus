@@ -9,7 +9,14 @@
  * page is open, and that is a thing worth testing.
  */
 
-const state = (globalThis.__igfState ??= { enabled: true, settings: {}, lang: 'en' });
+const state = (globalThis.__igfState ??= {
+  enabled: true,
+  settings: {},
+  lang: 'en',
+  dmDraft: null,
+  partnerAvatars: {},
+  unsendLog: [],
+});
 
 function item(key) {
   const listeners = new Set();
@@ -30,9 +37,20 @@ function item(key) {
 export const enabledItem = item('enabled');
 export const settingsItem = item('settings');
 export const langItem = item('lang');
+export const dmDraftItem = item('dmDraft');
+export const partnerAvatarsItem = item('partnerAvatars');
+export const unsendLogItem = item('unsendLog');
 
 // The handle the harness drives the page through.
-globalThis.__igfStorage = { enabledItem, settingsItem, langItem, state };
+globalThis.__igfStorage = {
+  enabledItem,
+  settingsItem,
+  langItem,
+  dmDraftItem,
+  partnerAvatarsItem,
+  unsendLogItem,
+  state,
+};
 
 export function withDefaults(saved) {
   return { ...(saved ?? {}) };

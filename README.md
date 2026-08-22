@@ -78,6 +78,7 @@ entrypoints/
   media.content.ts     the response sniffer, in the page's world: media + DMs
   chatexport.content.ts  the export button, and the archive it writes
   mediaui.content.ts   the download bar, the MP3 button, the story pill
+  dmdraft.content.ts   types the popup's opening line into the DM it opened
   background.ts     opens the popup, owns Ghost Mode's rules, the like budget
                     and every download
 src/
@@ -88,7 +89,7 @@ src/
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
     chat.ts         reading a DM thread out of a response, pure
-    support.ts      donation destinations and the partners board
+    support.ts      donations, the partners board, and the DM to @getigfocus
     presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
   lib/
@@ -105,11 +106,18 @@ tools/
                     transport it patches, workers included
   check-autolike.mjs  simulates a week of watching against the like caps
   check-unsend.mjs    drives the unsend diff through a thread's whole life
+  check-unsend-ui.mjs boots the logger into a jsdom thread and proves an unsent
+                    message comes back in the gap it left
   check-media.mjs     harvests real response shapes; names files; guards saves
   check-media-runtime.mjs
                     boots the built sniffer in a stand-in page and proves it
                     only ever reads
   check-media-ui.mjs  drives the download buttons in a jsdom page
+  check-marks.mjs     boots the content script and proves a profile grid is
+                    never mistaken for a post, the story tray is found without
+                    its rings, and a badge is taken pill and all
+  check-support.mjs   what may be shown as a partner's picture, and every case
+                    the DM draft has to decline
   check-mp3.mjs       encodes real audio and reads the frame headers back
   check-chat.mjs      reads real Direct payloads; proves the archive is inert
   check-archive.mjs   opens a generated archive and uses every control in it
@@ -167,6 +175,32 @@ like the feed's container until the first post renders into it. Recomputing is
 what lets a mark move off a node the moment it stops being what it was, and it
 is why the pass reads geometry *before* clearing anything — otherwise a hidden
 element would flash back into view for a frame on every mutation.
+
+Two of those marks are worth naming, because both were once found by the wrong
+thing entirely:
+
+- **The story tray.** It used to be located by its `<canvas>` rings, which is
+  the one part of it that has not painted when the first pass runs — and is not
+  there at all once this extension has hidden it, which is how "hide the Stories
+  section" could leave the bar sitting on the page. The tiles are links to
+  `/stories/<account>/` the whole time, so those are the anchor now and the
+  canvases are a fallback. The climb up to the container still stops one step
+  short of anything holding a post: a tray that swallowed the feed column would
+  hide the feed with it.
+- **Unread badges.** The number is a leaf; the red pill it is printed on is its
+  parent. Tagging only the leaf hid the count and left a bare red dot burning in
+  the corner of the icon — most of what the switch is for. The mark climbs onto
+  the coloured element around the number, and separately picks up the badge
+  Instagram draws with no number in it at all, which a rule matching on digits
+  could never have found. Both are scoped to navigation and inbox links and to
+  elements small enough to be a badge, so nothing red elsewhere on the page is
+  ever caught.
+
+"Disable Stories everywhere" is three things rather than one, because any of
+them alone leaves a way in: the rings are hidden, the links under them are made
+inert — an invisible ring is still a clickable one — and a capture-phase click
+listener catches the openers Instagram wires up in JS, which no selector can
+reach. A `/stories/` URL reached some other way still redirects home.
 
 Two details make toggles apply instantly and reversibly:
 
@@ -364,8 +398,9 @@ downloads media.
 ## Media & Archiving
 
 Three features over one machine: a hover button that saves what you are looking
-at, an MP3 button on anything with a soundtrack, and a "save all" in the story
-viewer that takes a whole timeline or highlight at once.
+at — including a profile picture, which also gets a full-size view — an MP3
+button on anything with a soundtrack, and a "save all" in the story viewer that
+takes a whole timeline or highlight at once.
 
 ### Where the full-resolution file comes from
 
@@ -400,6 +435,34 @@ shortcode, then by whatever the DOM itself can prove.
 
 Files are named `IGFocus/<account>/<date>_<shortcode>.<ext>`, and a batch numbers
 them so the folder sorts the way the timeline did.
+
+### The bar itself
+
+Icons are drawn as SVG rather than typed as characters: "⤓" and "♪" render at a
+different weight, size and baseline in every font a browser might fall back to,
+and over someone's photo that reads as a stray character rather than a control.
+Each button carries its own label, rolled up to nothing until the pointer asks
+for it — a native `title` takes a second to appear, paints in the OS's style on
+top of the picture, and never shows up on a touch device at all. What happened
+to a click is said on the button that was clicked, as a tick or a cross, rather
+than only in a toast in the far corner of the screen.
+
+### Profile pictures
+
+An avatar is 150px and the hover bar only fires at 160 or more, so the one
+picture Instagram gives you no way to either see properly or keep had nothing on
+it at all. On a profile it gets its own pair: **view full size**, which opens it
+over the page, and **save**.
+
+The full-size file is the same URL with the CDN's crop segments — `/s150x150/`,
+and the `c…` square crop that sometimes sits beside it — taken out of the path.
+The signature in the query string is untouched by that, so the link keeps
+working, and a URL with no crop in it is passed through exactly as it came:
+an unrecognised shape degrades to the picture on screen rather than to a broken
+download. It is saved as `IGFocus/<account>/<date>_profile.jpg`.
+
+The bar only appears inside a header on a profile page, so the avatar in the
+inbox, in a post, or in the suggestion rail is left alone.
 
 ### Downloading, and who is allowed to ask
 
@@ -439,8 +502,9 @@ handed to the browser as a blob.
   bar, the saved URL is the catalog's rather than the one on screen, a
   click-catcher over a photo still counts, a 32px avatar never gets a button,
   MP3 appears on video and never on a photo, the story pill counts one
-  account's items and saves them in order, and every switch turns its own half
-  off.
+  account's items and saves them in order, the profile picture's own pair open
+  the full-size view and save the uncropped file, and every switch turns its own
+  half off.
 - `npm run check:mp3` — real audio in, and the bytes read back out: frame
   headers, declared sample rate, channel mode and bitrate, duration against the
   input, clipping rather than wrapping, odd sample rates resampled to ones MPEG
@@ -490,6 +554,37 @@ nobody deleted, which is worse than missing one.
 When something is caught, a small toast says so in the corner of the page; the
 count and the messages themselves live in the popup, under Anti-Unsend, behind
 "Open the log" — with copy-all and clear.
+
+### Putting it back where it was
+
+A list in a popup answers "what did they take back?". The question people
+actually ask is "what did they take back, *there*" — so the message is also
+drawn back into the conversation, in the gap it left, in red, labelled
+"Unsent". Only the other side's messages come back: one you unsent yourself,
+you meant to unsend, and it is still in the log if you want it.
+
+Naming that gap is the hard part, because the thread it has to be threaded back
+into is rebuilt constantly. Each vanished message records the nearest surviving
+neighbour above and below it — as text, direction, and *which repeat of that
+wording* it was, so a chat with four "ok"s in it still has four distinct
+anchors. Placement then looks those anchors up in the thread as it currently
+stands, preferring the one above, falling back to the one below when a scroll
+has taken the first away, and showing nothing at all when both are gone rather
+than guessing at a position.
+
+Two things keep that from eating itself. Restored bubbles are excluded from the
+row reader, so the next pass cannot mistake one for a real message and "detect"
+its own output being unsent. And the repaint asks the DOM whether each bubble is
+still sitting next to its anchor rather than trusting a remembered signature —
+Instagram replaces the rows around a bubble without touching the bubble, which
+leaves it stranded at the top of a thread it used to be in the middle of.
+Repainting only when that check says no is also what stops the paint from
+feeding the MutationObserver its own work in a loop that never settles.
+
+`npm run check:unsend:ui` boots the real content script into a jsdom thread and
+drives all of it: order across two unsends in one gap, survival through repeated
+re-renders, the scrolled-past-its-anchor fallback, the switches, and the two
+runaway cases above.
 
 ### What it can and cannot see
 
@@ -607,10 +702,33 @@ extractor's decode step is the browser's own `decodeAudioData`, so a codec
 Chrome cannot open is a failure this cannot work around.
 
 The Anti-Unsend logger's diff is covered end to end by `npm run check:unsend`,
-but its DOM half — which element is a message row, which side of the thread it
-sits on — carries the same "written against the current DOM, not verified
-against a live session" caveat as everything else here.
+and the bubbles it paints back into a thread by `npm run check:unsend:ui`. Both
+of those are jsdom, so what they prove is the reasoning and the wiring; which
+element is a message row, and which side of the thread it sits on, carry the
+same "written against the current DOM, not verified against a live session"
+caveat as everything else here.
 
 The partners board in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat
 is shown empty rather than padded out with an invented name.
+
+Each occupied seat shows that account's own profile picture. The popup asks the
+background for it, the background asks Instagram's web endpoint — the same one
+instagram.com itself calls, which the extension may reach because
+instagram.com is already in `host_permissions` — and the answer is cached for a
+week. Nothing about it goes anywhere but Instagram, and every way it can fail
+(a private account, a signed-out browser, a rate limit) ends as the handle's
+initial in the ring, cached as a "no" so it isn't asked again that day. A
+`avatar` on a partner pins a picture instead, for an account that can't answer
+for itself.
+
+"Get support", "Request feature" and "Contact" open a DM to **@getigfocus**
+rather than an issue tracker or a mail form: everyone reading the popup is
+already signed into Instagram, and nobody has to make an account to say
+something. Each of the three carries its own opening line — `HI IGFOCUS …`,
+naming the topic — which is left in `local:dmDraft` and put on the clipboard,
+then typed into the composer by `entrypoints/dmdraft.content.ts` when the tab
+lands on the thread. That script is deliberately timid, and `npm run
+check:support` is mostly a list of the times it must do nothing: a page that
+isn't a chat, a draft older than three minutes, a composer with something
+already in it, and a second tab racing for a draft the first one claimed.

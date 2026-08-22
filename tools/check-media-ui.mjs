@@ -122,12 +122,33 @@ async function page({ url = 'https://www.instagram.com/', settings = {}, body = 
     element.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true }));
   }
 
-  const bar = () => window.document.querySelector('.igf-media-bar');
+  const bar = () => window.document.querySelector('.igf-media-bar:not(.igf-avatar-bar)');
   const buttons = () => [...(bar()?.querySelectorAll('.igf-media-btn') ?? [])];
+  const avatarBar = () => window.document.querySelector('.igf-avatar-bar');
+  const avatarButtons = () => [...(avatarBar()?.querySelectorAll('.igf-media-btn') ?? [])];
+  const viewer = () => window.document.querySelector('.igf-media-lightbox');
+  const key = (name) =>
+    window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true }));
   const pill = () => window.document.querySelector('.igf-media-pill');
   const toast = () => window.document.querySelector('.igf-media-toast')?.textContent ?? '';
 
-  return { window, sent, storage, box, publish, hover, bar, buttons, pill, toast };
+  return {
+    window,
+    sent,
+    storage,
+    box,
+    publish,
+    hover,
+    bar,
+    buttons,
+    avatarBar,
+    avatarButtons,
+    viewer,
+    key,
+    pill,
+    toast,
+    settle,
+  };
 }
 
 const POST = `
@@ -381,6 +402,138 @@ function storyItems() {
   await p.storage.settingsItem.setValue({ mediaBatch: false });
   await settle();
   check(p.pill() === null, 'switching the batch saver off takes the pill with it');
+}
+
+/* ── The profile picture ───────────────────────────────────────────────────
+ *
+ * An avatar is 150px, and the hover bar only fires on media of 160 or more —
+ * so the one picture Instagram gives you no way to see or keep had nothing on
+ * it at all. It gets its own pair of controls, and they have to be sure about
+ * what they are pointed at: a header on a profile, not every small image on the
+ * site, and the full-size URL rather than the thumbnail on screen.
+ */
+
+console.log('\nthe profile picture');
+
+const PROFILE = `
+  <main>
+    <header>
+      <span><img id="avatar" alt="natgeo's profile picture"
+            src="${CDN.replace('t51.2885-15', 't51.2885-19')}/s150x150/av_1.jpg?oh=AVA"></span>
+      <h2>natgeo</h2>
+    </header>
+    <article><a href="/p/CodeOne/"><img id="tile" alt="tile"></a></article>
+  </main>`;
+
+async function profilePage(settings = { mediaDownloader: true }) {
+  const p = await page({ url: 'https://www.instagram.com/natgeo/', settings, body: PROFILE });
+  const avatar = p.window.document.getElementById('avatar');
+  p.box(avatar, { width: 150, height: 150, top: 80, left: 40 });
+  return { p, avatar };
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  check(p.avatarBar() !== null, 'hovering the avatar builds its own bar');
+  check(
+    p.avatarBar().classList.contains('igf-media-open'),
+    'and opens it, though the picture is far too small for the post bar',
+  );
+  check(p.avatarButtons().length === 2, 'with two buttons on it: view, and save');
+  check(
+    p.avatarButtons().map((b) => b.getAttribute('aria-label')).join(' | ') ===
+      'View full size | Save picture',
+    'each named for what it does',
+    ` (${JSON.stringify(p.avatarButtons().map((b) => b.getAttribute('aria-label')))})`,
+  );
+  check(
+    p.avatarButtons().every((b) => b.querySelector('.igf-media-icon svg') !== null),
+    'and drawn as an icon rather than a typed-out character',
+  );
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  p.avatarButtons()[1].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.settle(30);
+  const save = p.sent.find((message) => message.type === 'igfocus:media:save');
+  check(save !== undefined, 'saving asks the background to download it');
+  check(
+    save?.url === `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_1.jpg?oh=AVA`,
+    'at full size, with the 150px crop taken out of the path',
+    ` (${save?.url})`,
+  );
+  check(
+    save?.filename.startsWith('IGFocus/natgeo/') && save?.filename.endsWith('_profile.jpg'),
+    'into the account’s own folder',
+    ` (${save?.filename})`,
+  );
+  check(p.toast().length > 0, 'and the page is told it happened');
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  p.avatarButtons()[0].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  check(p.viewer() !== null, 'the view button opens the picture full size');
+  check(
+    p.viewer().querySelector('.igf-media-full')?.getAttribute('src') ===
+      `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_1.jpg?oh=AVA`,
+    'showing the full-size file, not the thumbnail',
+  );
+  check(
+    p.viewer().querySelector('.igf-media-who')?.textContent === '@natgeo',
+    'and saying whose it is',
+  );
+  check(
+    p.viewer().querySelector('.igf-media-foot .igf-media-btn') !== null,
+    'with a save button inside it too',
+  );
+
+  p.key('Escape');
+  check(p.viewer() === null, 'Escape closes it');
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  p.avatarButtons()[0].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  p.viewer().dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  check(p.viewer() === null, 'and so does a click on the backdrop');
+}
+
+{
+  const { p, avatar } = await profilePage({});
+  p.hover(avatar);
+  check(p.avatarBar() === null, 'with the downloader off the avatar has nothing on it');
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  p.avatarButtons()[0].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.storage.settingsItem.setValue({ mediaDownloader: false });
+  await p.settle(30);
+  check(
+    !p.avatarBar()?.classList.contains('igf-media-open'),
+    'switching it off closes the bar',
+  );
+  check(p.viewer() === null, 'and takes the full-size view down with it');
+}
+
+{
+  // The inbox has a header with an avatar in it too, and it is not a profile.
+  const p = await page({
+    url: 'https://www.instagram.com/direct/inbox/',
+    settings: { mediaDownloader: true },
+    body: `<main><header><img id="avatar" alt="natgeo"></header></main>`,
+  });
+  const avatar = p.window.document.getElementById('avatar');
+  p.box(avatar, { width: 56, height: 56 });
+  p.hover(avatar);
+  check(p.avatarBar() === null, 'an avatar somewhere that is not a profile is left alone');
 }
 
 console.log('\nthe catalog');

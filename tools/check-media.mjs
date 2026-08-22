@@ -24,6 +24,8 @@ const {
   MAX_ASSETS,
   assetsForPath,
   audioName,
+  avatarName,
+  avatarUrl,
   bestCandidate,
   byTime,
   codeFromHref,
@@ -474,6 +476,50 @@ console.log('\nwhat the background will agree to save');
   report(!isSafeFilename('C:\\Windows\\x.jpg'), 'so is a drive letter');
   report(!isSafeFilename(''), 'so is an empty name');
   report(!isSafeFilename('x'.repeat(400)), 'so is an absurdly long one');
+}
+
+/* ── Profile pictures ──────────────────────────────────────────────────────
+ *
+ * The avatar in the page is a crop the CDN made — `/s150x150/` in the path —
+ * and the original upload is the same URL with the crop segments taken out.
+ * Getting this wrong is silent in the worst way: an over-eager filter mangles
+ * the path and the download 404s, a shy one saves a 150px thumbnail and calls
+ * it a profile picture.
+ */
+
+console.log('\nprofile pictures');
+
+const AV = 'https://scontent.cdninstagram.com/v/t51.2885-19';
+
+{
+  report(
+    avatarUrl(`${AV}/s150x150/487_n.jpg?oh=AAA&oe=BBB`) === `${AV}/487_n.jpg?oh=AAA&oe=BBB`,
+    'the size crop comes out of the path',
+  );
+  report(
+    avatarUrl(`${AV}/c0.30.240.240a/s320x320/487_n.jpg?x=1`) === `${AV}/487_n.jpg?x=1`,
+    'and so does the square crop beside it',
+  );
+  report(
+    avatarUrl(`${AV}/487_n.jpg?oh=AAA`) === `${AV}/487_n.jpg?oh=AAA`,
+    'a URL with no crop in it is passed through untouched',
+  );
+  report(
+    avatarUrl(`${AV}/s150x150/487_n.jpg?oh=AAA`).includes('oh=AAA'),
+    'the signature the CDN checks is left alone',
+  );
+  report(avatarUrl('') === '' && avatarUrl('not a url') === '', 'nothing is not a URL');
+  report(
+    isSavableUrl(avatarUrl(`${AV}/s150x150/487_n.jpg?oh=AAA`)),
+    'and what comes out is still something the background will download',
+  );
+}
+
+{
+  const name = avatarName('natgeo', 1_720_000_000);
+  report(name === 'IGFocus/natgeo/2024-07-03_profile.jpg', 'the file is dated and named', ` (${name})`);
+  report(isSafeFilename(avatarName('../../etc/passwd')), 'a hostile handle cannot escape the folder');
+  report(avatarName('').includes('profile'), 'an unknown account still gets a name');
 }
 
 console.log(

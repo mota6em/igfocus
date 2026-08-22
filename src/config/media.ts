@@ -143,6 +143,26 @@ export function audioName(asset: MediaAsset): string {
   return fileName(asset).replace(/\.[A-Za-z0-9]+$/, '.mp3');
 }
 
+export function avatarUrl(url: string): string {
+  if (!url.startsWith('http')) return '';
+  try {
+    const parsed = new URL(url);
+    const kept = parsed.pathname
+      .split('/')
+      .filter((part) => !/^[sp]\d+x\d+$/.test(part) && !/^c\d+\.\d+\.\d+\.\d+a?$/.test(part));
+    parsed.pathname = kept.join('/');
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+export function avatarName(owner: string, at = Date.now()): string {
+  const stamp = stampOf(at > 1e12 ? at : at * 1000);
+  const who = safeName(owner, 'profile');
+  return `IGFocus/${who}/${[stamp, 'profile'].filter(Boolean).join('_')}.jpg`;
+}
+
 /**
  * The two questions the background asks before it downloads anything.
  *

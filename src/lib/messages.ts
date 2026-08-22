@@ -16,6 +16,7 @@ export const AUTOLIKE_CLAIM = 'igfocus:autolike:claim';
 export const AUTOLIKE_COMMIT = 'igfocus:autolike:commit';
 export const AUTOLIKE_STATS = 'igfocus:autolike:stats';
 export const MEDIA_SAVE = 'igfocus:media:save';
+export const PARTNER_AVATAR = 'igfocus:partner:avatar';
 
 export interface ClaimMessage {
   type: typeof AUTOLIKE_CLAIM;
@@ -35,6 +36,13 @@ export interface SaveMessage {
   /** Relative to the download folder, subfolders allowed. */
   filename: string;
 }
+
+export interface AvatarMessage {
+  type: typeof PARTNER_AVATAR;
+  handle: string;
+}
+
+export type AvatarReply = { url: string | null };
 
 export type SaveReply = { ok: true; id: number } | { ok: false; error: string };
 

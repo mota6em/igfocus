@@ -1,12 +1,12 @@
-import { LINKS } from '@/src/config/support';
+import { useEffect, useRef, useState } from 'react';
+import { DM_TOPICS, IG_HANDLE, LINKS, dmStarterKey, dmUrl } from '@/src/config/support';
 import { t } from '@/src/lib/i18n';
-import type { LangCode } from '@/src/lib/storage';
+import { dmDraftItem, type LangCode } from '@/src/lib/storage';
 import { DonateMenu } from './DonateMenu';
 import { Icons } from './Icons';
 
 interface FooterProps {
   lang: LangCode;
-  /** Omitted while IGFocus is off — there is nothing to count or reset. */
   status?: {
     active: number;
     total: number;
@@ -15,17 +15,42 @@ interface FooterProps {
   };
 }
 
-/**
- * One row across the bottom: what's on and how to undo it on the left, the
- * quiet links and the one deliberate button on the right.
- *
- * It used to be three stacked rows. At 720px wide that was 80px of chrome
- * spent on four grey words, and every pixel of it came out of the feature
- * columns — which are the reason anyone opened the popup.
- */
 export function Footer({ lang, status }: FooterProps) {
+  const [opened, setOpened] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  async function openDm(topic: string) {
+    const text = t(lang, dmStarterKey(topic));
+    await dmDraftItem.setValue({ handle: IG_HANDLE, text, at: Date.now() });
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* the draft is already stored; the clipboard is a convenience */
+    }
+    setOpened(topic);
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpened(null), 4000);
+    window.open(dmUrl(), '_blank', 'noreferrer');
+  }
+
   return (
-    <footer className="flex shrink-0 items-center gap-3 border-t border-line px-3 py-2">
+    <footer className="relative flex shrink-0 items-center gap-3 border-t border-line px-3 py-2">
+      {opened ? (
+        <p
+          role="status"
+          className="t-help absolute bottom-[calc(100%+6px)] end-3 z-30 max-w-[320px] truncate rounded-lg border border-line bg-surface px-2.5 py-1.5 text-ink shadow-xl"
+        >
+          {t(lang, 'dmOpened', { account: `@${IG_HANDLE}` })}
+        </p>
+      ) : null}
+
       {status ? (
         <div className="flex min-w-0 shrink-0 items-center gap-2">
           <span className="t-help whitespace-nowrap">
@@ -44,27 +69,26 @@ export function Footer({ lang, status }: FooterProps) {
       ) : null}
 
       <div className="ms-auto flex min-w-0 items-center gap-1">
-        {(['contribute', 'support', 'request'] as const).map((key) => (
-          <a
-            key={key}
-            href={LINKS[key]}
-            target="_blank"
-            rel="noreferrer"
-            className="t-help whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
-          >
-            {t(lang, key)}
-          </a>
-        ))}
-
         <a
-          href={LINKS.contact}
+          href={LINKS.contribute}
           target="_blank"
           rel="noreferrer"
-          className="t-help flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
+          className="t-help whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
         >
-          <Icons.mail className="h-[13px] w-[13px]" />
-          {t(lang, 'contact')}
+          {t(lang, 'contribute')}
         </a>
+        {DM_TOPICS.map((topic) => (
+          <button
+            key={topic}
+            type="button"
+            onClick={() => void openDm(topic)}
+            title={t(lang, 'dmHint', { account: `@${IG_HANDLE}` })}
+            className="t-help flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
+          >
+            {topic === 'contact' ? <Icons.message className="h-[13px] w-[13px]" /> : null}
+            {t(lang, topic)}
+          </button>
+        ))}
       </div>
 
       <DonateMenu lang={lang} />

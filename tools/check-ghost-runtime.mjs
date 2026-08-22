@@ -185,6 +185,15 @@ await fetchCase('mark as unread', GQL, post('fb_api_req_friendly_name=useIGDMark
 await fetchCase('send a message', GQL, post('fb_api_req_friendly_name=useIGDSendMessageMutation'), false);
 await fetchCase('open the inbox', GQL, post('fb_api_req_friendly_name=PolarisDirectInboxThreadsQuery'), false);
 await fetchCase('load the feed', 'https://www.instagram.com/api/v1/feed/timeline/', undefined, false);
+// The profile grid asks for the story ring's state in the same breath as the
+// posts. `include_reel_media_seen_timestamp` is not a receipt, and answering it
+// with `{"status":"ok"}` is a profile that never shows a post.
+await fetchCase(
+  'load a profile grid',
+  GQL,
+  post('fb_api_req_friendly_name=PolarisProfilePostsQuery&variables=%7B%22include_reel_media_seen_timestamp%22%3Atrue%7D'),
+  false,
+);
 
 console.log('\nXMLHttpRequest');
 function xhrCase(label, url, body, shouldBlock) {

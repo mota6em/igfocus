@@ -59,14 +59,19 @@ html.igf-on.igf-disableReels.igf-page-reels main {
 /* ── Stories ──────────────────────────────────────────────────────────── */
 
 html.igf-on.igf-page-home.igf-hideStoriesHome .igf-story-tray,
-html.igf-on.igf-page-home.igf-disableStoriesEverywhere .igf-story-tray {
+html.igf-on.igf-disableStoriesEverywhere .igf-story-tray {
   display: none !important;
 }
 
-/* Story rings are drawn on a <canvas> layered behind the avatar. */
+html.igf-on.igf-disableStoriesEverywhere .igf-story-ring,
 html.igf-on.igf-disableStoriesEverywhere main canvas,
 html.igf-on.igf-disableStoriesEverywhere header canvas {
   display: none !important;
+}
+
+html.igf-on.igf-disableStoriesEverywhere .igf-story-link {
+  pointer-events: none !important;
+  cursor: default !important;
 }
 
 /* ── Messages & Navigation ────────────────────────────────────────────── */
@@ -108,11 +113,11 @@ html.igf-on.igf-disableCounts section a[href*='/liked_by/'] {
    how much of it you were missing. */
 html.igf-on.igf-disableComments .igf-comments,
 html.igf-on.igf-disableComments .igf-comment-action,
-html.igf-on.igf-disableComments article form,
-html.igf-on.igf-disableComments article textarea,
-html.igf-on.igf-disableComments article [contenteditable='true'],
-html.igf-on.igf-disableComments article [aria-label*='comment' i],
-html.igf-on.igf-disableComments article [placeholder*='comment' i] {
+html.igf-on.igf-disableComments .igf-post form,
+html.igf-on.igf-disableComments .igf-post textarea,
+html.igf-on.igf-disableComments .igf-post [contenteditable='true'],
+html.igf-on.igf-disableComments .igf-post [aria-label*='comment' i],
+html.igf-on.igf-disableComments .igf-post [placeholder*='comment' i] {
   display: none !important;
 }
 
@@ -239,40 +244,93 @@ html.igf-on.igf-blockImages img {
   position: fixed;
   z-index: 2147483000;
   display: flex;
-  gap: 6px;
-  transform: translateX(-100%);
-  padding: 4px;
-  border-radius: 12px;
-  background: rgba(20, 20, 26, 0.72);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  gap: 4px;
+  transform: translateX(-100%) translateY(-4px);
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 18, 23, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.22),
+    0 12px 32px rgba(0, 0, 0, 0.34);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .igf-media-bar.igf-media-open {
   opacity: 1;
+  transform: translateX(-100%) translateY(0);
   pointer-events: auto;
 }
 
+.igf-avatar-bar {
+  transform: translate(-50%, 4px);
+}
+
+.igf-avatar-bar.igf-media-open {
+  transform: translate(-50%, 0);
+}
+
 .igf-media-btn {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
-  font: 600 15px/1 system-ui, sans-serif;
+  font: 600 12.5px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
   cursor: pointer;
-  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  transition:
+    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.igf-media-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+.igf-media-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.igf-media-label {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  transition:
+    max-width 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    padding 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 160ms ease-out;
+}
+
+.igf-media-btn:hover .igf-media-label,
+.igf-media-btn:focus-visible .igf-media-label {
+  max-width: 220px;
+  padding-inline-end: 13px;
+  opacity: 1;
 }
 
 .igf-media-btn:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.igf-media-btn:active {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .igf-media-btn:focus-visible {
@@ -280,8 +338,81 @@ html.igf-on.igf-blockImages img {
   outline-offset: 2px;
 }
 
-/* The story viewer's "save all". Bottom-centre, clear of Instagram's own
-   controls at both top corners and of the reply box along the bottom edge. */
+.igf-media-btn.igf-media-ok {
+  background: rgba(64, 200, 126, 0.92);
+  color: #08130c;
+}
+
+.igf-media-btn.igf-media-bad {
+  background: rgba(237, 73, 86, 0.92);
+}
+
+.igf-media-lightbox {
+  position: fixed;
+  z-index: 2147483002;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(8, 8, 11, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+
+.igf-media-lightbox.igf-media-open {
+  opacity: 1;
+}
+
+.igf-media-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: min(88vw, 640px);
+  transform: scale(0.97);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.igf-media-lightbox.igf-media-open .igf-media-frame {
+  transform: scale(1);
+}
+
+.igf-media-full {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.igf-media-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.igf-media-who {
+  color: rgba(255, 255, 255, 0.86);
+  font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.igf-media-foot .igf-media-btn,
+.igf-media-x {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.igf-media-x {
+  position: absolute;
+  top: -8px;
+  inset-inline-end: -8px;
+  z-index: 1;
+}
+
 .igf-media-pill {
   position: fixed;
   z-index: 2147483000;
@@ -336,41 +467,54 @@ html.igf-on.igf-blockImages img {
 @media (prefers-reduced-motion: reduce) {
   .igf-media-bar,
   .igf-media-btn,
+  .igf-media-label,
   .igf-media-pill,
-  .igf-media-toast {
+  .igf-media-toast,
+  .igf-media-lightbox,
+  .igf-media-frame {
     transition: none;
   }
 }
 
-/* The chat exporter's button, in the DM view. Bottom-right, above the toast
-   and clear of Instagram's own composer. */
-.igf-chat-pill {
-  position: fixed;
-  z-index: 2147483000;
-  inset-inline-end: 20px;
-  bottom: 84px;
-  padding: 9px 16px;
+.igf-chat-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-inline-start: 2px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7c3aed, #a855f7);
-  color: #fff;
-  font: 600 13px/1.2 system-ui, sans-serif;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
-  transition: filter 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.igf-chat-pill:hover {
-  filter: brightness(1.08);
+.igf-chat-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
-.igf-chat-pill:disabled {
+.igf-chat-btn:hover {
+  background: rgba(127, 127, 127, 0.16);
+}
+
+.igf-chat-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.igf-chat-btn:disabled {
   cursor: default;
-  opacity: 0.65;
+  opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .igf-chat-pill {
+  .igf-chat-btn {
     transition: none;
   }
 }

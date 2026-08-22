@@ -7,13 +7,22 @@ import {
   recordLike,
   type AutoLikeStats,
 } from '@/src/config/autolike';
-import { autoLikeStatsItem, enabledItem, settingsItem, withDefaults } from '@/src/lib/storage';
+import { isAvatarUrl, normalizeHandle } from '@/src/config/support';
+import {
+  autoLikeStatsItem,
+  enabledItem,
+  partnerAvatarsItem,
+  settingsItem,
+  withDefaults,
+} from '@/src/lib/storage';
 import {
   AUTOLIKE_CLAIM,
   AUTOLIKE_COMMIT,
   AUTOLIKE_STATS,
   MEDIA_SAVE,
   OPEN_POPUP,
+  PARTNER_AVATAR,
+  type AvatarReply,
   type ClaimReply,
   type SaveReply,
 } from '@/src/lib/messages';
@@ -47,6 +56,8 @@ export default defineBackground(() => {
     else if (type === AUTOLIKE_STATS) void readStats().then(sendResponse);
     else if (type === MEDIA_SAVE)
       void saveMedia(message as { url?: string; filename?: string }).then(sendResponse);
+    else if (type === PARTNER_AVATAR)
+      void partnerAvatar((message as { handle?: string }).handle ?? '').then(sendResponse);
     else sendResponse(undefined);
 
     return true;
@@ -264,4 +275,41 @@ function readStats(): Promise<{ stats: AutoLikeStats }> {
     const stats = normalizeStats(await autoLikeStatsItem.getValue(), now);
     return { stats };
   });
+}
+
+const AVATAR_TTL = 10080 * 60 * 1000;
+const AVATAR_MISS_TTL = 1440 * 60 * 1000;
+const IG_APP_ID = '936619743392459';
+
+async function partnerAvatar(rawHandle: string): Promise<AvatarReply> {
+  const handle = normalizeHandle(rawHandle);
+  if (!handle) return { url: null };
+
+  const cache = await partnerAvatarsItem.getValue();
+  const entry = cache[handle];
+  if (entry && Date.now() - entry.at < (entry.url ? AVATAR_TTL : AVATAR_MISS_TTL)) {
+    return { url: entry.url };
+  }
+
+  const url = await fetchAvatar(handle);
+  await partnerAvatarsItem.setValue({ ...cache, [handle]: { url, at: Date.now() } });
+  return { url };
+}
+
+async function fetchAvatar(handle: string): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(handle)}`,
+      { headers: { 'x-ig-app-id': IG_APP_ID }, credentials: 'include' },
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      data?: { user?: { profile_pic_url_hd?: string; profile_pic_url?: string } };
+    };
+    const user = body?.data?.user;
+    const found = user?.profile_pic_url_hd || user?.profile_pic_url || '';
+    return found && isAvatarUrl(found) ? found : null;
+  } catch {
+    return null;
+  }
 }

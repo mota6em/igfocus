@@ -74,12 +74,17 @@ export const GHOST_SIGNALS: GhostSignal[] = [
       /seen\w*(reel|reels|story|stories)\w*mutation/i,
       /fb_api_req_friendly_name=[^&\s"]*(reel|stor(y|ies))[^&\s"]*seen/i,
       // Field names, for the REST form of the same receipt.
-      /"?(reel_seen|reels_seen|story_seen|stories_seen|media_seen)"?/i,
+      /(^|[^\w])(reel_seen|reels_seen|story_seen|stories_seen|media_seen)([^\w]|$)/i,
       /reelMediaId=/,
       /viewSeenAt/,
       /mark_(reel|story|stories)_seen/i,
     ],
-    socketPatterns: [/reel_seen/i, /story_seen/i, /stories_seen/i, /reel_media_seen/i],
+    socketPatterns: [
+      /(^|[^\w])reel_seen/i,
+      /(^|[^\w])story_seen/i,
+      /(^|[^\w])stories_seen/i,
+      /(^|[^\w])reel_media_seen/i,
+    ],
   },
   {
     id: 'blockDmSeen',
@@ -109,9 +114,9 @@ export const GHOST_SIGNALS: GhostSignal[] = [
       /mark_?seen_?mutation/i,
       /direct\w*(markseen|markasread|markthreadseen|markread)/i,
       // Field names, for the REST and Lightspeed forms.
-      /"?mark_(thread_)?(seen|read|as_read)"?/i,
-      /"?(item_seen|thread_seen|visual_item_seen)"?/i,
-      /"?last_read_watermark_(ts|timestamp)"?/i,
+      /(^|[^\w])mark_(thread_)?(seen|read|as_read)([^\w]|$)/i,
+      /(^|[^\w])(item_seen|thread_seen|visual_item_seen)([^\w]|$)/i,
+      /(^|[^\w])last_read_watermark_(ts|timestamp)([^\w]|$)/i,
     ],
     socketPatterns: [
       /mark_thread_read/i,

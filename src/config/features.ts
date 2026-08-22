@@ -8,7 +8,7 @@
 
 import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
-import { UNSEND_MASTER } from './unsend';
+import { UNSEND_AVAILABLE, UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 import { EXPORT_MASTER } from './chat';
 
@@ -295,8 +295,9 @@ export const FEATURES: Feature[] = [
     category: 'unsend',
     label: 'Anti-Unsend Logger',
     description:
-      'Keeps a private copy of the messages in a chat while you have it open, so anything unsent afterwards is still readable in the log below. Local to this browser — nothing is uploaded, and Instagram is never told.',
+      'Keeps a private copy of the messages in a chat while you have it open. Anything the other person unsends is put straight back into the conversation, in red, in the place it was said — and kept in the log below. Local to this browser — nothing is uploaded, and Instagram is never told.',
     experimental: true,
+    comingSoon: !UNSEND_AVAILABLE,
   },
 
   // ── Chat Archive ──────────────────────────────────────────────────────
@@ -319,7 +320,7 @@ export const FEATURES: Feature[] = [
     category: 'media',
     label: 'One-click media downloader',
     description:
-      'Hover a photo, video or Reel and a save button appears. It downloads the full-resolution file Instagram itself fetched, not the re-encode sized for your screen.',
+      'Hover a photo, video or Reel and a save button appears. It downloads the full-resolution file Instagram itself fetched, not the re-encode sized for your screen. Profile pictures get their own pair: view one full size, or save it.',
     experimental: true,
   },
   {

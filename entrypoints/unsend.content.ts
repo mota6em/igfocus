@@ -1,13 +1,19 @@
 import { enabledItem, langItem, settingsItem, unsendLogItem, withDefaults } from '@/src/lib/storage';
 import {
+  UNSEND_AVAILABLE,
+  UNSEND_GHOST_THREADS,
   UNSEND_MASTER,
   UNSEND_TEXT_LIMIT,
   UNSEND_TITLE_LIMIT,
+  addGhosts,
   isDuplicate,
   logId,
+  placeGhosts,
   trimLog,
   unsentBetween,
+  type UnsendGhost,
   type UnsendMessage,
+  type UnsendPlacement,
   type UnsendRecord,
 } from '@/src/config/unsend';
 import type { Settings } from '@/src/config/features';
@@ -16,6 +22,8 @@ import { t, type LangCode } from '@/src/lib/i18n';
 const SCAN_DELAY = 350;
 const SWEEP_INTERVAL = 2000;
 const TOAST_LIFE = 5000;
+const GHOST_ATTR = 'data-igf-unsent';
+const GHOST_RED = '#ed4956';
 
 export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
@@ -29,11 +37,15 @@ export default defineContentScript({
     let lang: LangCode = 'en';
     let thread = '';
     let sequence: UnsendMessage[] = [];
+    let elements: HTMLElement[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
     let writing = false;
 
+    const ghosts = new Map<string, UnsendGhost[]>();
+    let stale = false;
+
     function armed(): boolean {
-      return enabled && settings[UNSEND_MASTER] === true;
+      return UNSEND_AVAILABLE && enabled && settings[UNSEND_MASTER] === true;
     }
 
     function threadId(): string {
@@ -53,8 +65,11 @@ export default defineContentScript({
         document.querySelector<HTMLElement>('main');
       if (!scope) return [];
       const byRow = Array.from(scope.querySelectorAll<HTMLElement>('div[role="row"]'));
-      if (byRow.length > 0) return byRow;
-      return Array.from(scope.querySelectorAll<HTMLElement>('div[role="listitem"]'));
+      const found =
+        byRow.length > 0
+          ? byRow
+          : Array.from(scope.querySelectorAll<HTMLElement>('div[role="listitem"]'));
+      return found.filter((row) => row.closest(`[${GHOST_ATTR}]`) === null);
     }
 
     function textOf(row: HTMLElement): string {
@@ -82,15 +97,17 @@ export default defineContentScript({
       return getComputedStyle(row).direction === 'rtl' ? !beyond : beyond;
     }
 
-    function read(): UnsendMessage[] {
+    function read(): { messages: UnsendMessage[]; nodes: HTMLElement[] } {
       const now = Date.now();
       const messages: UnsendMessage[] = [];
+      const nodes: HTMLElement[] = [];
       for (const row of rows()) {
         const text = textOf(row);
         if (text.length === 0) continue;
         messages.push({ text, author: authorOf(row), outgoing: outgoingOf(row), at: now });
+        nodes.push(row);
       }
-      return messages;
+      return { messages, nodes };
     }
 
     async function save(gone: UnsendMessage[], key: string, title: string) {
@@ -165,10 +182,111 @@ export default defineContentScript({
       }, TOAST_LIFE);
     }
 
+    function ghostNode(ghost: UnsendGhost): HTMLElement {
+      const line = document.createElement('div');
+      line.setAttribute(GHOST_ATTR, ghost.id);
+      line.style.cssText = [
+        'display:flex',
+        `justify-content:${ghost.outgoing ? 'flex-end' : 'flex-start'}`,
+        'padding:2px 20px',
+        'width:100%',
+      ].join(';');
+
+      const bubble = document.createElement('div');
+      bubble.setAttribute('dir', 'auto');
+      bubble.style.cssText = [
+        'max-width:min(420px,70%)',
+        'padding:7px 12px',
+        'border-radius:16px',
+        `border:1px dashed ${GHOST_RED}`,
+        'background:rgba(237,73,86,0.10)',
+        `color:${GHOST_RED}`,
+        'font:400 14px/1.35 system-ui,sans-serif',
+        'white-space:pre-wrap',
+        'overflow-wrap:anywhere',
+      ].join(';');
+
+      const tag = document.createElement('span');
+      tag.style.cssText = [
+        'display:block',
+        'margin-bottom:2px',
+        'font-size:10px',
+        'font-weight:700',
+        'letter-spacing:0.06em',
+        'text-transform:uppercase',
+        'opacity:0.85',
+      ].join(';');
+      const who = ghost.outgoing ? '' : ghost.author;
+      tag.textContent = who ? `${t(lang, 'unsendGhostTag')} · ${who}` : t(lang, 'unsendGhostTag');
+
+      const body = document.createElement('span');
+      body.textContent = ghost.text;
+
+      bubble.append(tag, body);
+      line.appendChild(bubble);
+      return line;
+    }
+
+    function wipe() {
+      for (const node of document.querySelectorAll<HTMLElement>(`[${GHOST_ATTR}]`)) node.remove();
+    }
+
+    function settled(placements: UnsendPlacement[]): boolean {
+      const drawn = document.querySelectorAll<HTMLElement>(`[${GHOST_ATTR}]`);
+      if (drawn.length !== placements.length) return false;
+      const tails = new Map<HTMLElement, Element>();
+      for (const placement of placements) {
+        const anchor = elements[placement.index];
+        const node = document.querySelector<HTMLElement>(
+          `[${GHOST_ATTR}="${placement.ghost.id}"]`,
+        );
+        if (!node) return false;
+        if (placement.side === 'after') {
+          const tail = tails.get(anchor) ?? anchor;
+          if (node.previousElementSibling !== tail) return false;
+          tails.set(anchor, node);
+        } else if (node.nextElementSibling !== anchor) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function paint() {
+      if (!armed() || thread === '') {
+        wipe();
+        return;
+      }
+
+      const list = (ghosts.get(thread) ?? []).filter((ghost) => !ghost.outgoing);
+      const placements = placeGhosts(list, sequence).filter(
+        (placement) => elements[placement.index]?.isConnected === true,
+      );
+
+      if (!stale && settled(placements)) return;
+      stale = false;
+
+      wipe();
+      const tails = new Map<HTMLElement, HTMLElement>();
+      for (const placement of placements) {
+        const anchor = elements[placement.index];
+        const node = ghostNode(placement.ghost);
+        if (placement.side === 'after') {
+          const tail = tails.get(anchor) ?? anchor;
+          tail.insertAdjacentElement('afterend', node);
+          tails.set(anchor, node);
+        } else {
+          anchor.insertAdjacentElement('beforebegin', node);
+        }
+      }
+    }
+
     function scan() {
       if (!armed()) {
         thread = '';
         sequence = [];
+        elements = [];
+        wipe();
         return;
       }
 
@@ -176,21 +294,34 @@ export default defineContentScript({
       if (key === '') {
         thread = '';
         sequence = [];
+        elements = [];
+        wipe();
         return;
       }
 
       const current = read();
-      if (current.length === 0) return;
+      if (current.messages.length === 0) return;
 
       if (key !== thread) {
         thread = key;
-        sequence = current;
+        sequence = current.messages;
+        elements = current.nodes;
+        paint();
         return;
       }
 
-      const gone = unsentBetween(sequence, current);
-      sequence = current;
-      if (gone.length > 0) void save(gone, key, threadTitle());
+      const gone = unsentBetween(sequence, current.messages);
+      sequence = current.messages;
+      elements = current.nodes;
+      if (gone.length > 0) {
+        ghosts.set(key, addGhosts(ghosts.get(key) ?? [], gone));
+        while (ghosts.size > UNSEND_GHOST_THREADS) {
+          const oldest = ghosts.keys().next().value as string;
+          ghosts.delete(oldest);
+        }
+        void save(gone, key, threadTitle());
+      }
+      paint();
     }
 
     function schedule() {
@@ -217,6 +348,8 @@ export default defineContentScript({
     });
     langItem.watch((value) => {
       lang = value;
+      stale = true;
+      schedule();
     });
 
     new MutationObserver(schedule).observe(document.documentElement, {
