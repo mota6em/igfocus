@@ -9,16 +9,10 @@ export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
   runAt: 'document_start',
   cssInjectionMode: 'manifest',
-  // Ghost Mode's page-world half runs in every frame, because Instagram can
-  // reach an unpatched `fetch` through one. This side has to be there too or
-  // those frames would never learn which signals are armed — see
-  // `runGhostBridge` below, which is all a subframe runs.
   allFrames: true,
   matchOriginAsFallback: true,
 
   async main() {
-    // Everything below this point is the top document's job: one nav button,
-    // one set of classes on one <html>, one redirect.
     if (window.top !== window.self) {
       await runGhostBridge();
       return;
@@ -27,23 +21,13 @@ export default defineContentScript({
     const root = document.documentElement;
     let settings: Settings = {};
     let enabled = true;
-    /** The last title Instagram set, so turning the rename off can put it back. */
     let siteTitle = '';
-
-    /* ── Applying state ────────────────────────────────────────────────
-       Everything the extension does is expressed as a class on <html>
-       plus two CSS custom properties. The heavy lifting lives in
-       style.css; JS only exists for the things a selector can't reach
-       (matching on text, stripping media sources, redirects).          */
 
     function applyClasses() {
       root.classList.toggle('igf-on', enabled);
 
       for (const feature of FEATURES) {
         if (feature.type !== 'toggle') continue;
-        // Ghost Mode acts on the network rather than the DOM, and a class on
-        // <html> would tell the page precisely which receipts are being
-        // blocked — which is the one thing this feature exists to withhold.
         if (feature.category === 'privacy') continue;
         root.classList.toggle(`igf-${feature.id}`, enabled && settings[feature.id] === true);
       }
@@ -75,29 +59,10 @@ export default defineContentScript({
       if (!wanted && document.title === TAB_TITLE && siteTitle) document.title = siteTitle;
     }
 
-    /* ── Text- and content-based marking ───────────────────────────────
-       Instagram's class names are generated and change without warning,
-       so anything a stable selector can't express is matched on visible
-       text, shape or hrefs, then tagged with an `igf-*` class for CSS.  */
-
     const SUGGESTED_TEXT =
       /suggested for you|suggestions for you|sugerencias para ti|sugestões para você|vorschläge für dich|suggestions pour vous/i;
-
-    /**
-     * Comment wording in the languages the popup already speaks, so the
-     * "view all N comments" line and the comment button can be found by what
-     * they say rather than by a class name that rotates weekly.
-     */
     const COMMENT_TEXT =
       /comment|comentario|comentário|commentaire|kommentar|commento|commenti|yorum|коммент|تعليق|टिप्पण|komentar|评论/i;
-
-    /* Marker classes are recomputed from scratch on every pass rather than
-       added once and trusted. Instagram reuses the same DOM nodes across SPA
-       navigations, and a node that was a comment list on the feed is a photo
-       grid on a profile a moment later — which is how "hide comments" ended up
-       hiding the profile grid. Setting a mark also has to leave the element
-       that already carries it alone, so nothing flickers back into view for a
-       frame while the pass runs. */
 
     function setMarks(name: string, targets: Set<Element>) {
       for (const el of document.querySelectorAll(`.${name}`)) {
@@ -109,25 +74,12 @@ export default defineContentScript({
     function setMark(name: string, target: Element | null) {
       setMarks(name, target ? new Set([target]) : new Set());
     }
-
-    /** True for a container that holds feed posts — never a tray, never a rail. */
     function holdsFeed(el: Element): boolean {
       return el.querySelector('article, [role="feed"]') !== null;
     }
-
-    /** True for a container so large that hiding it would take the page with it. */
     function holdsPage(el: Element): boolean {
       return el.querySelector('main, [role="navigation"]') !== null;
     }
-
-    /**
-     * One post, as opposed to a grid of them.
-     *
-     * A profile's photo grid is an <article> too, and it carries a dozen post
-     * links; a single post carries its own permalink a couple of times over.
-     * Everything that reasons about "a post" has to ask this first, or the
-     * grid gets treated as one enormous post and disappears whole.
-     */
     const PERMALINK = /\/(?:p|reel|tv)\/([^/?#]+)/;
 
     function postCodes(el: Element): Set<string> {
@@ -169,11 +121,6 @@ export default defineContentScript({
       }
       setMarks('igf-suggested-post', marks);
     }
-
-    /**
-     * The account-suggestion rail lives outside <main>, beside the feed. It's
-     * identified by its heading text, then walked up to the section that owns it.
-     */
     function markSuggestedRail() {
       const marks = new Set<Element>();
       if (!enabled || settings.hideSuggestedRail !== true) {
@@ -185,25 +132,16 @@ export default defineContentScript({
       for (const span of document.querySelectorAll<HTMLElement>('span, h1, h2, h3, div')) {
         if (span.childElementCount > 0) continue;
         if (!SUGGESTED_TEXT.test(span.textContent ?? '')) continue;
-        if (main?.contains(span)) continue; // that's a feed post, handled above
-        // Climb to the block that holds both the heading and the account list.
+        if (main?.contains(span)) continue;
         let node: HTMLElement | null = span;
         for (let depth = 0; node?.parentElement && depth < 6; depth += 1) {
           if (node.querySelector('a[href^="/"] img') && node.querySelectorAll('a').length > 2) break;
           node = node.parentElement;
         }
-        // Six steps is enough to reach an ancestor of <main> on some layouts,
-        // and hiding that hides the page.
         if (node && !holdsPage(node) && !holdsFeed(node)) marks.add(node);
       }
       setMarks('igf-suggested-rail', marks);
     }
-
-    /**
-     * Hiding `main article` leaves Instagram's loading skeleton shimmering in
-     * the gap, so the whole feed column goes instead — unless the story tray
-     * happens to live inside it, in which case the narrower rules apply.
-     */
     function markFeedColumn() {
       if (!enabled || settings.disableFeed !== true || location.pathname !== '/') {
         setMark('igf-feed-column', null);
@@ -231,19 +169,6 @@ export default defineContentScript({
       }
       setMarks('igf-reel', marks);
     }
-
-    /**
-     * Instagram draws story rings on <canvas>, so the tray is the smallest
-     * ancestor holding all of them — climbed up until one more step would
-     * swallow a post. Home only: that's the only page the bar exists on, and
-     * story rings elsewhere (the inbox) live next to content worth keeping.
-     *
-     * The climb runs before the feed has painted, though, and back when the
-     * result was tagged once and kept, "no article inside" was true of the
-     * column the feed was about to arrive in — so hiding the tray hid the
-     * feed with it. Recomputing every pass is what fixes that: the moment the
-     * first post renders, the mark moves off that container by itself.
-     */
     function trayParts(main: Element): Element[] {
       const links = Array.from(main.querySelectorAll('a[href^="/stories/"]'));
       if (links.length > 0) return links;
@@ -276,10 +201,6 @@ export default defineContentScript({
       ) {
         node = node.parentElement;
       }
-
-      // Never tag a container that also holds the feed, and never one the
-      // size of the page: a tray is a strip, so anything taller than the
-      // viewport is something else that hasn't finished rendering.
       if (holdsFeed(node) || holdsPage(node)) return;
       const height = node.getBoundingClientRect().height;
       if (height > window.innerHeight * 0.9) return;
@@ -358,17 +279,6 @@ export default defineContentScript({
       }
       setMarks('igf-unread', marks);
     }
-
-    /**
-     * Comments, all of them: the thread, the "view all 214 comments" line, the
-     * count under the post, the comment button in the action bar and the
-     * composer. Hiding only the thread left the post still announcing how much
-     * conversation you were missing, which is most of what the feature is for.
-     *
-     * Carousels are <ul> elements too, so a list only counts as comments when
-     * it carries text and no media of its own — and only inside a single post,
-     * never inside a profile grid.
-     */
     function markComments() {
       const lists = new Set<Element>();
       const actions = new Set<Element>();
@@ -382,7 +292,6 @@ export default defineContentScript({
               list.querySelector('video, canvas') !== null ||
               list.querySelector('a[href*="/p/"], a[href*="/reel/"]') !== null ||
               Array.from(list.querySelectorAll('img')).some((img) => img.offsetWidth > 120);
-            // A carousel is images and nothing else; a comment thread is text.
             const carriesText = (list.textContent ?? '').trim().length > 8;
             if (carriesText && !carriesMedia) lists.add(list);
           }
@@ -398,7 +307,6 @@ export default defineContentScript({
             const text = leaf.textContent?.trim() ?? '';
             if (text.length === 0 || text.length > 48) continue;
             if (!COMMENT_TEXT.test(text)) continue;
-            // The clickable row, or the line itself when it isn't one.
             actions.add(leaf.closest('a, button, [role="button"]') ?? leaf);
           }
         }
@@ -407,12 +315,6 @@ export default defineContentScript({
       setMarks('igf-comments', lists);
       setMarks('igf-comment-action', actions);
     }
-
-    /* ── Media blocking ────────────────────────────────────────────────
-       Stripping sources is the only way to actually stop the download, so
-       the original values are parked on the element and put back when the
-       toggle goes off — otherwise turning a feature off would need a
-       reload to undo.                                                    */
 
     let videoNeedsReload = false;
 
@@ -447,18 +349,12 @@ export default defineContentScript({
             video.load();
           }
         } else if (video.dataset.igfSrc !== undefined) {
-          // Instagram streams through MSE, so a blob: URL dies with its
-          // MediaSource and can only come back on a fresh load.
           if (video.dataset.igfSrc.startsWith('blob:')) videoNeedsReload = true;
           else video.src = video.dataset.igfSrc;
           delete video.dataset.igfSrc;
         }
       }
     }
-
-    /* ── The in-page entry point ───────────────────────────────────────
-       A row in Instagram's own sidebar, under the profile item, so the
-       settings are reachable without going hunting in the toolbar.      */
 
     function mountNavButton() {
       if (!enabled || document.querySelector('.igf-nav-item')) return;
@@ -467,8 +363,6 @@ export default defineContentScript({
         'div[role="navigation"] a[href="/"], nav a[href="/"]',
       );
       if (!home) return;
-
-      // Climb to the row, then take its parent: the column of nav rows.
       let row: HTMLElement = home;
       while (row.parentElement && row.parentElement.childElementCount < 3) {
         row = row.parentElement;
@@ -500,8 +394,6 @@ export default defineContentScript({
       list.appendChild(button);
       syncNavWidth(list);
     }
-
-    /** Instagram collapses the sidebar to icons on narrow viewports; follow it. */
     function syncNavWidth(list: Element) {
       const compact = list.getBoundingClientRect().width < 140;
       list.querySelector('.igf-nav-item')?.classList.toggle('igf-nav-compact', compact);
@@ -528,7 +420,6 @@ export default defineContentScript({
 
     function redirectIfNeeded(onNavigation: boolean) {
       if (!enabled) return;
-      // Only on a cold load — otherwise you could never navigate home by hand.
       if (!onNavigation && settings.jumpToDirect === true && location.pathname === '/') {
         location.replace('/direct/inbox/');
         return;
@@ -537,12 +428,6 @@ export default defineContentScript({
         location.replace('/');
       }
     }
-
-    /* ── Scheduling ────────────────────────────────────────────────────
-       A timeout rather than requestAnimationFrame: rAF is throttled to a
-       standstill in a background tab, which is exactly where a settings
-       change lands when you're looking at the popup instead of the page.
-       That was the "sometimes I have to reload" case.                    */
 
     let scanTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -569,10 +454,6 @@ export default defineContentScript({
       applyTitle();
     }
 
-    /* ── SPA navigation ────────────────────────────────────────────────
-       Instagram never reloads, so page-scoped rules have to re-apply on
-       history changes as well as on DOM mutations.                      */
-
     function onNavigate() {
       applyPageClass();
       redirectIfNeeded(true);
@@ -591,22 +472,6 @@ export default defineContentScript({
       window.addEventListener('popstate', onNavigate);
       window.addEventListener('igf:navigate', onNavigate);
     }
-
-    /* ── Ghost Mode bridge ─────────────────────────────────────────────
-       The page-world half of Ghost Mode (`entrypoints/ghost.content.ts`)
-       has Instagram's `fetch` but not storage, so which signals are armed
-       has to be posted across — on boot, on every settings change, and
-       again whenever that side announces itself, since the two scripts
-       start in no particular order.                                      */
-
-    /**
-     * Not until storage has been read.
-     *
-     * The page-world half treats the first config message as the truth and
-     * stops holding requests once it arrives, so answering its `ready` ping
-     * with the empty defaults — which is what this did before `await` had
-     * resolved — disarmed it at exactly the moment it was meant to be armed.
-     */
     let settingsLoaded = false;
 
     function broadcastGhost() {
@@ -625,8 +490,6 @@ export default defineContentScript({
       if ((event.data as { source?: string } | null)?.source !== 'igfocus:ghost:ready') return;
       broadcastGhost();
     });
-
-    /* ── Boot ──────────────────────────────────────────────────────────── */
 
     [enabled, settings] = await Promise.all([
       enabledItem.getValue(),
@@ -650,10 +513,6 @@ export default defineContentScript({
     });
     scan();
 
-    /* Settings changes apply immediately, in both directions. Marker classes
-       are recomputed rather than cached, so turning something back on doesn't
-       depend on Instagram happening to re-render. */
-
     function onSettingsChanged() {
       applyClasses();
       broadcastGhost();
@@ -669,9 +528,6 @@ export default defineContentScript({
 
     settingsItem.watch((value) => {
       const next = withDefaults(value);
-      // A feature that decides something at load time can't be talked into it
-      // afterwards: "jump to Direct" has already missed its moment, and the
-      // story tray has already painted. Those switches reload instead.
       const reload =
         enabled &&
         RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true);
@@ -679,8 +535,6 @@ export default defineContentScript({
       onSettingsChanged();
       if (reload) location.reload();
     });
-
-    // Read once so the sidebar button can be localised later without a refactor.
     void langItem;
   },
 });
@@ -698,16 +552,6 @@ function hexToTriplet(hex: string): string {
   if (Number.isNaN(value) || full.length !== 6) return '';
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
 }
-
-/**
- * The Ghost Mode bridge on its own, for frames that need nothing else.
- *
- * Instagram nests same-origin frames, and a frame comes with a `fetch` that
- * has never been patched — so the page-world script runs in all of them. It
- * can't read storage, so this has to be there to answer it; without it a
- * subframe would sit disarmed while every request in it waited out the grace
- * period.
- */
 async function runGhostBridge() {
   let enabled = true;
   let settings: Settings = {};

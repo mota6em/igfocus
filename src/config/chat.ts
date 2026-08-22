@@ -69,8 +69,6 @@ function list(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) return [];
   return value.map(record).filter((entry): entry is Record<string, unknown> => entry !== null);
 }
-
-/** Direct's timestamps are microseconds; everything else here is milliseconds. */
 export function normalizeTime(value: unknown): number {
   const raw = typeof value === 'string' ? Number(value) : value;
   if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return 0;
@@ -264,11 +262,6 @@ function walk(
     walk(value, next, found, seen, depth + 1);
   }
 }
-
-/**
- * Threads arrive one page at a time as you scroll, so the copy held in the tab
- * is the union of every page seen — deduped by message id, oldest first.
- */
 export function mergeThreads(catalog: Map<string, ChatThread>, incoming: ChatThread[]): void {
   for (const thread of incoming) {
     const existing = catalog.get(thread.id);
@@ -291,7 +284,6 @@ function dedupe(messages: ChatMessage[]): ChatMessage[] {
   const byId = new Map<string, ChatMessage>();
   for (const message of messages) {
     const existing = byId.get(message.id);
-    // A later copy carries reactions the first one was sent without.
     if (!existing || message.reactions.length > existing.reactions.length) {
       byId.set(message.id, message);
     }

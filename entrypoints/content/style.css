@@ -1,23 +1,9 @@
-/*
- * Every rule is gated on `html.igf-on` so flipping the extension off is a
- * single class removal rather than a teardown pass.
- *
- * Instagram's own class names are generated and rotate frequently, so
- * selectors here lean on structure (article, main, nav), ARIA, and hrefs.
- * Anything that can only be matched by text or by shape is tagged with an
- * `igf-*` class by the content script first.
- */
-
-/* ── Feed & Discovery ─────────────────────────────────────────────────── */
-
 html.igf-on.igf-disableFeed.igf-page-home main article,
 html.igf-on.igf-disableFeed.igf-page-home main [role='feed'],
 html.igf-on.igf-disableFeed.igf-page-home .igf-feed-column {
   display: none !important;
 }
 
-/* Hiding the posts leaves Instagram cheerfully shimmering an empty skeleton
-   where the feed used to be. Take the placeholders with it. */
 html.igf-on.igf-disableFeed.igf-page-home main [role='progressbar'],
 html.igf-on.igf-disableFeed.igf-page-home main [aria-busy='true'],
 html.igf-on.igf-disableFeed.igf-page-home main svg[aria-label*='loading' i] {
@@ -46,8 +32,6 @@ html.igf-on.igf-disableReels .igf-reel {
   display: none !important;
 }
 
-/* A Reel in a profile grid is a tile, not a post: hiding the tile leaves the
-   grid — and the rest of the profile — exactly where it was. */
 html.igf-on.igf-disableReels main a[href^='/reel/'],
 html.igf-on.igf-disableReels main a[href*='/reel/']:has(img) {
   display: none !important;
@@ -55,8 +39,6 @@ html.igf-on.igf-disableReels main a[href*='/reel/']:has(img) {
 html.igf-on.igf-disableReels.igf-page-reels main {
   visibility: hidden !important;
 }
-
-/* ── Stories ──────────────────────────────────────────────────────────── */
 
 html.igf-on.igf-page-home.igf-hideStoriesHome .igf-story-tray,
 html.igf-on.igf-disableStoriesEverywhere .igf-story-tray {
@@ -74,15 +56,12 @@ html.igf-on.igf-disableStoriesEverywhere .igf-story-link {
   cursor: default !important;
 }
 
-/* ── Messages & Navigation ────────────────────────────────────────────── */
-
 html.igf-on.igf-grayNewMessages .igf-unread,
 html.igf-on.igf-grayNewMessages [aria-label*='unread' i] {
   filter: grayscale(1) !important;
   opacity: 0.45 !important;
 }
 
-/* The hard "off" wins over the soft "gray out" when both are on. */
 html.igf-on.igf-disableNewMessages .igf-unread,
 html.igf-on.igf-disableNewMessages [aria-label*='unread' i] {
   display: none !important;
@@ -94,8 +73,6 @@ html.igf-on.igf-hideThreads [aria-label*='threads' i] {
   display: none !important;
 }
 
-/* ── Social Signals ───────────────────────────────────────────────────── */
-
 html.igf-on.igf-disableCounts a[href$='/liked_by/'],
 html.igf-on.igf-disableCounts a[href$='/followers/'],
 html.igf-on.igf-disableCounts a[href$='/following/'],
@@ -103,14 +80,6 @@ html.igf-on.igf-disableCounts section a[href*='/liked_by/'] {
   display: none !important;
 }
 
-/* `.igf-comments` is only ever set on a list that carries no post media —
-   see markComments(). Hiding every <ul> in an article would take the
-   carousel, and therefore the photo, with it.
-
-   `.igf-comment-action` is the rest of it: the comment button in the action
-   bar, the "view all 214 comments" line and the count under the post. Leaving
-   those behind meant the feature hid the conversation while still announcing
-   how much of it you were missing. */
 html.igf-on.igf-disableComments .igf-comments,
 html.igf-on.igf-disableComments .igf-comment-action,
 html.igf-on.igf-disableComments .igf-post form,
@@ -125,8 +94,6 @@ html.igf-on.igf-disableNotes [aria-label*='note' i],
 html.igf-on.igf-disableNotes.igf-page-direct [role='listbox'] {
   display: none !important;
 }
-
-/* ── Appearance ───────────────────────────────────────────────────────── */
 
 html.igf-on.igf-grayscale {
   filter: grayscale(1);
@@ -153,7 +120,6 @@ html.igf-on.igf-fontOverride a {
   font-family: var(--igf-font), system-ui, sans-serif !important;
 }
 
-/* Instagram exposes its own palette as comma-triplet custom properties. */
 html.igf-on.igf-accentColor {
   --ig-primary-button: var(--igf-accent-triplet);
   --ig-link: var(--igf-accent-triplet);
@@ -164,8 +130,6 @@ html.igf-on.igf-accentColor button[type='submit'] {
   color: var(--igf-accent) !important;
 }
 
-/* ── Data & Performance ───────────────────────────────────────────────── */
-
 html.igf-on.igf-blockVideos video {
   display: none !important;
 }
@@ -173,11 +137,6 @@ html.igf-on.igf-blockVideos video {
 html.igf-on.igf-blockImages img {
   visibility: hidden !important;
 }
-
-/* ── The injected sidebar row ─────────────────────────────────────────────
-   Sized and spaced to sit in Instagram's own nav column without inheriting
-   any of its class names. Colors come from `currentColor`, so it follows
-   Instagram's light and dark themes for free. */
 
 .igf-nav-item {
   display: flex;
@@ -231,14 +190,6 @@ html.igf-on.igf-blockImages img {
     transition: none;
   }
 }
-
-/* ── The media suite's furniture ──────────────────────────────────────────
-   All of it lives on <body> and is positioned over the page rather than
-   injected into it: Instagram re-renders a post the moment anything happens
-   to it, and a button placed inside one is gone by the next frame.
-
-   Colors are fixed rather than inherited here — these sit *on top of* photos,
-   where `currentColor` is whatever the picture happens to be. */
 
 .igf-media-bar {
   position: fixed;

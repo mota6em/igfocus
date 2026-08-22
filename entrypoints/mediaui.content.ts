@@ -23,20 +23,6 @@ import { encodeMp3 } from '@/src/lib/mp3';
 import type { Settings } from '@/src/config/features';
 import { t, type LangCode } from '@/src/lib/i18n';
 
-/**
- * The suite's hands: the hover bar over a photo, the MP3 button on a Reel, and
- * the "save all" pill in the story viewer.
- *
- * The catalog it works from is filled by `media.content.ts`, which is in the
- * page's world and can see the JSON; this side is in the isolated world and
- * can see storage, the extension, and the DOM the buttons have to sit on.
- *
- * The bar is one element, parked on <body> and moved to whatever is under the
- * pointer, rather than a button injected into every post. Instagram re-renders
- * a post the moment anything happens to it, and anything injected inside one
- * is gone by the next frame.
- */
-
 const MIN_MEDIA = 160;
 const BAR_MARGIN = 10;
 
@@ -66,8 +52,6 @@ export default defineContentScript({
       return [...catalog.values()];
     }
 
-    /* ── the catalog ───────────────────────────────────────────────────── */
-
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
       const data = event.data as { source?: string; assets?: MediaAsset[] } | null;
@@ -77,8 +61,6 @@ export default defineContentScript({
     });
 
     window.postMessage({ source: MEDIA_READY }, '*');
-
-    /* ── what is under the pointer ─────────────────────────────────────── */
 
     function sizeOf(element: Element): number {
       const box = element.getBoundingClientRect();
@@ -97,11 +79,6 @@ export default defineContentScript({
       }
       return best;
     }
-
-    /**
-     * Instagram lays transparent click-catchers over its media, so the element
-     * the pointer actually reports is rarely the image itself.
-     */
     function mediaUnder(target: HTMLElement): HTMLElement | null {
       const direct = target.closest<HTMLElement>('img, video');
       if (direct && sizeOf(direct) > 0) return direct;
@@ -114,8 +91,6 @@ export default defineContentScript({
       }
       return null;
     }
-
-    /** The best URL the DOM itself can offer, when the catalog has nothing. */
     function domUrl(media: HTMLElement): string {
       if (media instanceof HTMLVideoElement) {
         const source = media.currentSrc || media.src;
@@ -141,12 +116,6 @@ export default defineContentScript({
       );
       return codeFromHref(link?.getAttribute('href') ?? '') || codeFromHref(location.pathname);
     }
-
-    /**
-     * The full-resolution asset for what's on screen: by URL first — the CDN
-     * re-signs the query string but keeps the file name — then by shortcode,
-     * then by whatever the DOM itself can prove.
-     */
     function assetFor(media: HTMLElement): MediaAsset | null {
       const all = assets();
       const url = domUrl(media);
@@ -190,8 +159,6 @@ export default defineContentScript({
       return profile ? profile[1] : '';
     }
 
-    /* ── saving ────────────────────────────────────────────────────────── */
-
     async function save(asset: MediaAsset, index = 0): Promise<boolean> {
       const reply = (await browser.runtime.sendMessage({
         type: MEDIA_SAVE,
@@ -232,15 +199,6 @@ export default defineContentScript({
           : t(lang, 'mediaBatchPartial', { n: saved, total: items.length }),
       );
     }
-
-    /* ── MP3 ───────────────────────────────────────────────────────────── */
-
-    /**
-     * Decoding needs the bytes, which means an actual cross-origin read of the
-     * CDN — the one thing in this suite the browser can't do on our behalf.
-     * Without the optional host permission the fetch fails, and the only
-     * honest thing to say is which switch grants it.
-     */
     async function extract(asset: MediaAsset) {
       if (busy) return;
       busy = true;
@@ -272,8 +230,6 @@ export default defineContentScript({
         busy = false;
       }
     }
-
-    /** A blob is ours, same-document, so a plain download link is enough. */
     function offer(blob: Blob, name: string) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -287,8 +243,6 @@ export default defineContentScript({
         URL.revokeObjectURL(url);
       }, 30_000);
     }
-
-    /* ── the hover bar ─────────────────────────────────────────────────── */
 
     let bar: HTMLElement | null = null;
     let anchor: HTMLElement | null = null;
@@ -551,8 +505,6 @@ export default defineContentScript({
       if (event.key === 'Escape') closeViewer();
     });
 
-    /* ── the story pill ────────────────────────────────────────────────── */
-
     let pill: HTMLButtonElement | null = null;
 
     function syncBatch() {
@@ -583,8 +535,6 @@ export default defineContentScript({
         : t(lang, 'mediaBatchAll', { n: items.length });
     }
 
-    /* ── the toast ─────────────────────────────────────────────────────── */
-
     let note: HTMLElement | null = null;
     let noteTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -608,8 +558,6 @@ export default defineContentScript({
         setTimeout(resolve, ms);
       });
     }
-
-    /* ── boot ──────────────────────────────────────────────────────────── */
 
     [enabled, settings, lang] = await Promise.all([
       enabledItem.getValue(),
@@ -639,8 +587,6 @@ export default defineContentScript({
       lang = value;
       syncBatch();
     });
-
-    // Instagram never reloads, so the pill has to follow the URL by itself.
     let lastPath = location.pathname;
     setInterval(() => {
       if (location.pathname === lastPath) return;

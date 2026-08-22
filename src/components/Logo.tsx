@@ -1,9 +1,3 @@
-/**
- * Instagram's camera glyph with the lens swapped for an eye — the product
- * named in one look, on Instagram's own gradient. This is the single place
- * the gradient is spent; everything else in the popup gets its hierarchy from
- * type and spacing.
- */
 export function Logo({ className = 'h-8 w-8' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} role="img" aria-label="IGFocus">

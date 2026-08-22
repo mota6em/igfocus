@@ -26,29 +26,9 @@ import {
   type ClaimReply,
   type SaveReply,
 } from '@/src/lib/messages';
-
-/**
- * Three jobs:
- *
- * 1. The sidebar row injected into Instagram can't open the toolbar popup
- *    itself, so it asks the background to do it.
- * 2. Ghost Mode's network rules. declarativeNetRequest is the only blocker
- *    that survives a sleeping service worker — the rules live in the browser,
- *    not in this script, so what they cover has to be re-stated whenever the
- *    settings change rather than checked per request.
- * 3. The Auto-Liker's budget. Every tab asks here before it clicks, because
- *    the limit belongs to the account and a tab only knows about itself.
- * 4. Saving media. `chrome.downloads` is background-only, and it is also the
- *    one way to pull a file off Instagram's CDN without the extension needing
- *    read access to the CDN itself — the browser fetches it, not us.
- */
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     const type = (message as { type?: string })?.type;
-
-    // Every branch answers, and the listener always keeps the channel open for
-    // it: a sender left waiting on a reply that never comes is a hung await on
-    // the other side, which for the Auto-Liker means a story silently skipped.
     if (type === OPEN_POPUP) void openSettings().then(() => sendResponse({ ok: true }));
     else if (type === AUTOLIKE_CLAIM) void claim().then(sendResponse);
     else if (type === AUTOLIKE_COMMIT)
@@ -71,8 +51,6 @@ export default defineBackground(() => {
 });
 
 async function openSettings() {
-  // openPopup() is Chrome 127+ and needs a user gesture it may not have
-  // inherited through the message hop, so a real window is the fallback.
   const action = browser.action as typeof browser.action & {
     openPopup?: () => Promise<void>;
   };
@@ -82,7 +60,6 @@ async function openSettings() {
       return;
     }
   } catch {
-    // fall through
   }
 
   await browser.windows.create({
@@ -93,16 +70,9 @@ async function openSettings() {
   });
 }
 
-/* ── Saving media ────────────────────────────────────────────────────────
-   `conflictAction: 'uniquify'` rather than overwrite: two stories a minute
-   apart can carry the same media id, and losing the first one to the second
-   is not what "save all" was asked to do.                                   */
-
 async function saveMedia(message: { url?: string; filename?: string }): Promise<SaveReply> {
   const url = message.url ?? '';
   const filename = message.filename ?? '';
-  // Instagram's own hosts, and a name that stays inside the folder it claims
-  // to be in. Both are asserted by `npm run check:media`.
   if (!isSavableUrl(url)) return { ok: false, error: 'refused' };
   if (!isSafeFilename(filename)) return { ok: false, error: 'name' };
 
@@ -119,15 +89,8 @@ async function saveMedia(message: { url?: string; filename?: string }): Promise<
   }
 }
 
-/* ── Ghost Mode rules ────────────────────────────────────────────────────
-   Ids are derived from the signal's position rather than allocated, so the
-   same toggle always owns the same ids and a stale rule can never outlive
-   the feature that created it.                                            */
-
 const RULE_ID_BASE = 1000;
 const RULE_IDS_PER_SIGNAL = 20;
-
-/** sendBeacon lands as `ping`; `other` catches the transports Chrome won't name. */
 const GHOST_RESOURCE_TYPES = ['xmlhttprequest', 'ping', 'other'] as const;
 
 function ruleIdsFor(signalIndex: number): number[] {
@@ -150,9 +113,6 @@ async function syncGhostRules() {
     if (!active.has(signal.id)) return;
     const ids = ruleIdsFor(signalIndex);
     let next = 0;
-
-    // Both ends scoped to Instagram: without this the same path on another
-    // site would match, and the extension has no business there.
     const scope = (): DeclarativeNetRequest.RuleConditionType => ({
       requestDomains: ['instagram.com'],
       initiatorDomains: ['instagram.com'],
@@ -162,9 +122,6 @@ async function syncGhostRules() {
 
     for (const filter of signal.urlFilters) {
       if (next >= ids.length) break;
-      // A urlFilter already matches as a substring, so the leading wildcard
-      // the interceptor's regexes need is only noise to Chrome — and `*` at
-      // the start is close enough to the `|` anchor to be worth not risking.
       addRules.push({
         id: ids[next],
         priority: 1,
@@ -173,10 +130,6 @@ async function syncGhostRules() {
       });
       next += 1;
     }
-
-    // The receipts that can only be told apart by their query string. This is
-    // also the one place a request from inside Instagram's SharedWorker can be
-    // stopped without being able to read its body.
     for (const pattern of signal.urlPatterns ?? []) {
       if (next >= ids.length) break;
       addRules.push({
@@ -190,8 +143,6 @@ async function syncGhostRules() {
   });
 
   try {
-    // Removing every id we own, always, is what makes this idempotent: the
-    // browser keeps dynamic rules across restarts and updates.
     await browser.declarativeNetRequest.updateDynamicRules({
       removeRuleIds: ALL_RULE_IDS,
       addRules,
@@ -201,22 +152,9 @@ async function syncGhostRules() {
   }
 }
 
-
-/* ── Auto-Liker budget ───────────────────────────────────────────────────
-   Claim, then commit. A claim asks "may I like something right now"; the
-   commit is sent only once the click has actually gone into the page, so a
-   story that turned out to be liked already, or a heart that vanished
-   mid-timeout, costs the user nothing.
-
-   Two open story viewers would otherwise both pass the same check in the same
-   millisecond, so a claim is exclusive: one outstanding at a time, and it
-   expires by itself if its tab is closed before committing.                */
-
 const CLAIM_TTL_MS = 15_000;
 
 let pending: { token: string; at: number } | null = null;
-
-/** Read-modify-write on storage is not atomic, so every path shares one chain. */
 let queue: Promise<unknown> = Promise.resolve();
 
 function serialize<T>(work: () => Promise<T>): Promise<T> {
@@ -240,8 +178,6 @@ function claim(): Promise<ClaimReply> {
     }
 
     const verdict = checkQuota(await autoLikeStatsItem.getValue(), now);
-    // Persist the rollover either way: a denial is also where an expired day
-    // or hour window gets written back.
     await autoLikeStatsItem.setValue(verdict.stats);
 
     if (!verdict.allow) {
@@ -259,7 +195,6 @@ function commit(token: string): Promise<{ stats: AutoLikeStats }> {
   return serialize(async () => {
     const now = Date.now();
     if (!pending || pending.token !== token) {
-      // A stale or duplicated commit. Never let it spend budget.
       return { stats: normalizeStats(await autoLikeStatsItem.getValue(), now) };
     }
     pending = null;

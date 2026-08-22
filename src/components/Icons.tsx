@@ -1,7 +1,3 @@
-/**
- * One line icon per category, plus the UI glyphs. All 16px, single color,
- * 1.5 stroke — drawn inline so the popup ships no icon dependency.
- */
 interface IconProps {
   className?: string;
 }
@@ -135,7 +131,6 @@ export const Icons = {
       <path d="M12.6 11.4l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" />
     </Svg>
   ),
-  /** Shown on a feature that is offline while it is being patched. */
   wrench: (p: IconProps) => (
     <Svg {...p}>
       <path d="M10.1 1.9a3.6 3.6 0 0 0-4 5.2l-4.2 4.2a1.5 1.5 0 0 0 2.1 2.1l4.2-4.2a3.6 3.6 0 0 0 4.7-4.5l-2 2-1.9-.5-.5-1.9z" />
@@ -176,8 +171,6 @@ export const Icons = {
       <path d="M2.4 12.1h11.2M2.4 12.1 1.5 4.6l3.4 2.5L8 2.6l3.1 4.5 3.4-2.5-.9 7.5" />
     </Svg>
   ),
-  /* The three wallets. Drawn as letterforms and a cup rather than as copies of
-     the brand marks — close enough to recognise, honest about not being them. */
   paypal: (p: IconProps) => (
     <Svg {...p}>
       <path d="M4.4 13.4 6 2.6h3.7a2.6 2.6 0 0 1 0 5.2H6.4" />

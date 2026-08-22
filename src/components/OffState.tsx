@@ -1,12 +1,6 @@
 import type { LangCode } from '@/src/lib/storage';
 import { t } from '@/src/lib/i18n';
 import { Icons } from './Icons';
-
-/**
- * The original leaves a power icon floating in an empty popup with no way
- * back in except a small header control. This is the same space treated as
- * an invitation: what's true right now, and the one action worth taking.
- */
 export function OffState({ onTurnOn, lang }: { onTurnOn: () => void; lang: LangCode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-9 text-center">

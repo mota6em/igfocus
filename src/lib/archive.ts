@@ -13,12 +13,6 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
-
-/**
- * JSON that is safe to sit inside a <script> block: `<` and `>` can never
- * close the tag, and the two Unicode line separators are legal in JSON but not
- * in a JavaScript string literal.
- */
 export function embedJson(value: unknown): string {
   return JSON.stringify(value)
     .replace(/</g, '\\u003c')
@@ -239,13 +233,6 @@ mark{background:var(--mark);color:#111;border-radius:3px;padding:0 1px}
 }
 @media (prefers-reduced-motion:reduce){.log{scroll-behavior:auto}}
 `;
-
-/**
- * The archive's own script. Written to build every node with the DOM API and
- * never with innerHTML: the text in here came out of someone's messages, and
- * the one promise this file makes is that opening it can only ever show you
- * the conversation.
- */
 const SCRIPT = `
 (function () {
   var data = JSON.parse(document.getElementById('igf-data').textContent);

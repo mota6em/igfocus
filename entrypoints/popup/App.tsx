@@ -63,9 +63,6 @@ export default function App() {
       setReady(true);
     });
   }, []);
-
-  // The log is written by the content script while a chat is open, so the
-  // popup follows it rather than reading it once.
   useEffect(() => {
     void unsendLogItem.getValue().then(setUnsent);
     return unsendLogItem.watch((value) => setUnsent(value ?? []));
@@ -74,14 +71,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
-
-  // Arabic needs the whole popup mirrored, not just its strings swapped.
   useEffect(() => {
     document.documentElement.dir = dirOf(lang);
     document.documentElement.lang = lang;
   }, [lang]);
-
-  /* Writes go straight to storage; the content script watches the same keys. */
 
   function updateSettings(next: Settings) {
     setSettings(next);
@@ -90,11 +83,6 @@ export default function App() {
 
   function updateFeature(id: string, value: FeatureValue) {
     setNotice('');
-    // The MP3 extractor is the one feature that needs a permission the install
-    // prompt didn't ask for, and the popup is the only place allowed to ask:
-    // a permission request has to come from an extension page with a real
-    // click behind it. Denied means the switch stays off rather than sitting
-    // on and quietly failing on every Reel.
     if (id === MEDIA_AUDIO && value === true) {
       void grantMediaAccess().then((granted) => {
         updateSettings({ ...settings, [id]: granted });
@@ -129,10 +117,6 @@ export default function App() {
     setCollapsed(next);
     void collapsedItem.setValue(next);
   }
-
-  /* Search matches the label, the description, and the category name, in
-     whichever language is on screen. It runs across both columns at once —
-     you shouldn't have to know which side a feature lives on to find it. */
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return CATEGORIES.map((category) => {
@@ -157,8 +141,6 @@ export default function App() {
   const searching = query.trim().length > 0;
   const activeTotal = activeCount(FEATURES, settings);
   const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
-
-  /** The panel a category carries under its rows, for the two that have one. */
   function cardFooter(categoryId: string) {
     if (categoryId === 'unsend') {
       if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
@@ -172,8 +154,6 @@ export default function App() {
       );
     }
     if (categoryId !== 'autolike') return undefined;
-    // While Auto-Like is under patch the meter would only ever read zero, so
-    // the card says why instead.
     if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
     return settings[AUTOLIKE_MASTER] === true ? <AutoLikeMeter lang={lang} /> : undefined;
   }
@@ -197,8 +177,6 @@ export default function App() {
             category={category}
             features={features}
             settings={settings}
-            // A search is a request to see the matches, not to go hunting
-            // for them behind collapsed headers.
             open={searching || !collapsed.includes(category.id)}
             onToggleOpen={() => toggleCategory(category.id)}
             onChange={updateFeature}
@@ -209,10 +187,6 @@ export default function App() {
       </Column>
     );
   }
-
-  // Chrome caps popups at 600px tall. Taking the whole budget rather than
-  // growing into it keeps the two columns the same height as each other, which
-  // is the only reason a split layout reads as one thing.
   if (!ready) return <div className="h-[600px]" aria-busy="true" />;
 
   return (
@@ -261,9 +235,6 @@ export default function App() {
               </button>
             </div>
           ) : (
-            /* The split: the everyday switches on one side, the things only
-               IGFocus does on the other. A hairline, not a gap — they are two
-               halves of one panel, not two panels. */
             <div className="grid min-h-0 flex-1 grid-cols-2">
               {renderColumn('primary')}
               {renderColumn('unique', 'border-s border-line')}
@@ -271,8 +242,6 @@ export default function App() {
           )}
         </>
       )}
-
-      {/* Always, whatever else is on screen — including while IGFocus is off. */}
       <PartnersCard lang={lang} />
 
       {logOpen ? (
@@ -303,11 +272,6 @@ export default function App() {
     </div>
   );
 }
-
-/**
- * Read access to Instagram's CDN, asked for at the moment it starts mattering.
- * Already-granted returns true without a second prompt.
- */
 async function grantMediaAccess(): Promise<boolean> {
   try {
     const permissions = { origins: [...MEDIA_ORIGINS] };
@@ -317,8 +281,6 @@ async function grantMediaAccess(): Promise<boolean> {
     return false;
   }
 }
-
-/** The note a card carries while one of its features is offline for a patch. */
 function PatchNote({ text }: { text: string }) {
   return (
     <div className="mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">

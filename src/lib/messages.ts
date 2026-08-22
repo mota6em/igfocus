@@ -1,13 +1,3 @@
-/**
- * The content ⇄ background protocol.
- *
- * Two things need one. The Auto-Liker, because the like budget is per account
- * rather than per tab, so three open story viewers have to ask the same
- * authority before any of them clicks. And the downloader, because saving a
- * file is a privileged act: `chrome.downloads` exists only in the background,
- * and a content script that tried to do it itself would be asking the page's
- * own origin to fetch its own CDN.
- */
 
 import type { AutoLikeStats, DenyReason } from '@/src/config/autolike';
 
@@ -23,7 +13,6 @@ export interface ClaimMessage {
 }
 export interface CommitMessage {
   type: typeof AUTOLIKE_COMMIT;
-  /** The token handed out by the matching claim. */
   token: string;
 }
 export interface StatsMessage {
@@ -33,7 +22,6 @@ export interface StatsMessage {
 export interface SaveMessage {
   type: typeof MEDIA_SAVE;
   url: string;
-  /** Relative to the download folder, subfolders allowed. */
   filename: string;
 }
 

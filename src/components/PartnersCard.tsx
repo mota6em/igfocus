@@ -12,24 +12,7 @@ import { PARTNER_AVATAR, type AvatarReply } from '@/src/lib/messages';
 import { t } from '@/src/lib/i18n';
 import type { LangCode } from '@/src/lib/storage';
 import { Icons } from './Icons';
-
-/**
- * شركاء IGFocus — the board of the three largest supporters.
- *
- * Pinned along the bottom of the popup rather than parked in the scroll: the
- * board only does its job if it is seen, and something you have to scroll to
- * is something most people never reach. A band of accent light crosses the
- * strip every few seconds for the same reason: it has to catch an eye that
- * came here to flip a switch.
- *
- * Three seats side by side, whether or not anyone is sitting in them — an
- * empty numbered throne says "this is claimable" in a way a hidden section
- * can't. Handles link out to the real profile, which is the entire reward.
- */
 export function PartnersCard({ lang }: { lang: LangCode }) {
-  // Sorted here rather than trusted from the config: the board's whole claim
-  // is that seat 1 is the largest supporter, and a hand-edited list is exactly
-  // the kind of thing that ends up out of order.
   const ranked = [...PARTNERS].sort((a, b) => b.usd - a.usd);
   const seats = Array.from({ length: PARTNER_SEATS }, (_, index) => ranked[index] ?? null);
 
@@ -43,7 +26,6 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
         <span className="t-meta shrink-0 rounded-full bg-accent/12 px-1.5 py-[2px] text-accent">
           {t(lang, 'partnersTop', { n: PARTNER_SEATS })}
         </span>
-        {/* The long version is the tooltip; the strip has one line to spend. */}
         <span className="t-help ms-auto min-w-0 truncate" title={t(lang, 'partnersHow')}>
           {t(lang, 'partnersClaim')}
         </span>
@@ -73,8 +55,6 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
                     @{partner.handle}
                   </span>
                   {partner.note ? (
-                    // The note is whatever the donor wrote, in whatever script:
-                    // `auto` keeps it from being truncated at the wrong end.
                     <span className="t-help block truncate" dir="auto">
                       {partner.note}
                     </span>
@@ -122,7 +102,6 @@ function Avatar({ partner }: { partner: Partner }) {
         const found = reply?.url ?? '';
         if (live && found && isAvatarUrl(found)) setUrl(found);
       } catch {
-        /* a partner with no picture falls back to an initial */
       }
     })();
     return () => {

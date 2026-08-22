@@ -1,11 +1,6 @@
 import type { LangCode } from '@/src/lib/storage';
 import { t } from '@/src/lib/i18n';
 import { Icons } from './Icons';
-
-/**
- * Pinned above both columns — it stops being optional somewhere around
- * feature 18, and it searches the whole popup rather than one side of it.
- */
 export function SearchBar({
   value,
   onChange,

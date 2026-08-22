@@ -2,19 +2,6 @@ import { DEFAULT_SETTINGS, FEATURES, isActive, type Settings } from '@/src/confi
 import { PRESETS, applyPreset, matchesPreset } from '@/src/config/presets';
 import type { LangCode } from '@/src/lib/storage';
 import { t, tr } from '@/src/lib/i18n';
-
-/**
- * So a first run isn't 17 hand-thrown switches. Selecting a preset replaces
- * the whole settings object, which is also what makes "Custom" detectable.
- *
- * The buttons behave like the switches they stand for: pressing the one that
- * is already on turns everything it did back off. Before that, a preset could
- * only ever be swapped for another one — the only way out of Minimal was to
- * find the reset link in the footer.
- *
- * Laid out as a single row beside the search field: the popup is wide now, and
- * vertical space belongs to the two columns of controls under it.
- */
 export function PresetBar({
   settings,
   onApply,
@@ -27,7 +14,6 @@ export function PresetBar({
   className?: string;
 }) {
   const current = PRESETS.find((preset) => matchesPreset(settings, preset));
-  // At defaults nothing is configured yet, so "Custom" would be a lie.
   const touched = FEATURES.some((feature) => isActive(feature, settings[feature.id]));
 
   return (

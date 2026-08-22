@@ -4,23 +4,12 @@ import type { LangCode } from '@/src/lib/storage';
 interface ColumnProps {
   title: string;
   hint: string;
-  /** How many features in this column are doing work right now. */
   active: number;
   lang: LangCode;
-  /** True when a search is running and nothing on this side matched. */
   empty: boolean;
   children: React.ReactNode;
   className?: string;
 }
-
-/**
- * One side of the popup: a heading that says what this half is for, then a
- * list that scrolls on its own.
- *
- * The two columns scroll independently on purpose — a shared scrollbar would
- * mean reaching Ghost Mode by paging past the feed switches, which is exactly
- * the arrangement the split exists to undo.
- */
 export function Column({ title, hint, active, lang, empty, children, className }: ColumnProps) {
   return (
     <div className={['flex min-h-0 min-w-0 flex-col', className ?? ''].join(' ')}>

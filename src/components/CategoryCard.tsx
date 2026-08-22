@@ -15,14 +15,8 @@ interface CategoryCardProps {
   onToggleOpen: () => void;
   onChange: (id: string, value: FeatureValue) => void;
   lang: LangCode;
-  /** Rendered under the rows. Used for the Auto-Liker's counters. */
   footer?: React.ReactNode;
 }
-
-/**
- * Collapsed, the card still says something: icon, name, and how many of its
- * features are currently doing work.
- */
 export function CategoryCard({
   category,
   features,

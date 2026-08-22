@@ -3,12 +3,6 @@ import { DAILY_CAP, HOURLY_CAP, EMPTY_STATS, normalizeStats, type AutoLikeStats 
 import { autoLikeStatsItem } from '@/src/lib/storage';
 import { t } from '@/src/lib/i18n';
 import type { LangCode } from '@/src/lib/storage';
-
-/**
- * The Auto-Liker's dashboard: what it has spent today, what's left this hour,
- * and — the part that matters when it looks broken — why it is currently
- * doing nothing.
- */
 export function AutoLikeMeter({ lang }: { lang: LangCode }) {
   const [stats, setStats] = useState<AutoLikeStats>(EMPTY_STATS);
   const [now, setNow] = useState(() => Date.now());
@@ -16,8 +10,6 @@ export function AutoLikeMeter({ lang }: { lang: LangCode }) {
   useEffect(() => {
     void autoLikeStatsItem.getValue().then(setStats);
     const unwatch = autoLikeStatsItem.watch((value) => setStats(value ?? EMPTY_STATS));
-    // A cooldown is a countdown; without a tick the panel would sit there
-    // claiming to be paused for a window that expired minutes ago.
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       unwatch();

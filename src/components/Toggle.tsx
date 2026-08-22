@@ -1,7 +1,6 @@
 interface ToggleProps {
   checked: boolean;
   onChange: (next: boolean) => void;
-  /** Id of the element naming this control — required, not optional. */
   labelledBy: string;
   describedBy?: string;
   disabled?: boolean;

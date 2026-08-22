@@ -3,17 +3,6 @@ import { DONATION_METHODS } from '@/src/config/support';
 import { t } from '@/src/lib/i18n';
 import type { LangCode } from '@/src/lib/storage';
 import { Icon, Icons } from './Icons';
-
-/**
- * The donate button and its three wallets.
- *
- * A menu rather than a single link because "donate" that jumps straight to one
- * payment provider loses everyone who doesn't use it. The three sit side by
- * side, none of them the default.
- *
- * The nudge under them is the whole growth loop: put your Instagram handle in
- * the payment note and you can end up on the partners board above.
- */
 export function DonateMenu({ lang }: { lang: LangCode }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);

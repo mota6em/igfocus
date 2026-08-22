@@ -1,11 +1,5 @@
 import { useId, useState } from 'react';
 import { Icons } from './Icons';
-
-/**
- * The affordance the original is missing: one line of plain language on
- * anything ambiguous or experimental. Opens on hover *and* on focus, and is
- * wired to the toggle through aria-describedby by the caller.
- */
 export function InfoTip({ text, id }: { text: string; id?: string }) {
   const generated = useId();
   const tipId = id ?? generated;

@@ -1,12 +1,3 @@
-/**
- * Flat per-language dictionaries.
- *
- * Keys are namespaced: `ui.*` for popup chrome, `category.*`, `preset.*` and
- * `feature.*` for anything whose English source lives in a config array.
- * English is the fallback for every miss, so a language can ship partially
- * translated without ever showing a raw key — and adding feature #22 doesn't
- * mean touching twelve tables before it renders.
- */
 
 export type LangCode =
   | 'en'
@@ -24,7 +15,6 @@ export type LangCode =
 
 export interface Language {
   code: LangCode;
-  /** Endonym — a language menu should say "Deutsch", not "German". */
   native: string;
   english: string;
   dir: 'ltr' | 'rtl';
@@ -1373,8 +1363,6 @@ const DICTS: Record<LangCode, Dict> = {
   id,
   zh,
 };
-
-/** Popup chrome, with `{n}`-style interpolation. */
 export function t(lang: LangCode, key: string, vars?: Record<string, string | number>): string {
   const full = `ui.${key}`;
   let out = DICTS[lang]?.[full] ?? en[full] ?? key;
@@ -1385,11 +1373,6 @@ export function t(lang: LangCode, key: string, vars?: Record<string, string | nu
   }
   return out;
 }
-
-/**
- * Config-array lookup. Falls back to the translation-less English source, so a
- * feature added today renders everywhere before anyone translates it.
- */
 export function tr_(lang: LangCode, key: string, fallback: string): string {
   return DICTS[lang]?.[key] ?? en[key] ?? fallback;
 }

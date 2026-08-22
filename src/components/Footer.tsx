@@ -32,7 +32,6 @@ export function Footer({ lang, status }: FooterProps) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      /* the draft is already stored; the clipboard is a convenience */
     }
     setOpened(topic);
     if (timer.current !== null) clearTimeout(timer.current);

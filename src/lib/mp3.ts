@@ -1,26 +1,8 @@
-/**
- * PCM in, MP3 out.
- *
- * The audio arrives as `AudioBuffer` channels — 32-bit floats at whatever rate
- * the video was encoded at — and LAME wants 16-bit integers at one of the
- * sample rates MPEG actually defines. Both of those conversions are the kind
- * of thing that fails quietly: a rate LAME doesn't know produces a file that
- * plays at the wrong pitch, and a float that runs past ±1 wraps around into a
- * click instead of clipping. `npm run check:mp3` holds both of those down.
- *
- * Encoding runs in blocks with a yield between them. It is fast — a 30-second
- * reel is about a second of work — but that second lands on the page's own
- * thread, and a frozen Instagram is a worse answer than a slower save.
- */
 
 import { Mp3Encoder } from '@breezystack/lamejs';
 
 export const MP3_KBPS = 192;
-
-/** Every sample rate MPEG-1 and MPEG-2 define. Anything else is resampled. */
 export const MP3_RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
-
-/** One MP3 frame is 1152 samples; this is 64 of them between yields. */
 const BLOCK = 1152 * 64;
 
 export function nearestRate(rate: number): number {
@@ -31,13 +13,6 @@ export function nearestRate(rate: number): number {
   }
   return best;
 }
-
-/**
- * Linear resampling. Not the best filter there is, but the only rates this
- * ever sees are the handful a phone camera produces, and every one of them is
- * already inside LAME's table — this is the path that runs when Instagram
- * hands back something exotic, not the common one.
- */
 export function resample(input: Float32Array, from: number, to: number): Float32Array {
   if (from === to || input.length === 0) return input;
   const ratio = from / to;
@@ -52,8 +27,6 @@ export function resample(input: Float32Array, from: number, to: number): Float32
   }
   return output;
 }
-
-/** Floats to signed 16-bit, clipped rather than wrapped. */
 export function toInt16(input: Float32Array): Int16Array {
   const output = new Int16Array(input.length);
   for (let index = 0; index < input.length; index += 1) {
@@ -66,11 +39,6 @@ export function toInt16(input: Float32Array): Int16Array {
 export interface Mp3Progress {
   (fraction: number): void;
 }
-
-/**
- * Mono or stereo; anything wider is folded down to the first two channels,
- * because that is what LAME takes and what a music track is anyway.
- */
 export async function encodeMp3(
   channels: Float32Array[],
   sampleRate: number,
@@ -122,8 +90,6 @@ export function concat(parts: Uint8Array[]): Uint8Array {
   }
   return out;
 }
-
-/** True for a buffer that starts with an MPEG audio frame (or an ID3 header). */
 export function looksLikeMp3(bytes: Uint8Array): boolean {
   if (bytes.length < 4) return false;
   if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return true;

@@ -1,10 +1,3 @@
-/**
- * The single source of truth for the whole popup.
- *
- * Every toggle, dropdown and color picker in the UI is rendered from this
- * array — adding feature #20 means adding one entry here and one CSS rule in
- * `entrypoints/content/style.css`. No layout code should ever need to change.
- */
 
 import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
@@ -24,15 +17,6 @@ export type CategoryId =
   | 'social'
   | 'appearance'
   | 'data';
-
-/**
- * Which of the popup's two columns a category sits in.
- *
- * `primary` is the everyday quieting — the switches someone throws on day one.
- * `unique` is the half nothing else does: Ghost Mode, the Auto-Liker, and the
- * cosmetic surgery. Splitting them is what lets the popup be read at a glance
- * instead of scrolled through.
- */
 export type ColumnId = 'primary' | 'unique';
 
 export type FeatureValue = boolean | string;
@@ -41,23 +25,9 @@ interface BaseFeature {
   id: string;
   label: string;
   category: CategoryId;
-  /** Shown in the info tooltip. Required for anything ambiguous. */
   description?: string;
   experimental?: boolean;
-  /**
-   * Reloads the Instagram tab the moment this is switched on.
-   *
-   * For the handful of features that decide something at page load — where to
-   * land, what the first paint contains — applying live is not enough: the
-   * decision has already been made. Only on the way on; switching off never
-   * costs anyone their scroll position.
-   */
   reloadOnEnable?: boolean;
-  /**
-   * Locked in the popup: shown, described, and inert. A feature that is being
-   * patched stays visible so people can see it is coming rather than assume it
-   * was dropped — but it cannot be switched on until the patch lands.
-   */
   comingSoon?: boolean;
 }
 
@@ -74,7 +44,6 @@ export interface SelectFeature extends BaseFeature {
 
 export interface ColorFeature extends BaseFeature {
   type: 'color';
-  /** Empty string means "don't override". */
   default: string;
 }
 
@@ -83,7 +52,6 @@ export type Feature = ToggleFeature | SelectFeature | ColorFeature;
 export interface Category {
   id: CategoryId;
   label: string;
-  /** Key into the icon map in `src/components/Icons.tsx`. */
   icon: string;
   column: ColumnId;
 }
@@ -108,7 +76,6 @@ export function categoriesIn(column: ColumnId): Category[] {
 }
 
 export const FEATURES: Feature[] = [
-  // ── Feed & Discovery ──────────────────────────────────────────────────
   {
     id: 'disableFeed',
     type: 'toggle',
@@ -153,8 +120,6 @@ export const FEATURES: Feature[] = [
     label: 'Disable Reels page & Reels videos',
     description: 'Hides the Reels tab and any Reel that appears inline in the feed.',
   },
-
-  // ── Stories ───────────────────────────────────────────────────────────
   {
     id: 'hideStoriesHome',
     type: 'toggle',
@@ -200,8 +165,6 @@ export const FEATURES: Feature[] = [
     ],
     comingSoon: !AUTOLIKE_AVAILABLE,
   },
-
-  // ── Messages & Navigation ─────────────────────────────────────────────
   {
     id: 'grayNewMessages',
     type: 'toggle',
@@ -236,11 +199,6 @@ export const FEATURES: Feature[] = [
     label: 'Hide the Threads button',
     description: 'Removes the Threads cross-promo from the navigation menu.',
   },
-
-  // ── Ghost Mode ────────────────────────────────────────────────────────
-  // The one group that acts on the network rather than the DOM. `ghostMode`
-  // is the master switch; the four below refine it and do nothing on their
-  // own. See `src/config/ghost.ts` for what each one actually blocks.
   {
     id: 'ghostMode',
     type: 'toggle',
@@ -286,8 +244,6 @@ export const FEATURES: Feature[] = [
       'Watch a live broadcast without announcing your arrival. The viewer count may stop updating.',
     experimental: true,
   },
-
-  // ── Anti-Unsend ───────────────────────────────────────────────────────
   {
     id: UNSEND_MASTER,
     type: 'toggle',
@@ -299,8 +255,6 @@ export const FEATURES: Feature[] = [
     experimental: true,
     comingSoon: !UNSEND_AVAILABLE,
   },
-
-  // ── Chat Archive ──────────────────────────────────────────────────────
   {
     id: EXPORT_MASTER,
     type: 'toggle',
@@ -311,8 +265,6 @@ export const FEATURES: Feature[] = [
       'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded.',
     experimental: true,
   },
-
-  // ── Media & Archiving ─────────────────────────────────────────────────
   {
     id: MEDIA_DOWNLOAD,
     type: 'toggle',
@@ -343,8 +295,6 @@ export const FEATURES: Feature[] = [
       'A "save all" button in the story viewer takes the whole timeline — or an entire highlight — in one click, in the order it was posted.',
     experimental: true,
   },
-
-  // ── Social Signals ────────────────────────────────────────────────────
   {
     id: 'disableCounts',
     type: 'toggle',
@@ -371,8 +321,6 @@ export const FEATURES: Feature[] = [
     description: 'Removes the Notes bubbles above your inbox list.',
     experimental: true,
   },
-
-  // ── Appearance ────────────────────────────────────────────────────────
   {
     id: 'grayscale',
     type: 'toggle',
@@ -423,8 +371,6 @@ export const FEATURES: Feature[] = [
     description:
       'The tab reads "IGFocus" instead of announcing Instagram every time you glance at it.',
   },
-
-  // ── Data & Performance ────────────────────────────────────────────────
   {
     id: 'blockVideos',
     type: 'toggle',
@@ -450,8 +396,6 @@ export const FEATURES_BY_ID: Record<string, Feature> = Object.fromEntries(
 const COLUMN_BY_CATEGORY: Record<string, ColumnId> = Object.fromEntries(
   CATEGORIES.map((category) => [category.id, category.column]),
 );
-
-/** Every feature in one column, whatever category it sits in. */
 export function featuresIn(column: ColumnId): Feature[] {
   return FEATURES.filter((feature) => COLUMN_BY_CATEGORY[feature.category] === column);
 }
@@ -461,41 +405,24 @@ export type Settings = Record<string, FeatureValue>;
 export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
   FEATURES.map((f) => [f.id, f.default]),
 );
-
-/** Feature ids whose switch-on has to be answered with a page reload. */
 export const RELOAD_ON_ENABLE: string[] = FEATURES.filter((f) => f.reloadOnEnable).map(
   (f) => f.id,
 );
-
-/** A feature counts toward a category's "N active" badge when it isn't at its default. */
 export function isActive(feature: Feature, value: FeatureValue | undefined): boolean {
   if (value === undefined) return false;
   return value !== feature.default;
 }
 
 const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
-
-/** True for the row that only means anything while Auto-Like is on. */
 export function isAutoLikeOption(featureId: string): boolean {
   return featureId === AUTOLIKE_RATE;
 }
-
-/**
- * The badge counts, which need one exception: Ghost Mode's signals ship on by
- * default and do nothing until the master switch is thrown, so they count as
- * armed rather than as changed. Otherwise switching one *off* would read as a
- * feature doing work.
- */
 export function activeCount(features: Feature[], settings: Settings): number {
   const ghosting = settings[GHOST_MASTER] === true;
   const liking = settings[AUTOLIKE_MASTER] === true;
   return features.filter((feature) => {
-    // A locked feature does nothing, so it never counts — including a stale
-    // `true` left in storage from before the patch took it offline.
     if (feature.comingSoon) return false;
     if (GHOST_SIGNAL_IDS.has(feature.id)) return ghosting && settings[feature.id] === true;
-    // Same exception, one row: the pace only does work while the switch above
-    // it is on, so a changed pace on its own isn't a feature doing anything.
     if (isAutoLikeOption(feature.id)) return liking && isActive(feature, settings[feature.id]);
     return isActive(feature, settings[feature.id]);
   }).length;

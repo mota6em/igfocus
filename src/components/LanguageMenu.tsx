@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, languageOf, t, type LangCode } from '@/src/lib/i18n';
 import { Icons } from './Icons';
-
-/**
- * A real menu rather than a cycle button — twelve languages is well past the
- * point where "click until it's right" stops being a reasonable interaction.
- * Each entry is listed by its endonym, so you can find your language without
- * being able to read the current one.
- */
 export function LanguageMenu({
   lang,
   onSelect,
@@ -32,7 +25,6 @@ export function LanguageMenu({
 
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
-    // Land focus on the active language so arrow keys start from the right place.
     listRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
 
     return () => {
