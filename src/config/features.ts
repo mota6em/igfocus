@@ -10,6 +10,7 @@ import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 import { UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
+import { EXPORT_MASTER } from './chat';
 
 export type CategoryId =
   | 'feed'
@@ -17,6 +18,7 @@ export type CategoryId =
   | 'messages'
   | 'privacy'
   | 'unsend'
+  | 'archive'
   | 'media'
   | 'autolike'
   | 'social'
@@ -94,6 +96,7 @@ export const CATEGORIES: Category[] = [
 
   { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
   { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind', column: 'unique' },
+  { id: 'archive', label: 'Chat Archive', icon: 'book', column: 'unique' },
   { id: 'media', label: 'Media & Archiving', icon: 'save', column: 'unique' },
   { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
   { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
@@ -293,6 +296,18 @@ export const FEATURES: Feature[] = [
     label: 'Anti-Unsend Logger',
     description:
       'Keeps a private copy of the messages in a chat while you have it open, so anything unsent afterwards is still readable in the log below. Local to this browser — nothing is uploaded, and Instagram is never told.',
+    experimental: true,
+  },
+
+  // ── Chat Archive ──────────────────────────────────────────────────────
+  {
+    id: EXPORT_MASTER,
+    type: 'toggle',
+    default: false,
+    category: 'archive',
+    label: 'Interactive HTML chat exporter',
+    description:
+      'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded.',
     experimental: true,
   },
 

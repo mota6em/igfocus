@@ -187,11 +187,30 @@ function boot() {
   return { window, posted, served, Xhr: FakeXhr };
 }
 
+const DM = JSON.stringify({
+  thread: {
+    thread_id: '340282366841710300',
+    thread_title: 'Sam',
+    viewer_id: '777',
+    users: [{ pk: '111', username: 'sam.jones', full_name: 'Sam Jones' }],
+    items: [
+      { item_id: 'm1', user_id: '111', item_type: 'text', text: 'hey', timestamp: 1720000000000000 },
+      { item_id: 'm2', user_id: '777', item_type: 'text', text: 'hi', timestamp: 1720000060000000 },
+    ],
+  },
+});
+
 /** Every asset the page has announced so far. */
 function assetsOf(posted) {
   return posted
     .filter((message) => message?.source === 'igfocus:media:assets')
     .flatMap((message) => message.assets ?? []);
+}
+
+function threadsOf(posted) {
+  return posted
+    .filter((message) => message?.source === 'igfocus:chat:threads')
+    .flatMap((message) => message.threads ?? []);
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
@@ -235,6 +254,34 @@ console.log('\nfetch');
   await streamed.window.fetch('/graphql', { __body: `${TIMELINE}\n${STORIES}\n` });
   await settle();
   check(assetsOf(streamed.posted).length === 2, 'a line-delimited stream yields every line of it');
+}
+
+console.log('\nDM threads');
+
+{
+  const { window, posted } = boot();
+  const response = await window.fetch('https://www.instagram.com/api/v1/direct_v2/threads/340282366841710300/', {
+    __body: DM,
+  });
+  const body = await response.text();
+  await settle();
+
+  check(body === DM, 'Direct still gets its own response back');
+  const threads = threadsOf(posted);
+  check(threads.length === 1, 'the thread is announced', ` (${threads.length})`);
+  check(threads[0]?.messages.length === 2, 'with both of its messages');
+  check(threads[0]?.title === 'Sam' && threads[0]?.viewerId === '777', 'and who it is with');
+  check(assetsOf(posted).length === 0, 'a chat with no media announces no media');
+}
+
+{
+  const { window, posted } = boot();
+  await window.fetch('/api/v1/direct_v2/threads/1/', { __body: DM });
+  await settle();
+  const before = posted.length;
+  window.dispatchEvent({ type: 'message', source: window, data: { source: 'igfocus:chat:ready' } });
+  check(posted.length === before + 1, 'a late exporter can ask for the thread it missed');
+  check(threadsOf([posted[posted.length - 1]]).length === 1, '…and is handed it');
 }
 
 console.log('\nwhat it must leave alone');

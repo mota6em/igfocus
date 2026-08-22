@@ -1,7 +1,12 @@
 import { MAX_PAYLOAD, MEDIA_CHANNEL, MEDIA_READY, harvest, type MediaAsset } from '@/src/config/media';
+import { CHAT_CHANNEL, CHAT_READY, harvestThreads, mergeThreads, type ChatThread } from '@/src/config/chat';
 
 /**
- * The media sniffer, running in the page's own world.
+ * The response sniffer, running in the page's own world.
+ *
+ * It serves two features — the media suite and the chat exporter — from one
+ * patch, because the alternative is two copies of the same interception in
+ * front of every request Instagram makes.
  *
  * The download buttons could read what's on screen, and that is exactly the
  * mistake: what's on screen is a 640px re-encode picked for your viewport, and
@@ -25,12 +30,21 @@ export default defineContentScript({
     // Everything seen so far, so the isolated world can start late — which it
     // routinely does — and still be handed the page it is already looking at.
     const catalog: MediaAsset[] = [];
+    const threads = new Map<string, ChatThread>();
 
-    function publish(assets: MediaAsset[]) {
-      if (assets.length === 0) return;
-      catalog.push(...assets);
-      if (catalog.length > 2000) catalog.splice(0, catalog.length - 2000);
-      window.postMessage({ source: MEDIA_CHANNEL, assets }, '*');
+    function publish(payload: unknown) {
+      const assets = harvest(payload);
+      if (assets.length > 0) {
+        catalog.push(...assets);
+        if (catalog.length > 2000) catalog.splice(0, catalog.length - 2000);
+        window.postMessage({ source: MEDIA_CHANNEL, assets }, '*');
+      }
+
+      const chats = harvestThreads(payload);
+      if (chats.length > 0) {
+        mergeThreads(threads, chats);
+        window.postMessage({ source: CHAT_CHANNEL, threads: chats }, '*');
+      }
     }
 
     function inspect(body: string) {
@@ -46,7 +60,7 @@ export default defineContentScript({
           const trimmed = line.trim();
           if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
           try {
-            publish(harvest(JSON.parse(trimmed)));
+            publish(JSON.parse(trimmed));
           } catch {
             // Not JSON, or half a stream: the next line may still be.
           }
@@ -112,9 +126,13 @@ export default defineContentScript({
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      if ((event.data as { source?: string } | null)?.source !== MEDIA_READY) return;
-      if (catalog.length === 0) return;
-      window.postMessage({ source: MEDIA_CHANNEL, assets: catalog }, '*');
+      const asked = (event.data as { source?: string } | null)?.source;
+      if (asked === MEDIA_READY && catalog.length > 0) {
+        window.postMessage({ source: MEDIA_CHANNEL, assets: catalog }, '*');
+      }
+      if (asked === CHAT_READY && threads.size > 0) {
+        window.postMessage({ source: CHAT_CHANNEL, threads: [...threads.values()] }, '*');
+      }
     });
 
     window.postMessage({ source: MEDIA_CHANNEL, assets: [] }, '*');

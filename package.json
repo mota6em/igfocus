@@ -16,10 +16,12 @@
     "check:autolike": "node tools/check-autolike.mjs",
     "check:unsend": "node tools/check-unsend.mjs",
     "check:media": "node tools/check-media.mjs",
+    "check:chat": "node tools/check-chat.mjs",
+    "check:archive": "node tools/check-archive.mjs",
     "check:mp3": "node tools/check-mp3.mjs",
     "check:media:runtime": "node tools/check-media-runtime.mjs",
     "check:media:ui": "node tools/check-media-ui.mjs",
-    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:autolike && npm run check:unsend && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:mp3",
+    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:autolike && npm run check:unsend && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:mp3 && npm run check:chat && npm run check:archive",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

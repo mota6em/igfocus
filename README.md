@@ -75,7 +75,8 @@ entrypoints/
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
   autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
   unsend.content.ts    the Anti-Unsend logger: watches an open thread, diffs it
-  media.content.ts     the media sniffer, in the page's world: reads responses
+  media.content.ts     the response sniffer, in the page's world: media + DMs
+  chatexport.content.ts  the export button, and the archive it writes
   mediaui.content.ts   the download bar, the MP3 button, the story pill
   background.ts     opens the popup, owns Ghost Mode's rules, the like budget
                     and every download
@@ -86,6 +87,7 @@ src/
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
+    chat.ts         reading a DM thread out of a response, pure
     support.ts      donation destinations and the partners board
     presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
@@ -93,6 +95,7 @@ src/
     storage.ts      chrome.storage items, shared by popup and content scripts
     messages.ts     the content ⇄ background protocol
     mp3.ts          PCM to MP3, over LAME
+    archive.ts      the self-contained HTML chat archive, as one function
     i18n.ts         twelve languages, flat key/value per language
 tools/
   gen-icons.mjs     rasterizes the logo to public/icon/*.png
@@ -108,6 +111,8 @@ tools/
                     only ever reads
   check-media-ui.mjs  drives the download buttons in a jsdom page
   check-mp3.mjs       encodes real audio and reads the frame headers back
+  check-chat.mjs      reads real Direct payloads; proves the archive is inert
+  check-archive.mjs   opens a generated archive and uses every control in it
 ```
 
 `npm run check` runs every one of those, plus `tsc`.
@@ -285,6 +290,76 @@ only be identified by its visible text ("Suggested for you") or by shape (story
 rings are `<canvas>` elements) is tagged with an `igf-*` class by a marker pass
 in JS first. Expect individual selectors to need maintenance after Instagram
 redesigns; the class-per-feature structure is meant to make that a one-line fix.
+
+## Interactive chat archive
+
+An export button in any DM writes the thread to a single HTML file: a dark
+chat log you can search, filter by person and jump through by day, that opens
+offline in any browser and reaches nothing outside itself.
+
+The messages come from the same sniffer the media suite uses — one patch in
+front of Instagram's responses rather than two — because Direct's own payloads
+carry what the DOM does not: item ids, real timestamps, who sent what, replies,
+reactions, and what an attachment was. `src/config/chat.ts` reads them and
+nothing else: timestamps are microseconds there and milliseconds everywhere
+else, a thread arrives one page at a time as you scroll, and every page is
+merged into the copy held in the tab, deduped by message id and kept oldest
+first. That merge prefers the copy carrying reactions, since a message is
+usually seen before anyone reacts to it.
+
+### The file it writes
+
+`src/lib/archive.ts` is one function: thread in, whole document out. The page
+is dark by default with a light toggle, styled as a chat log — day dividers,
+grouped runs of bubbles, initials-drawn avatars, reactions, quoted replies,
+system lines centred — and it carries a search box with live highlighting and
+match stepping, a chip per participant, a jump-to-day list, a JSON button, and
+keyboard shortcuts (`/`, Enter, Shift+Enter, Esc, `t`).
+
+Self-contained means self-contained: no stylesheet link, no font host, no CDN,
+no images at all. The tests assert that, not the intention.
+
+### Why it cannot run what it archives
+
+Every character in the file came out of someone's messages, so the archive is
+built to be inert twice over. The transcript is embedded once, as JSON in a
+`<script type="application/json">` block, with `<`, `>`, `&` and the two
+Unicode line separators escaped — a message containing `</script>` cannot close
+its own tag. And the page's own script builds every node with `createElement`
+and `textContent`, never `innerHTML`, including the search highlighter, which
+is the one place text gets taken apart and put back together.
+
+`npm run check:chat` renders an archive from a thread whose title, messages,
+reactions and replies are all attacks and asserts the parsed document still has
+exactly two scripts, no images, and the text intact for the reader.
+`npm run check:archive` opens that same archive with scripting on and checks
+`window.pwned` is still undefined — including after searching for the markup,
+which is when the highlighter handles it.
+
+### Tests
+
+- `npm run check:chat` — timestamps in three units, every `item_type` Direct
+  sends (text, like, photo, video, view-once, GIF, voice, link, four kinds of
+  share, action logs, placeholders, and a type that doesn't exist yet),
+  reactions, replies, ordering, ids for messages that have none, merging the
+  pages of a thread, titles and names and file names, escaping, the document's
+  structure, its self-containment, and the hostile thread above.
+- `npm run check:archive` — the archive opened in a page and used: rows, day
+  dividers, sides, group labels, attachments, reactions, replies; search
+  filtering, highlighting, counting and stepping (forwards, backwards and
+  wrapping); person chips; the day list following the search so it can never
+  point at a hidden day; the theme toggle and its memory; the JSON button's
+  file; and the edges — empty threads, undated messages, fifteen hundred
+  messages at once.
+
+### What it cannot do
+
+It can only write what has loaded: scroll the conversation up first, and the
+button says how many messages it currently has. Messages that arrive while you
+watch come over Instagram's realtime socket rather than a response this can
+read, so they land in the archive after a reload of the thread. Attachments are
+recorded as what they were, not downloaded — the media suite is the thing that
+downloads media.
 
 ## Media & Archiving
 
@@ -518,6 +593,12 @@ everything else here. Its `aria-label` matching covers the twelve languages the
 popup ships; an Instagram UI in any other language is a no-op rather than a
 guess. All of that is moot while the feature is locked, and re-verifying it
 against a live session is what the patch is for.
+
+The chat exporter reads Direct's REST and GraphQL payloads; the realtime
+socket that carries live messages is not parsed, so a thread has to be loaded
+rather than watched. Its archive is exercised in jsdom, which runs the page's
+script for real but is not a browser: the layout has been designed rather than
+seen in one.
 
 The media suite's DOM half is exercised in jsdom, which proves the wiring but
 not the pixels: which element is a post, which is a story, and where a bar sits

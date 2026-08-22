@@ -148,6 +148,12 @@ export const Icons = {
       <path d="M8 5.6V8l1.9 1.2" />
     </Svg>
   ),
+  book: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M2.8 3.4A1.2 1.2 0 0 1 4 2.2h3.1A1.9 1.9 0 0 1 8 3.9v9.3a1.6 1.6 0 0 0-1.4-.9H2.8z" />
+      <path d="M13.2 3.4A1.2 1.2 0 0 0 12 2.2H8.9A1.9 1.9 0 0 0 8 3.9v9.3a1.6 1.6 0 0 1 1.4-.9h3.8z" />
+    </Svg>
+  ),
   save: (p: IconProps) => (
     <Svg {...p}>
       <path d="M8 2.2v7.6M5.1 7l2.9 2.9L10.9 7" />
