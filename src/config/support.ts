@@ -73,6 +73,15 @@ export function formatUsd(usd: number): string {
 }
 export const PARTNER_SEATS = 3;
 
+export const PARTNER_DIR = '/partners';
+export const PARTNER_FILE_TYPES = ['jpg', 'png'] as const;
+
+export function partnerImages(handle: string): string[] {
+  const name = normalizeHandle(handle);
+  if (!name) return [];
+  return PARTNER_FILE_TYPES.map((kind) => `${PARTNER_DIR}/${name}.${kind}`);
+}
+
 export function partnerUrl(handle: string): string {
   return `https://www.instagram.com/${handle}/`;
 }

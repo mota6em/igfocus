@@ -84,6 +84,35 @@ check(support.dmUrl() === 'https://ig.me/m/getigfocus', 'the DM link points at t
 check(support.dmStarterKey('request') === 'dmStartRequest', 'each topic has its own opening line');
 check(support.partnerInitial('mota6em') === 'M', 'a seat with no picture falls back to an initial');
 
+console.log('\nthe picture bundled for a partner');
+
+{
+  /*
+   * A partner's picture is a file dropped into public/partners, named after
+   * the handle. Nothing in the code lists them, so the only thing that can go
+   * wrong is the path: a handle that arrives with an @, in capitals, or with
+   * something in it that has no business in a filename.
+   */
+  const [jpg, png] = support.partnerImages('mota6em');
+  check(jpg === '/partners/mota6em.jpg', 'a handle becomes a path under the partners folder', ` (${jpg})`);
+  check(png === '/partners/mota6em.png', 'and a PNG is looked for as well as a JPG');
+
+  check(support.partnerImages('@Mota6em')[0] === '/partners/mota6em.jpg', 'an @ and capitals are normalised away');
+  const climb = support.partnerImages('../../etc/passwd')[0];
+  check(
+    climb.startsWith('/partners/') && !climb.slice('/partners/'.length).includes('/'),
+    'a handle that tries to climb out of the folder stays one flat filename inside it',
+    ` (${climb})`,
+  );
+  check(support.partnerImages('  ').length === 0, 'a handle with nothing in it asks for no file at all');
+
+  const seats = support.PARTNERS.map((partner) => support.partnerImages(partner.handle)[0]);
+  check(
+    seats.every((path) => path.startsWith('/partners/')),
+    'every partner on the board has a path to drop a picture at',
+  );
+}
+
 console.log('\nthe opening line lands in the box');
 
 /** A DM thread with Instagram's composer in it, and a draft waiting. */

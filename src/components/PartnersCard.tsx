@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   PARTNERS,
   PARTNER_SEATS,
   formatUsd,
   isAvatarUrl,
+  partnerImages,
   partnerInitial,
   partnerUrl,
   type Partner,
@@ -81,33 +82,49 @@ export function PartnersCard({ lang }: { lang: LangCode }) {
           </li>
         ))}
       </ol>
+
+      <p className="t-help mt-1.5">{t(lang, 'partnersRefresh')}</p>
     </section>
   );
 }
 
 function Avatar({ partner }: { partner: Partner }) {
-  const bundled = partner.avatar && isAvatarUrl(partner.avatar) ? partner.avatar : '';
-  const [url, setUrl] = useState(bundled);
-  const [failed, setFailed] = useState(false);
+  const sources = useMemo(() => {
+    const listed = partner.avatar && isAvatarUrl(partner.avatar) ? [partner.avatar] : [];
+    return [...listed, ...partnerImages(partner.handle)];
+  }, [partner.avatar, partner.handle]);
 
-  useEffect(() => {
-    if (bundled) return;
-    let live = true;
-    void (async () => {
-      try {
-        const reply = (await browser.runtime.sendMessage({
-          type: PARTNER_AVATAR,
-          handle: partner.handle,
-        })) as AvatarReply | undefined;
-        const found = reply?.url ?? '';
-        if (live && found && isAvatarUrl(found)) setUrl(found);
-      } catch {
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [partner.handle, bundled]);
+  const [step, setStep] = useState(0);
+  const [remote, setRemote] = useState('');
+  const [failed, setFailed] = useState(false);
+  const asked = useRef(false);
+
+  const url = step < sources.length ? sources[step] : remote;
+
+  async function askInstagram() {
+    if (asked.current) {
+      setFailed(true);
+      return;
+    }
+    asked.current = true;
+    try {
+      const reply = (await browser.runtime.sendMessage({
+        type: PARTNER_AVATAR,
+        handle: partner.handle,
+      })) as AvatarReply | undefined;
+      const found = reply?.url ?? '';
+      if (found && isAvatarUrl(found)) setRemote(found);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  function onError() {
+    const next = step + 1;
+    setStep(next);
+    if (next >= sources.length) void askInstagram();
+  }
 
   const shown = url !== '' && !failed;
 
@@ -115,11 +132,12 @@ function Avatar({ partner }: { partner: Partner }) {
     <span className="relative grid h-7 w-7 place-items-center overflow-hidden rounded-full border border-accent/40 bg-accent/12">
       {shown ? (
         <img
+          key={url}
           src={url}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
+          onError={onError}
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (

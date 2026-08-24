@@ -728,17 +728,33 @@ caveat as everything else here.
 
 The partners board in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat
-is shown empty rather than padded out with an invented name.
+is shown empty rather than padded out with an invented name. The board is
+redrawn with each release and says so in the popup, so nobody waits on a seat
+that only changes when a new version ships.
 
-Each occupied seat shows that account's own profile picture. The popup asks the
-background for it, the background asks Instagram's web endpoint — the same one
-instagram.com itself calls, which the extension may reach because
-instagram.com is already in `host_permissions` — and the answer is cached for a
+### Giving a partner a picture
+
+Drop the image into `public/partners/`, named after the handle:
+
+```
+public/partners/mota6em.jpg
+```
+
+`.jpg` and `.png` are both looked for, and nothing has to be registered
+anywhere — the path is derived from the handle, which is normalised first, so
+an `@`, capitals or anything a path could use are gone before it becomes a
+filename. WXT copies `public/` to the root of the build, so the file ships at
+`/partners/<handle>.jpg` and is read from the extension's own origin. Adding a
+partner's picture is one file, one release.
+
+Each seat falls back in order: a pinned `avatar` on the partner, then the
+bundled file, then that account's own profile picture from Instagram, then the
+handle's initial in the ring. The Instagram step asks the background, which
+asks the web endpoint instagram.com itself calls — reachable because
+instagram.com is already in `host_permissions` — and caches the answer for a
 week. Nothing about it goes anywhere but Instagram, and every way it can fail
-(a private account, a signed-out browser, a rate limit) ends as the handle's
-initial in the ring, cached as a "no" so it isn't asked again that day. A
-`avatar` on a partner pins a picture instead, for an account that can't answer
-for itself.
+(a private account, a signed-out browser, a rate limit) ends as the initial,
+cached as a "no" so it isn't asked again that day.
 
 "Get support", "Request feature" and "Contact" open a DM to **@getigfocus**
 rather than an issue tracker or a mail form: everyone reading the popup is

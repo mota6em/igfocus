@@ -200,6 +200,7 @@ const en: Dict = {
   'feature.blockImages': 'Block all images',
   'ui.chatExport': 'Export this chat',
   'ui.chatPatch': 'The chat exporter is being rebuilt against Instagram’s current Direct payloads and is paused. The switch stays locked until it is reliable again.',
+  'ui.partnersRefresh': 'The board is redrawn with every extension update.',
 };
 
 const es: Dict = {
@@ -303,6 +304,7 @@ const es: Dict = {
   'feature.blockImages': 'Bloquear todas las imágenes',
   'ui.chatExport': 'Exportar este chat',
   'ui.chatPatch': 'El exportador de chats se está reconstruyendo sobre los datos actuales de Direct y está en pausa. El interruptor queda bloqueado hasta que vuelva a ser fiable.',
+  'ui.partnersRefresh': 'El tablero se actualiza con cada actualización de la extensión.',
 };
 
 const pt: Dict = {
@@ -406,6 +408,7 @@ const pt: Dict = {
   'feature.blockImages': 'Bloquear todas as imagens',
   'ui.chatExport': 'Exportar esta conversa',
   'ui.chatPatch': 'O exportador de conversas está a ser reconstruído sobre os dados atuais do Direct e está em pausa. O botão fica bloqueado até voltar a ser fiável.',
+  'ui.partnersRefresh': 'O quadro é atualizado a cada atualização da extensão.',
 };
 
 const fr: Dict = {
@@ -508,6 +511,7 @@ const fr: Dict = {
   'feature.blockImages': 'Bloquer toutes les images',
   'ui.chatExport': 'Exporter cette conversation',
   'ui.chatPatch': 'L’exportateur de conversations est en cours de reconstruction sur les données actuelles de Direct et se trouve en pause. L’interrupteur reste verrouillé jusqu’à ce qu’il soit de nouveau fiable.',
+  'ui.partnersRefresh': 'Le tableau est mis à jour à chaque mise à jour de l’extension.',
 };
 
 const de: Dict = {
@@ -611,6 +615,7 @@ const de: Dict = {
   'feature.blockImages': 'Alle Bilder blockieren',
   'ui.chatExport': 'Diesen Chat exportieren',
   'ui.chatPatch': 'Der Chat-Export wird gegen die aktuellen Direct-Daten neu gebaut und pausiert. Der Schalter bleibt gesperrt, bis er wieder zuverlässig ist.',
+  'ui.partnersRefresh': 'Die Tafel wird mit jedem Update der Erweiterung neu gezeichnet.',
 };
 
 const it: Dict = {
@@ -713,6 +718,7 @@ const it: Dict = {
   'feature.blockImages': 'Blocca tutte le immagini',
   'ui.chatExport': 'Esporta questa chat',
   'ui.chatPatch': 'L’esportazione delle chat è in ricostruzione sui dati attuali di Direct ed è in pausa. L’interruttore resta bloccato finché non torna affidabile.',
+  'ui.partnersRefresh': 'La bacheca viene aggiornata a ogni aggiornamento dell’estensione.',
 };
 
 const tr: Dict = {
@@ -816,6 +822,7 @@ const tr: Dict = {
   'feature.blockImages': 'Tüm görselleri engelle',
   'ui.chatExport': 'Bu sohbeti dışa aktar',
   'ui.chatPatch': 'Sohbet dışa aktarıcı, Direct’in güncel verilerine göre yeniden yazılıyor ve duraklatıldı. Güvenilir olana kadar anahtar kilitli kalır.',
+  'ui.partnersRefresh': 'Bu pano, her eklenti güncellemesinde yenilenir.',
 };
 
 const ru: Dict = {
@@ -918,6 +925,7 @@ const ru: Dict = {
   'feature.blockImages': 'Блокировать все изображения',
   'ui.chatExport': 'Экспортировать этот чат',
   'ui.chatPatch': 'Экспорт переписок перестраивается под текущие данные Direct и приостановлен. Переключатель останется заблокированным, пока он снова не станет надёжным.',
+  'ui.partnersRefresh': 'Доска обновляется с каждым обновлением расширения.',
 };
 
 const ar: Dict = {
@@ -1068,6 +1076,7 @@ const ar: Dict = {
   'feature.blockImages': 'حظر كل الصور',
   'ui.chatExport': 'تصدير هذه المحادثة',
   'ui.chatPatch': 'مُصدِّر المحادثات قيد إعادة البناء على بيانات Direct الحالية وهو متوقف مؤقتًا. يبقى المفتاح مقفلًا حتى يعود موثوقًا.',
+  'ui.partnersRefresh': 'تُحدَّث هذه اللوحة مع كل تحديث للإضافة.',
 };
 
 const hi: Dict = {
@@ -1170,6 +1179,7 @@ const hi: Dict = {
   'feature.blockImages': 'सभी छवियाँ रोकें',
   'ui.chatExport': 'यह चैट एक्सपोर्ट करें',
   'ui.chatPatch': 'चैट एक्सपोर्टर को Instagram के मौजूदा Direct डेटा के अनुसार दोबारा बनाया जा रहा है और यह फ़िलहाल रुका है। भरोसेमंद होने तक स्विच बंद रहेगा।',
+  'ui.partnersRefresh': 'यह सूची हर एक्सटेंशन अपडेट के साथ नई होती है।',
 };
 
 const id: Dict = {
@@ -1272,6 +1282,7 @@ const id: Dict = {
   'feature.blockImages': 'Blokir semua gambar',
   'ui.chatExport': 'Ekspor obrolan ini',
   'ui.chatPatch': 'Pengekspor obrolan sedang dibangun ulang mengikuti data Direct saat ini dan dijeda. Sakelarnya terkunci sampai kembali tepercaya.',
+  'ui.partnersRefresh': 'Papan ini diperbarui setiap kali ekstensi diperbarui.',
 };
 
 const zh: Dict = {
@@ -1371,6 +1382,7 @@ const zh: Dict = {
   'feature.blockImages': '屏蔽所有图片',
   'ui.chatExport': '导出这个聊天',
   'ui.chatPatch': '聊天导出功能正在按 Direct 当前的数据重建，暂时停用。在恢复可靠之前，开关保持锁定。',
+  'ui.partnersRefresh': '该榜单会随每次扩展更新而刷新。',
 };
 
 const DICTS: Record<LangCode, Dict> = {
