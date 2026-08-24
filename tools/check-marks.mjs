@@ -291,6 +291,62 @@ for (const [label, rings] of [
   check(!p.has('#post-AAA', 'igf-story-tray'), 'but a sibling with content in it stays');
 }
 
+{
+  const withRing = feedPost('AAA').replace(
+    '<header><a href="/natgeo/">natgeo</a></header>',
+    '<header><a href="/stories/natgeo/"><canvas></canvas><img alt="natgeo"></a>' +
+      '<a href="/natgeo/">natgeo</a></header>',
+  );
+  const p = await page({
+    url: 'https://www.instagram.com/',
+    settings: { hideStoriesHome: true },
+    body: `<main>${tray(['ann', 'ben', 'cat'])}${withRing}</main>`,
+  });
+  check(
+    p.has('#tray', 'igf-story-tray') || p.has('#tray-wrap', 'igf-story-tray'),
+    'a feed whose posts carry their own story rings still gives up the tray',
+  );
+  check(!p.has('#post-AAA', 'igf-story-tray'), 'and the feed is not taken with it');
+}
+
+console.log('\nsquare corners reach the story ring');
+
+const ringed = `<main><header>
+    <div id="box"><canvas id="ring"></canvas><img alt="natgeo"></div>
+  </header></main>`;
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/natgeo/',
+    settings: { squareCorners: true },
+    body: ringed,
+  });
+  check(p.has('#ring', 'igf-story-ring'), 'the painted circle is marked');
+  check(p.has('#box', 'igf-story-box'), 'and so is the box it is painted over');
+}
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/natgeo/',
+    settings: {},
+    body: ringed,
+  });
+  check(!p.has('#ring', 'igf-story-ring'), 'with the switch off the ring is left round');
+  check(!p.has('#box', 'igf-story-box'), 'and the box is left alone');
+}
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/natgeo/',
+    settings: { squareCorners: true, disableStoriesEverywhere: true },
+    body: ringed,
+  });
+  check(
+    p.has('#ring', 'igf-story-ring') && !p.has('#box', 'igf-story-box'),
+    'a ring being removed outright is not given a square one to replace it',
+  );
+}
+
 console.log('\nstory rings, everywhere');
 
 {

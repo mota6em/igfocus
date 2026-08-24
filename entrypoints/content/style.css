@@ -109,6 +109,16 @@ html.igf-on.igf-squareCorners canvas {
   clip-path: none !important;
 }
 
+html.igf-on.igf-squareCorners .igf-story-ring {
+  display: none !important;
+}
+
+html.igf-on.igf-squareCorners .igf-story-box {
+  box-shadow: 0 0 0 2px #d62976 !important;
+  outline: 1px solid rgba(0, 0, 0, 0.12) !important;
+  outline-offset: 2px !important;
+}
+
 html.igf-on.igf-fontOverride,
 html.igf-on.igf-fontOverride body,
 html.igf-on.igf-fontOverride button,

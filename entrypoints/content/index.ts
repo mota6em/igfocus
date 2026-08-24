@@ -170,9 +170,21 @@ export default defineContentScript({
       setMarks('igf-reel', marks);
     }
     function trayParts(main: Element): Element[] {
-      const links = Array.from(main.querySelectorAll('a[href^="/stories/"]'));
+      const feed = main.querySelector('article');
+      const early = (el: Element) =>
+        el.closest('article') === null &&
+        (!feed || (el.compareDocumentPosition(feed) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+
+      const links = Array.from(main.querySelectorAll('a[href^="/stories/"]')).filter(early);
       if (links.length > 0) return links;
-      return Array.from(main.querySelectorAll('canvas'));
+
+      const rings = Array.from(main.querySelectorAll('canvas')).filter(early);
+      if (rings.length > 0) return rings;
+
+      const tiles = Array.from(main.querySelectorAll('div[role="button"], li')).filter(
+        (el) => early(el) && el.querySelector('img') !== null,
+      );
+      return tiles.length >= 3 ? tiles : [];
     }
 
     function markStoryTray() {
@@ -219,17 +231,31 @@ export default defineContentScript({
 
     function markStoryRings() {
       const rings = new Set<Element>();
+      const boxes = new Set<Element>();
       const links = new Set<Element>();
-      if (enabled && settings.disableStoriesEverywhere === true) {
+
+      const hiding = enabled && settings.disableStoriesEverywhere === true;
+      const squaring = enabled && settings.squareCorners === true;
+
+      if (hiding || squaring) {
         for (const canvas of document.querySelectorAll('canvas')) {
           const box = canvas.parentElement;
-          if (box?.querySelector('img') || box?.parentElement?.querySelector('img')) {
+          if (!box) continue;
+          if (box.querySelector('img')) {
             rings.add(canvas);
+            boxes.add(box);
+          } else if (box.parentElement?.querySelector('img')) {
+            rings.add(canvas);
+            boxes.add(box.parentElement);
           }
         }
+      }
+      if (hiding) {
         for (const link of document.querySelectorAll('a[href^="/stories/"]')) links.add(link);
       }
+
       setMarks('igf-story-ring', rings);
+      setMarks('igf-story-box', squaring && !hiding ? boxes : new Set());
       setMarks('igf-story-link', links);
     }
 
