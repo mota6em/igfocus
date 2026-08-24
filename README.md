@@ -331,6 +331,24 @@ An export button in any DM writes the thread to a single HTML file: a dark
 chat log you can search, filter by person and jump through by day, that opens
 offline in any browser and reaches nothing outside itself.
 
+### Where the button is
+
+Floating over the bottom-inline-end corner of the conversation, above the
+composer, labelled in words with the number of messages it has.
+
+It began as an icon in the thread header, tucked in beside the call buttons —
+which meant it was found by reading the header, and it had to find that row by
+matching call glyphs against a regex of the word "call" in a dozen languages.
+It was correct, and nobody could see it. The pill is anchored by measuring the
+conversation's own inline-end edge rather than the window's, so it stays with
+the conversation column and does not drift over the thread list, and it is
+lifted clear of the composer row rather than sitting on top of it.
+
+It now appears the moment a thread is open, before the sniffer has seen a
+single message, so there is something to find; press it early and it says what
+it is waiting for. It lives on `<body>` rather than inside Instagram's tree,
+which is one fewer thing React can tear out from under it.
+
 The messages come from the same sniffer the media suite uses — one patch in
 front of Instagram's responses rather than two — because Direct's own payloads
 carry what the DOM does not: item ids, real timestamps, who sent what, replies,
@@ -389,7 +407,7 @@ which is when the highlighter handles it.
 ### What it cannot do
 
 It can only write what has loaded: scroll the conversation up first, and the
-button says how many messages it currently has. Messages that arrive while you
+button's own label says how many messages it currently has. Messages that arrive while you
 watch come over Instagram's realtime socket rather than a response this can
 read, so they land in the archive after a reload of the thread. Attachments are
 recorded as what they were, not downloaded — the media suite is the thing that

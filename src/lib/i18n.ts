@@ -198,6 +198,8 @@ const en: Dict = {
   'feature.renameTab': 'Rename browser tab to IGFocus',
   'feature.blockVideos': 'Block all videos',
   'feature.blockImages': 'Block all images',
+  'ui.chatExport': 'Export this chat',
+  'ui.chatPatch': 'The chat exporter is being rebuilt against Instagram’s current Direct payloads and is paused. The switch stays locked until it is reliable again.',
 };
 
 const es: Dict = {
@@ -299,6 +301,8 @@ const es: Dict = {
   'feature.renameTab': 'Renombrar la pestaña como IGFocus',
   'feature.blockVideos': 'Bloquear todos los vídeos',
   'feature.blockImages': 'Bloquear todas las imágenes',
+  'ui.chatExport': 'Exportar este chat',
+  'ui.chatPatch': 'El exportador de chats se está reconstruyendo sobre los datos actuales de Direct y está en pausa. El interruptor queda bloqueado hasta que vuelva a ser fiable.',
 };
 
 const pt: Dict = {
@@ -400,6 +404,8 @@ const pt: Dict = {
   'feature.renameTab': 'Renomear a aba para IGFocus',
   'feature.blockVideos': 'Bloquear todos os vídeos',
   'feature.blockImages': 'Bloquear todas as imagens',
+  'ui.chatExport': 'Exportar esta conversa',
+  'ui.chatPatch': 'O exportador de conversas está a ser reconstruído sobre os dados atuais do Direct e está em pausa. O botão fica bloqueado até voltar a ser fiável.',
 };
 
 const fr: Dict = {
@@ -500,6 +506,8 @@ const fr: Dict = {
   'feature.renameTab': 'Renommer l’onglet en IGFocus',
   'feature.blockVideos': 'Bloquer toutes les vidéos',
   'feature.blockImages': 'Bloquer toutes les images',
+  'ui.chatExport': 'Exporter cette conversation',
+  'ui.chatPatch': 'L’exportateur de conversations est en cours de reconstruction sur les données actuelles de Direct et se trouve en pause. L’interrupteur reste verrouillé jusqu’à ce qu’il soit de nouveau fiable.',
 };
 
 const de: Dict = {
@@ -601,6 +609,8 @@ const de: Dict = {
   'feature.renameTab': 'Tab in IGFocus umbenennen',
   'feature.blockVideos': 'Alle Videos blockieren',
   'feature.blockImages': 'Alle Bilder blockieren',
+  'ui.chatExport': 'Diesen Chat exportieren',
+  'ui.chatPatch': 'Der Chat-Export wird gegen die aktuellen Direct-Daten neu gebaut und pausiert. Der Schalter bleibt gesperrt, bis er wieder zuverlässig ist.',
 };
 
 const it: Dict = {
@@ -701,6 +711,8 @@ const it: Dict = {
   'feature.renameTab': 'Rinomina la scheda in IGFocus',
   'feature.blockVideos': 'Blocca tutti i video',
   'feature.blockImages': 'Blocca tutte le immagini',
+  'ui.chatExport': 'Esporta questa chat',
+  'ui.chatPatch': 'L’esportazione delle chat è in ricostruzione sui dati attuali di Direct ed è in pausa. L’interruttore resta bloccato finché non torna affidabile.',
 };
 
 const tr: Dict = {
@@ -802,6 +814,8 @@ const tr: Dict = {
   'feature.renameTab': 'Sekme adını IGFocus yap',
   'feature.blockVideos': 'Tüm videoları engelle',
   'feature.blockImages': 'Tüm görselleri engelle',
+  'ui.chatExport': 'Bu sohbeti dışa aktar',
+  'ui.chatPatch': 'Sohbet dışa aktarıcı, Direct’in güncel verilerine göre yeniden yazılıyor ve duraklatıldı. Güvenilir olana kadar anahtar kilitli kalır.',
 };
 
 const ru: Dict = {
@@ -902,6 +916,8 @@ const ru: Dict = {
   'feature.renameTab': 'Переименовать вкладку в IGFocus',
   'feature.blockVideos': 'Блокировать все видео',
   'feature.blockImages': 'Блокировать все изображения',
+  'ui.chatExport': 'Экспортировать этот чат',
+  'ui.chatPatch': 'Экспорт переписок перестраивается под текущие данные Direct и приостановлен. Переключатель останется заблокированным, пока он снова не станет надёжным.',
 };
 
 const ar: Dict = {
@@ -1050,6 +1066,8 @@ const ar: Dict = {
   'feature.renameTab': 'تسمية التبويب باسم IGFocus',
   'feature.blockVideos': 'حظر كل الفيديوهات',
   'feature.blockImages': 'حظر كل الصور',
+  'ui.chatExport': 'تصدير هذه المحادثة',
+  'ui.chatPatch': 'مُصدِّر المحادثات قيد إعادة البناء على بيانات Direct الحالية وهو متوقف مؤقتًا. يبقى المفتاح مقفلًا حتى يعود موثوقًا.',
 };
 
 const hi: Dict = {
@@ -1150,6 +1168,8 @@ const hi: Dict = {
   'feature.renameTab': 'टैब का नाम IGFocus करें',
   'feature.blockVideos': 'सभी वीडियो रोकें',
   'feature.blockImages': 'सभी छवियाँ रोकें',
+  'ui.chatExport': 'यह चैट एक्सपोर्ट करें',
+  'ui.chatPatch': 'चैट एक्सपोर्टर को Instagram के मौजूदा Direct डेटा के अनुसार दोबारा बनाया जा रहा है और यह फ़िलहाल रुका है। भरोसेमंद होने तक स्विच बंद रहेगा।',
 };
 
 const id: Dict = {
@@ -1250,6 +1270,8 @@ const id: Dict = {
   'feature.renameTab': 'Ganti nama tab jadi IGFocus',
   'feature.blockVideos': 'Blokir semua video',
   'feature.blockImages': 'Blokir semua gambar',
+  'ui.chatExport': 'Ekspor obrolan ini',
+  'ui.chatPatch': 'Pengekspor obrolan sedang dibangun ulang mengikuti data Direct saat ini dan dijeda. Sakelarnya terkunci sampai kembali tepercaya.',
 };
 
 const zh: Dict = {
@@ -1347,6 +1369,8 @@ const zh: Dict = {
   'feature.renameTab': '将标签页重命名为 IGFocus',
   'feature.blockVideos': '屏蔽所有视频',
   'feature.blockImages': '屏蔽所有图片',
+  'ui.chatExport': '导出这个聊天',
+  'ui.chatPatch': '聊天导出功能正在按 Direct 当前的数据重建，暂时停用。在恢复可靠之前，开关保持锁定。',
 };
 
 const DICTS: Record<LangCode, Dict> = {

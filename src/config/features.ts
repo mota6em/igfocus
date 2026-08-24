@@ -3,7 +3,7 @@ import { GHOST_MASTER, GHOST_SIGNALS } from './ghost';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
-import { EXPORT_MASTER } from './chat';
+import { EXPORT_AVAILABLE, EXPORT_MASTER } from './chat';
 
 export type CategoryId =
   | 'feed'
@@ -262,8 +262,9 @@ export const FEATURES: Feature[] = [
     category: 'archive',
     label: 'Interactive HTML chat exporter',
     description:
-      'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded.',
+      'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded. Currently under patch: the reader is being rebuilt against Instagram’s current Direct payloads, and the switch is locked until it is reliable.',
     experimental: true,
+    comingSoon: !EXPORT_AVAILABLE,
   },
   {
     id: MEDIA_DOWNLOAD,

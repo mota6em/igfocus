@@ -2,6 +2,8 @@ import { safeName } from './media';
 
 export const EXPORT_MASTER = 'chatExport';
 
+export const EXPORT_AVAILABLE = false;
+
 export const CHAT_CHANNEL = 'igfocus:chat:threads';
 export const CHAT_READY = 'igfocus:chat:ready';
 

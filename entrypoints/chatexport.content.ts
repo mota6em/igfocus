@@ -2,6 +2,7 @@ import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/sto
 import {
   CHAT_CHANNEL,
   CHAT_READY,
+  EXPORT_AVAILABLE,
   EXPORT_MASTER,
   archiveName,
   mergeThreads,
@@ -29,7 +30,7 @@ export default defineContentScript({
     const threads = new Map<string, ChatThread>();
 
     function armed(): boolean {
-      return enabled && settings[EXPORT_MASTER] === true;
+      return EXPORT_AVAILABLE && enabled && settings[EXPORT_MASTER] === true;
     }
 
     function openThreadId(): string {
@@ -91,75 +92,100 @@ export default defineContentScript({
       }
     }
 
-    const CALL_LABEL = /call|llamada|chamada|appel|anruf|chiamata|ara|звон|مكالمة|कॉल|panggil|通话|通話/i;
-
     let button: HTMLButtonElement | null = null;
-
-    function threadHeader(): HTMLElement | null {
-      for (const header of document.querySelectorAll<HTMLElement>('header')) {
-        if (header.closest('main, [role="main"]')) return header;
-      }
-      return null;
-    }
-
-    function callRow(header: HTMLElement): HTMLElement | null {
-      const calls: HTMLElement[] = [];
-      for (const glyph of header.querySelectorAll<SVGElement>('svg[aria-label]')) {
-        if (!CALL_LABEL.test(glyph.getAttribute('aria-label') ?? '')) continue;
-        const control = glyph.closest<HTMLElement>('div[role="button"], button, a');
-        if (control) calls.push(control);
-      }
-      if (calls.length === 0) return null;
-
-      let row = calls[0].parentElement;
-      while (row && !calls.every((call) => row!.contains(call))) row = row.parentElement;
-      return row && row !== header ? row : null;
-    }
+    let label: HTMLElement | null = null;
 
     function makeButton(): HTMLButtonElement {
       const element = document.createElement('button');
       element.type = 'button';
-      element.className = 'igf-chat-btn';
+      element.className = 'igf-chat-fab';
       element.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 3.5v10.5m0 0 4-4m-4 4-4-4"/>
         <path d="M4.5 16.5v2A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-2"/>
-      </svg>`;
+      </svg><span class="igf-chat-label"></span>`;
+      label = element.querySelector('.igf-chat-label');
+      element.addEventListener('mousedown', (event) => event.stopPropagation());
       element.addEventListener('click', (event) => {
         event.preventDefault();
         event.stopPropagation();
         void exportOpen();
       });
+      document.body.appendChild(element);
       return element;
     }
 
-    function sync() {
-      const thread = armed() ? openThread() : null;
-      const messages = thread?.messages.length ?? 0;
+    function conversation(): HTMLElement | null {
+      return document.querySelector<HTMLElement>('main') ?? document.body;
+    }
 
-      if (!thread || messages === 0) {
+    function composerTop(): number {
+      const input = document.querySelector<HTMLElement>(
+        'main [contenteditable="true"], main textarea',
+      );
+      let node: HTMLElement | null = input;
+      let top = 0;
+      for (let depth = 0; node && depth < 3; depth += 1) {
+        const box = node.getBoundingClientRect();
+        if (box.height > 0 && box.height <= 220 && box.top > 0 && (top === 0 || box.top < top)) {
+          top = box.top;
+        }
+        node = node.parentElement;
+      }
+      return top;
+    }
+
+    function place() {
+      if (!button) return;
+      const host = conversation();
+      const box = host?.getBoundingClientRect();
+      const rtl = document.documentElement.dir === 'rtl';
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      const gap = !box || box.width === 0 ? 0 : rtl ? box.left : width - box.right;
+      button.style.insetInlineEnd = `${Math.max(16, Math.round(gap) + 22)}px`;
+
+      const top = composerTop();
+      const above = top > 0 ? height - top + 14 : 0;
+      button.style.bottom = `${Math.min(Math.max(above || 92, 20), Math.round(height * 0.6))}px`;
+    }
+
+    function sync() {
+      const inThread = armed() && openThreadId() !== '';
+
+      if (!inThread) {
         button?.remove();
         button = null;
+        label = null;
         return;
       }
 
-      const header = threadHeader();
-      if (!header) return;
-      const row = callRow(header);
-      const host = row ?? header;
-
+      const messages = openThread()?.messages.length ?? 0;
       button ??= makeButton();
-      if (button.parentElement !== host) host.appendChild(button);
+      if (!button.isConnected) document.body.appendChild(button);
 
       button.disabled = busy;
-      const label = busy ? t(lang, 'chatBusy') : t(lang, 'chatExportN', { n: messages });
-      button.title = label;
-      button.setAttribute('aria-label', label);
+      const caption = busy
+        ? t(lang, 'chatBusy')
+        : messages > 0
+          ? t(lang, 'chatExportN', { n: messages })
+          : t(lang, 'chatExport');
+      if (label && label.textContent !== caption) label.textContent = caption;
+      button.title = caption;
+      button.setAttribute('aria-label', caption);
+      place();
     }
 
-    new MutationObserver(() => {
-      if (button && !button.isConnected) sync();
-      else if (!button && armed()) sync();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (button && record.target === button) continue;
+        sync();
+        return;
+      }
     }).observe(document.documentElement, { childList: true, subtree: true });
 
     let note: HTMLElement | null = null;

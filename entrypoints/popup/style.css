@@ -46,6 +46,18 @@
     margin: 0;
   }
 
+  /*
+   * 720x600 is comfortable on a desktop monitor and most of a laptop's screen
+   * once the browser's own chrome is counted. On a short display the whole
+   * popup is scaled to 80% — 576x480 — rather than any single measurement
+   * being tuned, so the layout keeps its proportions and nothing reflows.
+   * `zoom` is the one property that scales the box the popup is sized from;
+   * a transform would leave the window at its old dimensions.
+   */
+  :root.igf-compact {
+    zoom: 0.8;
+  }
+
   body {
     @apply bg-surface text-ink font-sans antialiased;
   }

@@ -427,45 +427,73 @@ html.igf-on.igf-blockImages img {
   }
 }
 
-.igf-chat-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  margin-inline-start: 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
+.igf-chat-fab {
+  position: fixed;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: linear-gradient(120deg, #7c5ce0, #e05ca8);
+  color: #fff;
+  font: 600 13px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
   cursor: pointer;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.22),
+    0 12px 30px rgba(124, 92, 224, 0.36);
   transition:
-    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 140ms ease-out;
+  animation: igf-chat-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.igf-chat-btn svg {
-  width: 22px;
-  height: 22px;
+@keyframes igf-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+.igf-chat-fab svg {
+  width: 19px;
+  height: 19px;
   display: block;
+  flex-shrink: 0;
 }
 
-.igf-chat-btn:hover {
-  background: rgba(127, 127, 127, 0.16);
+.igf-chat-label {
+  white-space: nowrap;
 }
 
-.igf-chat-btn:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.igf-chat-fab:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.24),
+    0 16px 38px rgba(124, 92, 224, 0.48);
 }
 
-.igf-chat-btn:disabled {
+.igf-chat-fab:active {
+  transform: scale(0.97);
+}
+
+.igf-chat-fab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.igf-chat-fab:disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.62;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .igf-chat-btn {
+  .igf-chat-fab {
     transition: none;
+    animation: none;
   }
 }

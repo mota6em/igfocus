@@ -33,6 +33,7 @@ import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
+import { EXPORT_AVAILABLE } from '@/src/config/chat';
 import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
 
 export default function App() {
@@ -152,6 +153,9 @@ export default function App() {
           onOpen={() => setLogOpen(true)}
         />
       );
+    }
+    if (categoryId === 'archive') {
+      return EXPORT_AVAILABLE ? undefined : <PatchNote text={t(lang, 'chatPatch')} />;
     }
     if (categoryId !== 'autolike') return undefined;
     if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
