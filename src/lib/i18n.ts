@@ -39,6 +39,11 @@ export function languageOf(code: LangCode): Language {
   return LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
 }
 
+export function detectLang(tag: string | undefined): LangCode {
+  const base = (tag ?? '').toLowerCase().split(/[-_]/)[0];
+  return LANGUAGES.some((l) => l.code === base) ? (base as LangCode) : 'en';
+}
+
 export function dirOf(code: LangCode): 'ltr' | 'rtl' {
   return languageOf(code).dir;
 }

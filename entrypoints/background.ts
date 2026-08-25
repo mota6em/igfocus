@@ -8,9 +8,11 @@ import {
   type AutoLikeStats,
 } from '@/src/config/autolike';
 import { isAvatarUrl, normalizeHandle } from '@/src/config/support';
+import { detectLang } from '@/src/lib/i18n';
 import {
   autoLikeStatsItem,
   enabledItem,
+  langItem,
   partnerAvatarsItem,
   settingsItem,
   withDefaults,
@@ -44,11 +46,22 @@ export default defineBackground(() => {
   });
 
   void syncGhostRules();
-  browser.runtime.onInstalled.addListener(() => void syncGhostRules());
+  browser.runtime.onInstalled.addListener((details) => {
+    void syncGhostRules();
+    if (details.reason === 'install') void welcome();
+  });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
   enabledItem.watch(() => void syncGhostRules());
   settingsItem.watch(() => void syncGhostRules());
 });
+
+const WELCOME_URL = 'https://motasem.dev/igfocus/welcome';
+
+async function welcome() {
+  const lang = detectLang(browser.i18n.getUILanguage());
+  await langItem.setValue(lang);
+  await browser.tabs.create({ url: `${WELCOME_URL}?lang=${lang}` });
+}
 
 async function openSettings() {
   const action = browser.action as typeof browser.action & {
