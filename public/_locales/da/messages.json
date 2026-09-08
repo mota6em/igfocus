@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram uden forstyrrelser og spøgelsestilstand"
+    "message": "IGFocus — Instagram uden forstyrrelser, spøgelsestilstand og skærmtid"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Skjul feedet, Reels, stories og likes. Læs beskeder uden \"Set\", og se stories uden at blive set."
+    "message": "Skjul feedet, Reels og stories. Se stories uset, læs DM'er uden \"Set\", sæt en daglig grænse, hent billeder og videoer."
   }
 }

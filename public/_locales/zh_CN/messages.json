@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — 无干扰的 Instagram 与幽灵模式"
+    "message": "IGFocus — 无干扰的 Instagram、幽灵模式与使用时间"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "隐藏信息流、Reels、快拍和点赞数。阅读私信不发送“已读”，浏览快拍不留痕迹。"
+    "message": "隐藏信息流、Reels 和快拍。浏览快拍不留痕迹，阅读私信不发送“已读”，设置每日时长上限，下载照片和视频。"
   }
 }

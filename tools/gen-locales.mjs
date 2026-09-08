@@ -1,93 +1,164 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+/*
+ * The store metadata, in every language Chrome will show it in.
+ *
+ * These three strings are the whole of IGFocus's discoverability: the Web
+ * Store indexes the extension's name and its 132-character summary, in the
+ * shopper's own language, and nothing else about the listing is searchable.
+ * So each name says what the extension is rather than only what it is called,
+ * and each summary is one honest sentence made of the words people actually
+ * type — feed, Reels, stories, "Seen", screen time, download.
+ *
+ * Not a keyword list. The store's policy on keyword spam is explicit, and a
+ * sentence that reads like one is both against the rules and worse copy. Every
+ * term below names something the extension really does.
+ *
+ * Limits, enforced at the bottom of this file and by `npm run check:locales`:
+ * name 75 characters (the store's universal cap since it replaced the old
+ * 45-character English one), summary 132, short name 12.
+ */
 
 const OUT = path.join(process.cwd(), 'public', '_locales');
 
-const NAME_SUFFIX = {
-  en: 'Distraction-Free Instagram & Ghost Mode',
-  es: 'Instagram sin distracciones y Modo Fantasma',
-  pt_BR: 'Instagram sem distrações e Modo Fantasma',
-  pt_PT: 'Instagram sem distrações e Modo Fantasma',
-  fr: 'Instagram sans distractions et Mode Fantôme',
-  de: 'Instagram ohne Ablenkung & Geistmodus',
-  it: 'Instagram senza distrazioni e Modalità Fantasma',
-  nl: 'Instagram zonder afleiding & Geestmodus',
-  tr: 'Dikkat dağıtmayan Instagram ve Hayalet Modu',
-  ru: 'Instagram без отвлечений и режим-невидимка',
-  uk: 'Instagram без відволікань і режим-невидимка',
-  pl: 'Instagram bez rozpraszaczy i tryb ducha',
-  cs: 'Instagram bez rozptýlení a režim ducha',
-  ro: 'Instagram fără distrageri și Mod Fantomă',
-  hu: 'Instagram zavaró elemek nélkül és Szellem mód',
-  el: 'Instagram χωρίς περισπασμούς και Λειτουργία Φάντασμα',
-  sv: 'Instagram utan distraktioner och spökläge',
-  da: 'Instagram uden forstyrrelser og spøgelsestilstand',
-  nb: 'Instagram uten distraksjoner og spøkelsesmodus',
-  fi: 'Instagram ilman häiriöitä ja haamutila',
-  ar: 'إنستغرام بلا تشتيت ووضع الشبح',
-  he: 'אינסטגרם ללא הסחות ומצב רפאים',
-  fa: 'اینستاگرام بدون حواس‌پرتی و حالت شبح',
-  hi: 'बिना ध्यान भटकाए Instagram और घोस्ट मोड',
-  bn: 'মনোযোগ নষ্ট না করা Instagram ও ঘোস্ট মোড',
-  id: 'Instagram tanpa gangguan & Mode Hantu',
-  ms: 'Instagram tanpa gangguan & Mod Hantu',
-  vi: 'Instagram không xao nhãng và Chế độ Ẩn danh',
-  th: 'Instagram ที่ไม่รบกวนสมาธิ และโหมดล่องหน',
-  ja: '集中できるInstagramとゴーストモード',
-  ko: '방해 없는 Instagram과 고스트 모드',
-  zh_CN: '无干扰的 Instagram 与幽灵模式',
-  zh_TW: '無干擾的 Instagram 與幽靈模式',
-  sw: 'Instagram bila usumbufu na Hali ya Kivuli',
+export const NAME_LIMIT = 75;
+export const SUMMARY_LIMIT = 132;
+export const SHORT_NAME_LIMIT = 12;
+
+export const BRAND = 'IGFocus';
+
+/** What follows "IGFocus — ". Every one of them names Instagram in Latin
+ *  script, because that is what people type into the store's search box in
+ *  every alphabet. */
+export const NAME_SUFFIX = {
+  en: 'Distraction-Free Instagram, Ghost Mode & Screen Time',
+  es: 'Instagram sin distracciones, Modo Fantasma y tiempo de uso',
+  pt_BR: 'Instagram sem distrações, Modo Fantasma e tempo de tela',
+  pt_PT: 'Instagram sem distrações, Modo Fantasma e tempo de ecrã',
+  fr: 'Instagram sans distractions, Mode Fantôme et temps d’écran',
+  de: 'Instagram ohne Ablenkung, Geistmodus & Bildschirmzeit',
+  it: 'Instagram senza distrazioni, Modalità Fantasma e tempo d’uso',
+  nl: 'Instagram zonder afleiding, Geestmodus & schermtijd',
+  tr: 'Dikkat dağıtmayan Instagram, Hayalet Modu ve ekran süresi',
+  ru: 'Instagram без отвлечений, режим-невидимка и экранное время',
+  uk: 'Instagram без відволікань, режим-невидимка й екранний час',
+  pl: 'Instagram bez rozpraszaczy, tryb ducha i czas przed ekranem',
+  cs: 'Instagram bez rozptýlení, režim ducha a čas u obrazovky',
+  ro: 'Instagram fără distrageri, Mod Fantomă și timp de ecran',
+  hu: 'Instagram zavaró elemek nélkül, Szellem mód, képernyőidő',
+  el: 'Instagram χωρίς περισπασμούς, Λειτουργία Φάντασμα, χρόνος οθόνης',
+  sv: 'Instagram utan distraktioner, spökläge och skärmtid',
+  da: 'Instagram uden forstyrrelser, spøgelsestilstand og skærmtid',
+  nb: 'Instagram uten distraksjoner, spøkelsesmodus og skjermtid',
+  fi: 'Instagram ilman häiriöitä, haamutila ja ruutuaika',
+  ar: 'Instagram بلا تشتيت، وضع الشبح ووقت الشاشة',
+  he: 'Instagram ללא הסחות, מצב רפאים וזמן מסך',
+  fa: 'Instagram بدون حواس‌پرتی، حالت شبح و زمان صفحه',
+  hi: 'बिना ध्यान भटकाए Instagram, घोस्ट मोड और स्क्रीन टाइम',
+  bn: 'মনোযোগ নষ্ট না করা Instagram, ঘোস্ট মোড ও স্ক্রিন টাইম',
+  id: 'Instagram tanpa gangguan, Mode Hantu & waktu layar',
+  ms: 'Instagram tanpa gangguan, Mod Hantu & masa skrin',
+  vi: 'Instagram không xao nhãng, Chế độ Ẩn danh & thời gian dùng',
+  th: 'Instagram ที่ไม่รบกวนสมาธิ โหมดล่องหน และเวลาหน้าจอ',
+  ja: '集中できるInstagram・ゴーストモード・スクリーンタイム',
+  ko: '방해 없는 Instagram, 고스트 모드, 스크린 타임',
+  zh_CN: '无干扰的 Instagram、幽灵模式与使用时间',
+  zh_TW: '無干擾的 Instagram、幽靈模式與使用時間',
+  sw: 'Instagram bila usumbufu, Hali ya Kivuli na muda wa skrini',
 };
 
-const DESCRIPTION = {
-  en: 'Hide the feed, Reels, Stories and like counts. Read DMs without "Seen" and watch stories unseen. No ads, no tracking.',
-  es: 'Oculta el feed, los Reels, las historias y los "me gusta". Lee mensajes sin enviar "Visto" y mira historias sin aparecer.',
-  pt_BR: 'Oculte o feed, os Reels, os Stories e as curtidas. Leia mensagens sem enviar "Visto" e veja stories sem aparecer.',
-  pt_PT: 'Oculte o feed, os Reels, as Stories e os gostos. Leia mensagens sem enviar "Visto" e veja stories sem aparecer.',
-  fr: 'Masquez le fil, les Reels, les stories et les compteurs de likes. Lisez vos messages sans « Vu » et regardez les stories sans être vu.',
-  de: 'Blende Feed, Reels, Stories und Like-Zähler aus. Lies Nachrichten ohne „Gesehen“ und sieh Stories, ohne gesehen zu werden.',
-  it: 'Nascondi feed, Reel, storie e conteggi dei like. Leggi i messaggi senza inviare "Visualizzato" e guarda le storie senza apparire.',
-  nl: 'Verberg de feed, Reels, Stories en like-tellers. Lees DM\'s zonder "Gezien" en bekijk stories ongezien.',
-  tr: 'Akışı, Reels\'i, hikâyeleri ve beğeni sayılarını gizle. Mesajları "Görüldü" göndermeden oku, hikâyeleri görünmeden izle.',
-  ru: 'Скройте ленту, Reels, истории и счётчики лайков. Читайте сообщения без «Просмотрено» и смотрите истории незаметно.',
-  uk: 'Приховайте стрічку, Reels, історії та лічильники вподобань. Читайте повідомлення без «Переглянуто» й дивіться історії непомітно.',
-  pl: 'Ukryj tablicę, Reels, relacje i liczby polubień. Czytaj wiadomości bez „Wyświetlono” i oglądaj relacje niezauważenie.',
-  cs: 'Skryjte feed, Reels, stories i počty lajků. Čtěte zprávy bez „Zobrazeno“ a dívejte se na stories nepozorovaně.',
-  ro: 'Ascunde feedul, Reels, poveștile și numărul de aprecieri. Citește mesajele fără „Văzut” și vezi poveștile fără să apari.',
-  hu: 'Rejtsd el a hírfolyamot, a Reelst, a történeteket és a kedvelésszámokat. Olvasd az üzeneteket „Látta” nélkül.',
-  el: 'Κρύψε τη ροή, τα Reels, τις ιστορίες και τους μετρητές like. Διάβασε μηνύματα χωρίς «Είδε» και δες ιστορίες αόρατα.',
-  sv: 'Dölj flödet, Reels, stories och gilla-räknare. Läs meddelanden utan "Sedd" och se stories osedd.',
-  da: 'Skjul feedet, Reels, stories og likes. Læs beskeder uden "Set", og se stories uden at blive set.',
-  nb: 'Skjul feeden, Reels, historier og likes. Les meldinger uten «Sett», og se historier usett.',
-  fi: 'Piilota syöte, Reels, tarinat ja tykkäysmäärät. Lue viestit ilman "Nähty"-merkintää ja katso tarinat näkymättömänä.',
-  ar: 'أخفِ التغذية والريلز والقصص وعدّاد الإعجابات. اقرأ الرسائل دون إرسال "شوهدت"، وشاهد القصص دون أن تظهر.',
-  he: 'הסתר את הפיד, ריאלס, סטוריז ומוני לייקים. קרא הודעות בלי "נצפה" וצפה בסטוריז בלי להיראות.',
-  fa: 'فید، ریلز، استوری‌ها و شمار پسندها را پنهان کنید. پیام‌ها را بدون «دیده شد» بخوانید و استوری‌ها را ناشناس ببینید.',
-  hi: 'फ़ीड, Reels, स्टोरी और लाइक गिनती छिपाएँ। "देखा गया" भेजे बिना संदेश पढ़ें और बिना दिखे स्टोरी देखें।',
-  bn: 'ফিড, Reels, স্টোরি ও লাইক সংখ্যা লুকান। "দেখা হয়েছে" না পাঠিয়ে বার্তা পড়ুন এবং অদৃশ্য থেকে স্টোরি দেখুন।',
-  id: 'Sembunyikan feed, Reels, Stories, dan jumlah suka. Baca pesan tanpa "Dilihat" dan tonton stories tanpa terlihat.',
-  ms: 'Sembunyikan suapan, Reels, Stories dan kiraan suka. Baca mesej tanpa "Dilihat" dan tonton stories tanpa dilihat.',
-  vi: 'Ẩn bảng tin, Reels, tin và số lượt thích. Đọc tin nhắn mà không gửi "Đã xem" và xem tin mà không hiện tên.',
-  th: 'ซ่อนฟีด Reels สตอรี่ และจำนวนไลก์ อ่านข้อความโดยไม่ส่ง "เห็นแล้ว" และดูสตอรี่แบบไม่ให้ใครรู้.',
-  ja: 'フィード・リール・ストーリーズ・いいね数を非表示に。「既読」を送らずにDMを読み、足跡を残さずストーリーズを見られます。',
-  ko: '피드, 릴스, 스토리, 좋아요 수를 숨깁니다. "읽음" 없이 DM을 읽고 흔적 없이 스토리를 봅니다.',
-  zh_CN: '隐藏信息流、Reels、快拍和点赞数。阅读私信不发送“已读”，浏览快拍不留痕迹。',
-  zh_TW: '隱藏動態、Reels、限時動態和讚數。閱讀私訊不送出「已讀」，瀏覽限動不留痕跡。',
-  sw: 'Ficha mlisho, Reels, hadithi na idadi ya like. Soma ujumbe bila "Imeonwa" na tazama hadithi bila kuonekana.',
+/** The 132-character summary. One sentence per idea, in the order a person
+ *  would ask for them. */
+export const DESCRIPTION = {
+  en: 'Hide the feed, Reels and Stories. Watch stories unseen, read DMs without "Seen", set a daily limit, download photos and videos.',
+  es: 'Oculta feed, Reels e historias. Míralas sin aparecer, lee DMs sin "Visto", pon un límite diario y descarga fotos y vídeos.',
+  pt_BR: 'Oculte feed, Reels e Stories. Veja stories sem aparecer, leia DMs sem "Visto", defina um limite diário e baixe fotos e vídeos.',
+  pt_PT: 'Oculte feed, Reels e Stories. Veja stories sem aparecer, leia DMs sem "Visto", defina um limite diário e descarregue fotos e vídeos.',
+  fr: 'Masquez fil, Reels, stories. Voyez-les sans être vu, lisez vos DM sans « Vu », limite quotidienne, téléchargez photos et vidéos.',
+  de: 'Blende Feed, Reels und Stories aus. Sieh Stories ungesehen, lies DMs ohne „Gesehen“, setz ein Tageslimit, lade Fotos und Videos.',
+  it: 'Nascondi feed, Reel e storie. Guardale senza apparire, leggi i DM senza "Visualizzato", imposta un limite, scarica foto e video.',
+  nl: 'Verberg feed, Reels, Stories. Bekijk ze ongezien, lees DM\'s zonder "Gezien", stel een daglimiet in, download foto\'s en video\'s.',
+  tr: 'Akışı, Reels\'i, hikâyeleri gizle. Görünmeden izle, DM\'leri "Görüldü" olmadan oku, günlük sınır koy, fotoğraf ve video indir.',
+  ru: 'Скройте ленту, Reels и истории. Смотрите их незаметно, читайте DM без «Просмотрено», ставьте дневной лимит, скачивайте фото и видео.',
+  uk: 'Приховайте стрічку, Reels, історії. Дивіться їх непомітно, читайте DM без «Переглянуто», денний ліміт, завантаження фото й відео.',
+  pl: 'Ukryj tablicę, Reels, relacje. Oglądaj je niezauważenie, czytaj DM bez „Wyświetlono”, ustaw dzienny limit, pobieraj zdjęcia i filmy.',
+  cs: 'Skryjte feed, Reels a stories. Dívejte se nepozorovaně, čtěte DM bez „Zobrazeno“, nastavte denní limit, stahujte fotky a videa.',
+  ro: 'Ascunde feedul, Reels, poveștile. Vezi-le fără să apari, citește DM fără „Văzut”, pune o limită zilnică, descarcă poze și clipuri.',
+  hu: 'Rejtsd el a hírfolyamot, a Reelst és a történeteket. Nézd őket észrevétlenül, olvass DM-et „Látta” nélkül, állíts napi limitet.',
+  el: 'Κρύψε ροή, Reels, ιστορίες. Δες ιστορίες αόρατα, διάβασε DM χωρίς «Είδε», ημερήσιο όριο, κατέβασε φωτογραφίες και βίντεο.',
+  sv: 'Dölj flödet, Reels och stories. Se stories osedd, läs DM utan "Sedd", sätt en daglig gräns, ladda ner bilder och videor.',
+  da: 'Skjul feedet, Reels og stories. Se stories uset, læs DM\'er uden "Set", sæt en daglig grænse, hent billeder og videoer.',
+  nb: 'Skjul feeden, Reels og historier. Se historier usett, les DM-er uten «Sett», sett en daglig grense, last ned bilder og videoer.',
+  fi: 'Piilota syöte, Reels ja tarinat. Katso tarinat näkymättömänä, lue DM:t ilman "Nähty", aseta päiväraja, lataa kuvat ja videot.',
+  ar: 'أخفِ التغذية والريلز والقصص. شاهد القصص دون أن تظهر، اقرأ الرسائل دون "شوهدت"، ضع حدًا يوميًا، ونزّل الصور والفيديو.',
+  he: 'הסתר את הפיד, ריאלס וסטוריז. צפה בסטוריז בלי להיראות, קרא הודעות בלי "נצפה", קבע מגבלה יומית והורד תמונות וסרטונים.',
+  fa: 'فید، ریلز و استوری را پنهان کنید. استوری‌ها را ناشناس ببینید، پیام‌ها را بدون «دیده شد» بخوانید، حد روزانه و دانلود عکس و ویدیو.',
+  hi: 'फ़ीड, Reels, स्टोरी छिपाएँ। बिना दिखे स्टोरी देखें, "देखा गया" भेजे बिना DM पढ़ें, रोज़ की सीमा लगाएँ, फ़ोटो-वीडियो डाउनलोड करें।',
+  bn: 'ফিড, Reels ও স্টোরি লুকান। অদৃশ্য থেকে স্টোরি দেখুন, "দেখা হয়েছে" ছাড়া DM পড়ুন, দৈনিক সীমা দিন, ছবি ও ভিডিও ডাউনলোড করুন।',
+  id: 'Sembunyikan feed, Reels, Stories. Tonton tanpa terlihat, baca DM tanpa "Dilihat", pasang batas harian, unduh foto dan video.',
+  ms: 'Sembunyikan suapan, Reels, Stories. Tonton tanpa dilihat, baca DM tanpa "Dilihat", tetapkan had harian, muat turun foto dan video.',
+  vi: 'Ẩn bảng tin, Reels và tin. Xem tin mà không hiện tên, đọc DM không gửi "Đã xem", đặt giới hạn mỗi ngày, tải ảnh và video.',
+  th: 'ซ่อนฟีด Reels และสตอรี่ ดูสตอรี่แบบไม่ให้ใครรู้ อ่าน DM โดยไม่ส่ง "เห็นแล้ว" ตั้งเวลาต่อวัน ดาวน์โหลดรูปและวิดีโอ',
+  ja: 'フィード・リール・ストーリーズを非表示。足跡を残さず閲覧し、「既読」を送らずDMを読み、1日の上限を設定、写真と動画を保存。',
+  ko: '피드, 릴스, 스토리 숨기기. 흔적 없이 스토리 보기, "읽음" 없이 DM 읽기, 하루 사용 시간 제한, 사진·동영상 다운로드.',
+  zh_CN: '隐藏信息流、Reels 和快拍。浏览快拍不留痕迹，阅读私信不发送“已读”，设置每日时长上限，下载照片和视频。',
+  zh_TW: '隱藏動態、Reels 和限時動態。瀏覽限動不留痕跡，閱讀私訊不送出「已讀」，設定每日時間上限，下載照片和影片。',
+  sw: 'Ficha mlisho, Reels, hadithi. Tazama bila kuonekana, soma DM bila "Imeonwa", weka kikomo cha kila siku, pakua picha na video.',
 };
 
-fs.rmSync(OUT, { recursive: true, force: true });
+export const LOCALES = Object.keys(NAME_SUFFIX);
 
-for (const [locale, suffix] of Object.entries(NAME_SUFFIX)) {
-  const messages = {
-    extName: { message: `IGFocus — ${suffix}` },
-    extShortName: { message: 'IGFocus' },
+export function messagesFor(locale) {
+  return {
+    extName: { message: `${BRAND} — ${NAME_SUFFIX[locale]}` },
+    extShortName: { message: BRAND },
     extDescription: { message: DESCRIPTION[locale] ?? DESCRIPTION.en },
   };
-  const dir = path.join(OUT, locale);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'messages.json'), `${JSON.stringify(messages, null, 2)}\n`);
 }
 
-console.log(`wrote ${Object.keys(NAME_SUFFIX).length} locales to public/_locales`);
+/** Every way the store can reject a listing, before the store sees it. */
+export function problemsIn(locale) {
+  const messages = messagesFor(locale);
+  const name = messages.extName.message;
+  const summary = messages.extDescription.message;
+  const short = messages.extShortName.message;
+  const problems = [];
+
+  if (!NAME_SUFFIX[locale]) problems.push('no name');
+  if (!DESCRIPTION[locale]) problems.push('no summary');
+  if ([...name].length > NAME_LIMIT) problems.push(`name is ${[...name].length} characters`);
+  if ([...summary].length > SUMMARY_LIMIT) {
+    problems.push(`summary is ${[...summary].length} characters`);
+  }
+  if ([...short].length > SHORT_NAME_LIMIT) problems.push(`short name is ${[...short].length}`);
+  if (!name.includes('Instagram')) problems.push('name does not say Instagram');
+  return problems;
+}
+
+export function write() {
+  const broken = LOCALES.flatMap((locale) =>
+    problemsIn(locale).map((problem) => `  ${locale}: ${problem}`),
+  );
+  if (broken.length > 0) {
+    console.error(`Refusing to write a listing the store would reject:\n${broken.join('\n')}`);
+    process.exit(1);
+  }
+
+  fs.rmSync(OUT, { recursive: true, force: true });
+  for (const locale of LOCALES) {
+    const dir = path.join(OUT, locale);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'messages.json'),
+      `${JSON.stringify(messagesFor(locale), null, 2)}\n`,
+    );
+  }
+  console.log(`wrote ${LOCALES.length} locales to public/_locales`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) write();
+
+export const OUT_DIR = OUT;
+export const HERE = path.dirname(fileURLToPath(import.meta.url));

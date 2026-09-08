@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram không xao nhãng và Chế độ Ẩn danh"
+    "message": "IGFocus — Instagram không xao nhãng, Chế độ Ẩn danh & thời gian dùng"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Ẩn bảng tin, Reels, tin và số lượt thích. Đọc tin nhắn mà không gửi \"Đã xem\" và xem tin mà không hiện tên."
+    "message": "Ẩn bảng tin, Reels và tin. Xem tin mà không hiện tên, đọc DM không gửi \"Đã xem\", đặt giới hạn mỗi ngày, tải ảnh và video."
   }
 }

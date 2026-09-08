@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram zonder afleiding & Geestmodus"
+    "message": "IGFocus — Instagram zonder afleiding, Geestmodus & schermtijd"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Verberg de feed, Reels, Stories en like-tellers. Lees DM's zonder \"Gezien\" en bekijk stories ongezien."
+    "message": "Verberg feed, Reels, Stories. Bekijk ze ongezien, lees DM's zonder \"Gezien\", stel een daglimiet in, download foto's en video's."
   }
 }

@@ -8,31 +8,58 @@ Everything the Developer Dashboard asks for, ready to paste. Assets are in
 
 ## 1. Store listing tab
 
-### Extension name (45 char max)
+### Extension name (75 char max)
 
 ```
-IGFocus — Distraction-Free Instagram
+IGFocus — Distraction-Free Instagram, Ghost Mode & Screen Time
 ```
+
+62 characters. The store's cap is 75 in every locale — it used to be 45 for
+English and unlimited elsewhere, which was abused, so the limit is now the same
+everywhere.
+
+The name is the strongest search signal the store has, so it says what the
+extension is and not only what it is called: the three things people type when
+they go looking for this — a quieter Instagram, ghost mode, screen time. Each
+one is a feature that actually ships. Padding it with terms the extension does
+not have is keyword spam under the store's listing policy, and gets the listing
+pulled rather than ranked.
 
 The name shipped in the manifest is localized: Chrome shows the visitor's own
-language from `public/_locales/<lang>/messages.json` (34 languages). The line
-above is the English one.
+language from `public/_locales/<lang>/messages.json` (34 languages), generated
+by `npm run locales` from the table in `tools/gen-locales.mjs`. Every one of
+them names Instagram in Latin script, because that is what people type into the
+store's search box in every alphabet. `npm run check:locales` fails the build
+before an over-long name or a missing summary can reach a review queue.
 
 ### Summary / short description (132 char max)
 
 ```
-Hide the feed, Reels, Stories and like counts. Read DMs without "Seen". Save photos and videos. No ads, no tracking.
+Hide the feed, Reels and Stories. Watch stories unseen, read DMs without "Seen", set a daily limit, download photos and videos.
 ```
 
-(114 characters.)
+(127 of 132 characters, and localized into all 34 store languages.)
 
 ### Detailed description
 
 ```
-IGFocus puts Instagram on your terms. It is a set of switches — thirty-three of
-them — that take away the parts you did not come for, and stop the parts that
-report back on you. Everything is off until you turn it on, and every switch is
-reversible.
+IGFocus puts Instagram on your terms. It is a set of switches — thirty-seven of
+them — that take away the parts you did not come for, stop the parts that report
+back on you, and tell you what the rest of it is costing you. Everything is off
+until you turn it on, and every switch is reversible.
+
+FOCUS & SCREEN TIME — the number nobody shows you
+• See how long you actually spend on Instagram each day, drawn as a week
+• Only counts while the tab is in front of you and you are moving in it — two
+  open tabs cost one minute a minute, and a sleeping laptop costs nothing
+• Set a daily limit and choose what reaching it does: turn the clock red, drain
+  the colour out of the page, or put a card over it
+• Five more minutes is always one click away, as many times as you want it —
+  this is a line you drew, not a lock somebody else fitted
+• A quiet clock in the corner of Instagram, if you want one
+• See how far you scrolled today, in metres
+Every figure is kept in your own browser, in local storage, for sixty days —
+never synced, never uploaded — and one button forgets all of it.
 
 QUIET THE FEED
 • Hide the home timeline, or just the suggested posts inside it
@@ -64,7 +91,8 @@ APPEARANCE & PERFORMANCE
 
 PRIVACY — the whole of it
 • No account, no server, no analytics, no third-party code
-• Nothing is uploaded, ever. Settings live in your browser's own storage
+• Nothing is uploaded, ever. Settings live in your browser's own storage, and
+  your screen-time figures never leave the machine they were counted on
 • The extension runs on instagram.com and nowhere else
 • Your password is never asked for, read, or stored — IGFocus works on the
   session you already opened yourself
@@ -112,10 +140,11 @@ private account's photos.
 ### Single purpose (required)
 
 ```
-IGFocus lets a person control what Instagram's web interface shows them and what
-it reports about them: hiding parts of the page they do not want to see, blocking
-the requests that send read and view receipts, and saving media or conversations
-they are already able to view.
+IGFocus lets a person control what Instagram's web interface shows them, what it
+reports about them, and how long they spend in it: hiding parts of the page they
+do not want to see, blocking the requests that send read and view receipts,
+counting their own time on the site and holding them to a limit they set, and
+saving media or conversations they are already able to view.
 ```
 
 ### Permission justifications
@@ -123,7 +152,9 @@ they are already able to view.
 **storage**
 ```
 Stores the user's own settings — which switches are on, language, theme — so they
-survive a browser restart. No personal data is placed in storage by the extension.
+survive a browser restart, and the daily minute count for the optional screen-time
+feature, which is kept in local storage on that machine only. Nothing in storage
+is sent anywhere; no personal data is placed in storage by the extension.
 ```
 
 **declarativeNetRequestWithHostAccess**

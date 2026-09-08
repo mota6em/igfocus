@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — 集中できるInstagramとゴーストモード"
+    "message": "IGFocus — 集中できるInstagram・ゴーストモード・スクリーンタイム"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "フィード・リール・ストーリーズ・いいね数を非表示に。「既読」を送らずにDMを読み、足跡を残さずストーリーズを見られます。"
+    "message": "フィード・リール・ストーリーズを非表示。足跡を残さず閲覧し、「既読」を送らずDMを読み、1日の上限を設定、写真と動画を保存。"
   }
 }

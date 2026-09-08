@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram bez rozpraszaczy i tryb ducha"
+    "message": "IGFocus — Instagram bez rozpraszaczy, tryb ducha i czas przed ekranem"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Ukryj tablicę, Reels, relacje i liczby polubień. Czytaj wiadomości bez „Wyświetlono” i oglądaj relacje niezauważenie."
+    "message": "Ukryj tablicę, Reels, relacje. Oglądaj je niezauważenie, czytaj DM bez „Wyświetlono”, ustaw dzienny limit, pobieraj zdjęcia i filmy."
   }
 }

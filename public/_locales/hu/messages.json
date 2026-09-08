@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram zavaró elemek nélkül és Szellem mód"
+    "message": "IGFocus — Instagram zavaró elemek nélkül, Szellem mód, képernyőidő"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Rejtsd el a hírfolyamot, a Reelst, a történeteket és a kedvelésszámokat. Olvasd az üzeneteket „Látta” nélkül."
+    "message": "Rejtsd el a hírfolyamot, a Reelst és a történeteket. Nézd őket észrevétlenül, olvass DM-et „Látta” nélkül, állíts napi limitet."
   }
 }
