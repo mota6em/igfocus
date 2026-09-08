@@ -52,7 +52,7 @@ const code = built.outputFiles[0].text;
 
 /* ── a stand-in page ─────────────────────────────────────────────────────── */
 
-const log = { fetch: [], xhr: [], beacon: [], socket: [], workers: [] };
+const log = { fetch: [], xhr: [], beacon: [], socket: [], workers: [], posted: [] };
 
 class Target {
   constructor() { this._listeners = {}; }
@@ -118,8 +118,8 @@ function boot() {
       log.fetch.push(typeof input === 'string' ? input : input.url);
       return Promise.resolve(new Response('REAL'));
     },
-    postMessage() {},
-    location: { href: 'https://www.instagram.com/direct/inbox/' },
+    postMessage(data, target) { log.posted.push({ data, target }); },
+    location: { href: 'https://www.instagram.com/direct/inbox/', origin: 'https://www.instagram.com' },
     navigator: { sendBeacon: (url) => { log.beacon.push(String(url)); return true; } },
     Worker: FakeWorker,
     SharedWorker: FakeSharedWorker,
@@ -150,15 +150,21 @@ function boot() {
   vm.runInContext(code, page);
   page.__ghost.main();
 
-  /** What the isolated world posts once it has read storage. */
-  const arm = (signals) =>
+  /*
+   * What the isolated world posts once it has read storage. The nonce is minted
+   * per frame per load and only it is ever accepted again, so the harness keeps
+   * one per boot the way the isolated content script does.
+   */
+  const nonce = `nonce-${(blobCount += 1)}`;
+  const config = (signals, sent = nonce) =>
     window.dispatchEvent({
       type: 'message',
       source: window,
-      data: { source: 'igfocus:ghost:config', signals },
+      data: { source: 'igfocus:ghost:config', nonce: sent, signals },
     });
+  const arm = (signals) => config(signals);
 
-  return { window, arm, Xhr, Socket };
+  return { window, arm, config, Xhr, Socket };
 }
 
 const ALL = ['blockStorySeen', 'blockDmSeen', 'blockTyping', 'blockLiveJoin'];
@@ -308,6 +314,45 @@ frameCase('typing indicator', frame('0/ig_realtime_sub {"topic":"typing_activit
 log.workers.length = 0;
 new window.SharedWorker(BUNDLE_URL);
 check(!log.workers[0].url.startsWith('blob:'), "SharedWorker gets Instagram's own constructor back");
+
+/* ── the page trying to talk its way out of it ───────────────────────────── */
+
+console.log('\nA page script posting its own config');
+{
+  const fresh = boot();
+  fresh.arm(ALL);
+  // Same shape, wrong nonce — and one with no nonce at all, which is what a
+  // script that has only read the source would send.
+  fresh.config([], 'guessed');
+  fresh.config([], '');
+  fresh.window.dispatchEvent({
+    type: 'message',
+    source: fresh.window,
+    data: { source: 'igfocus:ghost:config', signals: [] },
+  });
+
+  log.fetch.length = 0;
+  const body = await (
+    await fresh.window.fetch(GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'))
+  ).text();
+  check(body === OK && log.fetch.length === 0, 'cannot disarm Ghost Mode');
+
+  // And the real isolated world still can, with the nonce it minted.
+  fresh.config([]);
+  log.fetch.length = 0;
+  await fresh.window.fetch(GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'));
+  check(log.fetch.length === 1, 'while the isolated world still can');
+}
+
+console.log('\nWhat it says out loud');
+{
+  const ready = log.posted.filter((message) => message.data?.source === 'igfocus:ghost:ready');
+  check(ready.length > 0, 'it announces itself so the isolated world knows to answer');
+  check(
+    log.posted.every((message) => message.target !== '*'),
+    'and never posts to a target origin of "*"',
+  );
+}
 
 console.log(failures === 0 ? '\nGhost Mode behaves.' : `\n${failures} failure(s).`);
 process.exit(failures === 0 ? 0 : 1);

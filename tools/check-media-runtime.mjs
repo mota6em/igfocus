@@ -11,6 +11,10 @@ import vm from 'node:vm';
  * reach the caller, and that the isolated world — which boots later than this
  * does, every time — can still ask for what it missed.
  *
+ * It also proves the part that matters for a page that is not ours: the script
+ * is inert until the isolated world arms it — no clone, no `responseText` read —
+ * and only the nonce the isolated world minted can arm it.
+ *
  * Built minified, exactly as Chrome receives it.
  */
 
@@ -102,10 +106,27 @@ class Target {
   }
 }
 
-/** A page with the sniffer booted into it, and a note of everything it saw. */
-function boot() {
+let boots = 0;
+
+/**
+ * A page with the sniffer booted into it, and a note of everything it saw.
+ *
+ * `kinds` is what the isolated world would arm it with once storage comes back.
+ * Pass `null` for the state every page starts in: booted, and told nothing.
+ */
+function boot(kinds = ['media']) {
   const posted = [];
+  const targets = [];
   const served = [];
+  // What a page pays for having us here: bodies read behind Instagram's back.
+  const touched = { clones: 0, reads: 0 };
+
+  class CountingResponse extends Response {
+    clone() {
+      touched.clones += 1;
+      return super.clone();
+    }
+  }
 
   class FakeXhr extends Target {
     constructor() {
@@ -113,7 +134,11 @@ function boot() {
       this.readyState = 0;
       this.status = 0;
       this.responseType = '';
-      this.responseText = '';
+      this._text = '';
+    }
+    get responseText() {
+      touched.reads += 1;
+      return this._text;
     }
     open(method, url) {
       this._url = url;
@@ -122,7 +147,7 @@ function boot() {
       served.push(String(this._url));
       this.readyState = 4;
       this.status = 200;
-      this.responseText = this._reply ?? '';
+      this._text = this._reply ?? '';
       this.dispatchEvent({ type: 'load' });
     }
     /** The harness's own hook, standing in for the network. */
@@ -138,10 +163,17 @@ function boot() {
       const body = init?.__body ?? '';
       const type = init?.__type ?? 'application/json; charset=utf-8';
       if (init?.__fail) return Promise.reject(new Error('network'));
-      return Promise.resolve(new Response(body, { headers: { 'content-type': type } }));
+      return Promise.resolve(new CountingResponse(body, { headers: { 'content-type': type } }));
     },
-    postMessage: (data) => posted.push(data),
-    location: { href: 'https://www.instagram.com/', pathname: '/' },
+    postMessage: (data, target) => {
+      posted.push(data);
+      targets.push(target);
+    },
+    location: {
+      href: 'https://www.instagram.com/',
+      pathname: '/',
+      origin: 'https://www.instagram.com',
+    },
   });
   window.window = window;
   window.self = window;
@@ -184,7 +216,18 @@ function boot() {
   vm.runInContext(code, page);
   page.__sniffer.main();
 
-  return { window, posted, served, Xhr: FakeXhr };
+  /* What the isolated world posts once it has read storage. The nonce is minted
+     per frame per load, and nothing else is ever accepted again. */
+  const nonce = `nonce-${(boots += 1)}`;
+  const config = (live, sent = nonce) =>
+    window.dispatchEvent({
+      type: 'message',
+      source: window,
+      data: { source: 'igfocus:harvest:config', nonce: sent, kinds: live },
+    });
+  if (kinds) config(kinds);
+
+  return { window, posted, targets, served, touched, config, Xhr: FakeXhr };
 }
 
 const DM = JSON.stringify({
@@ -256,10 +299,15 @@ console.log('\nfetch');
   check(assetsOf(streamed.posted).length === 2, 'a line-delimited stream yields every line of it');
 }
 
-console.log('\nDM threads');
+/*
+ * The chat exporter is behind `EXPORT_AVAILABLE`, which is off. A DM is the most
+ * private thing Instagram will hand this script, so "off" has to mean the
+ * payload is never read at all — not read and then dropped on the way out.
+ */
+console.log('\nDM threads — the exporter is off the shelf');
 
 {
-  const { window, posted } = boot();
+  const { window, posted } = boot(['media']);
   const response = await window.fetch('https://www.instagram.com/api/v1/direct_v2/threads/340282366841710300/', {
     __body: DM,
   });
@@ -267,21 +315,19 @@ console.log('\nDM threads');
   await settle();
 
   check(body === DM, 'Direct still gets its own response back');
-  const threads = threadsOf(posted);
-  check(threads.length === 1, 'the thread is announced', ` (${threads.length})`);
-  check(threads[0]?.messages.length === 2, 'with both of its messages');
-  check(threads[0]?.title === 'Sam' && threads[0]?.viewerId === '777', 'and who it is with');
+  check(threadsOf(posted).length === 0, 'and the thread in it is not announced');
   check(assetsOf(posted).length === 0, 'a chat with no media announces no media');
 }
 
 {
-  const { window, posted } = boot();
+  // Even asked for by name, with the harvester armed for chat.
+  const { window, posted } = boot(['media', 'chat']);
   await window.fetch('/api/v1/direct_v2/threads/1/', { __body: DM });
   await settle();
   const before = posted.length;
   window.dispatchEvent({ type: 'message', source: window, data: { source: 'igfocus:chat:ready' } });
-  check(posted.length === before + 1, 'a late exporter can ask for the thread it missed');
-  check(threadsOf([posted[posted.length - 1]]).length === 1, '…and is handed it');
+  check(threadsOf(posted).length === 0, 'armed for chat, it still reads no threads');
+  check(posted.length === before, 'and an exporter asking for one is answered with nothing');
 }
 
 console.log('\nwhat it must leave alone');
@@ -367,10 +413,14 @@ console.log('\nXMLHttpRequest');
 console.log('\nthe isolated world');
 
 {
-  const { window, posted } = boot();
+  const { window, posted, targets } = boot();
   check(
-    posted.some((message) => message?.source === 'igfocus:media:assets'),
-    'the page announces itself on boot, so a late listener knows it is there',
+    posted.some((message) => message?.source === 'igfocus:harvest:ready'),
+    'the page announces itself on boot, so a late listener knows to arm it',
+  );
+  check(
+    targets.every((target) => target !== '*'),
+    'and nothing it posts is readable by every script on the page',
   );
 
   await window.fetch('/graphql', { __body: TIMELINE });
@@ -386,6 +436,81 @@ console.log('\nthe isolated world');
   window.dispatchEvent({ type: 'message', source: window, data: { source: 'something:else' } });
   window.dispatchEvent({ type: 'message', source: window, data: null });
   check(posted.length === noise, 'a ping from another window, or another sender, is ignored');
+}
+
+/*
+ * Everything above is the sniffer doing its job. This is the sniffer before the
+ * isolated world has said it may, which is how it sits on every page load until
+ * storage comes back — and how it sits for good if the features are all off.
+ */
+console.log('\nbefore the isolated world arms it');
+
+{
+  const { window, posted, served, touched } = boot(null);
+  const body = await (await window.fetch('/graphql', { __body: TIMELINE })).text();
+  await settle();
+
+  check(body === TIMELINE, 'Instagram still gets its response');
+  check(served.length === 1, 'still fetched exactly once');
+  check(touched.clones === 0, 'the response is never cloned');
+  check(assetsOf(posted).length === 0, 'nothing is announced');
+}
+
+{
+  const { posted, touched, Xhr } = boot(null);
+  const xhr = new Xhr();
+  xhr.reply(TIMELINE);
+  xhr.open('GET', '/api/v1/feed/timeline/');
+  xhr.send();
+  await settle();
+  check(touched.reads === 0, 'and an XHR body is never read');
+  check(assetsOf(posted).length === 0, 'nor announced');
+}
+
+{
+  /*
+   * Once the isolated world has spoken, the seat is taken: the nonce it minted
+   * is the only one that will ever be accepted in this frame again. A page
+   * script can post the same message all day and change nothing.
+   */
+  const { window, posted, config } = boot(['media']);
+  config(['media', 'chat'], 'guessed');
+  config([], 'guessed');
+  config([], '');
+  window.dispatchEvent({
+    type: 'message',
+    source: window,
+    data: { source: 'igfocus:harvest:config', kinds: [] },
+  });
+
+  await window.fetch('/graphql', { __body: TIMELINE });
+  await settle();
+  check(assetsOf(posted).length === 1, 'a page script can neither disarm it nor widen it');
+
+  const before = posted.length;
+  window.dispatchEvent({ type: 'message', source: window, data: { source: 'igfocus:chat:ready' } });
+  check(posted.length === before, 'nor talk it into handing anything over');
+
+  config([]);
+  await window.fetch('/graphql', { __body: STORIES });
+  await settle();
+  check(assetsOf(posted).length === 1, 'while the isolated world still turns it off');
+}
+
+{
+  // Switched off mid-session: what was harvested goes with it.
+  const { window, posted, config } = boot();
+  await window.fetch('/graphql', { __body: TIMELINE });
+  await settle();
+  config([]);
+
+  const before = posted.length;
+  window.dispatchEvent({ type: 'message', source: window, data: { source: 'igfocus:media:ready' } });
+  check(posted.length === before, 'switched off, it has nothing left to hand over');
+
+  await window.fetch('/graphql', { __body: STORIES });
+  await settle();
+  check(posted.length === before, 'and reads nothing more');
 }
 
 console.log(

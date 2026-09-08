@@ -1,5 +1,7 @@
 import {
   GHOST_CHANNEL,
+  GHOST_CONFIG,
+  GHOST_READY,
   GHOST_SIGNALS,
   NEVER_BLOCK,
   SERIALIZED_GUARDS,
@@ -8,6 +10,7 @@ import {
   urlFilterToRegExp,
   type GhostSignal,
 } from '@/src/config/ghost';
+import { SAME_ORIGIN } from '@/src/config/harvest';
 
 interface Matcher {
   id: string;
@@ -156,6 +159,7 @@ export default defineContentScript({
 
   main() {
     let active = new Set<string>();
+    let nonce = '';
     let configured = false;
     let announceConfigured: () => void = () => {};
     const firstConfig = new Promise<void>((resolve) => {
@@ -424,8 +428,17 @@ export default defineContentScript({
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const data = event.data as { source?: string; signals?: unknown } | null;
-      if (data?.source !== 'igfocus:ghost:config') return;
+      const data = event.data as { source?: string; nonce?: unknown; signals?: unknown } | null;
+      if (data?.source !== GHOST_CONFIG) return;
+      /*
+       * Only the isolated world knows this frame's nonce. The first config to
+       * carry one keeps the seat: a page script that wants Ghost Mode switched
+       * back off has to beat the extension to a message it cannot see coming,
+       * rather than post one of its own at any time.
+       */
+      const sent = typeof data.nonce === 'string' ? data.nonce : '';
+      if (!sent || (nonce !== '' && sent !== nonce)) return;
+      nonce = sent;
       active = new Set(Array.isArray(data.signals) ? data.signals.map(String) : []);
       configured = true;
       announceConfigured();
@@ -434,6 +447,6 @@ export default defineContentScript({
       } catch {
       }
     });
-    window.postMessage({ source: 'igfocus:ghost:ready' }, '*');
+    window.postMessage({ source: GHOST_READY }, SAME_ORIGIN);
   },
 });

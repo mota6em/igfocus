@@ -1,5 +1,19 @@
 import { MAX_PAYLOAD, MEDIA_CHANNEL, MEDIA_READY, harvest, type MediaAsset } from '@/src/config/media';
-import { CHAT_CHANNEL, CHAT_READY, harvestThreads, mergeThreads, type ChatThread } from '@/src/config/chat';
+import {
+  CHAT_CHANNEL,
+  CHAT_READY,
+  EXPORT_AVAILABLE,
+  harvestThreads,
+  mergeThreads,
+  type ChatThread,
+} from '@/src/config/chat';
+import {
+  HARVEST_CONFIG,
+  HARVEST_READY,
+  SAME_ORIGIN,
+  harvestKinds,
+  type HarvestKind,
+} from '@/src/config/harvest';
 export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
   runAt: 'document_start',
@@ -11,23 +25,51 @@ export default defineContentScript({
     const catalog: MediaAsset[] = [];
     const threads = new Map<string, ChatThread>();
 
+    /*
+     * Nothing is read until the isolated world says which harvesters the user
+     * has switched on, and only the first nonce to arrive can ever change that
+     * again. Until then `live` is empty, which makes every path below a return.
+     */
+    let live = new Set<HarvestKind>();
+    let nonce = '';
+
+    function armed(kind: HarvestKind): boolean {
+      return live.has(kind);
+    }
+
+    function reading(): boolean {
+      return live.size > 0;
+    }
+
+    function configure(kinds: HarvestKind[]) {
+      live = new Set(kinds);
+      // Switched off means gone, not merely unread.
+      if (!armed('media')) catalog.length = 0;
+      if (!armed('chat')) threads.clear();
+    }
+
     function publish(payload: unknown) {
-      const assets = harvest(payload);
-      if (assets.length > 0) {
-        catalog.push(...assets);
-        if (catalog.length > 2000) catalog.splice(0, catalog.length - 2000);
-        window.postMessage({ source: MEDIA_CHANNEL, assets }, '*');
+      if (armed('media')) {
+        const assets = harvest(payload);
+        if (assets.length > 0) {
+          catalog.push(...assets);
+          if (catalog.length > 2000) catalog.splice(0, catalog.length - 2000);
+          window.postMessage({ source: MEDIA_CHANNEL, assets }, SAME_ORIGIN);
+        }
       }
 
-      const chats = harvestThreads(payload);
-      if (chats.length > 0) {
-        mergeThreads(threads, chats);
-        window.postMessage({ source: CHAT_CHANNEL, threads: chats }, '*');
+      if (EXPORT_AVAILABLE && armed('chat')) {
+        const chats = harvestThreads(payload);
+        if (chats.length > 0) {
+          mergeThreads(threads, chats);
+          window.postMessage({ source: CHAT_CHANNEL, threads: chats }, SAME_ORIGIN);
+        }
       }
     }
 
     function inspect(body: string) {
       try {
+        if (!reading()) return;
         if (!body || body.length > MAX_PAYLOAD) return;
         const start = body.slice(0, 64).trimStart();
         const cleaned = body.replace(/^\s*for\s*\(;;\);/, '');
@@ -49,9 +91,12 @@ export default defineContentScript({
     window.fetch = function patchedFetch(this: unknown, ...args: Parameters<typeof fetch>) {
       const response = originalFetch.apply(this as never, args);
       try {
+        // Disarmed, the response is never cloned: the page keeps the only copy.
+        if (!reading()) return response;
         void response
           .then((result) => {
             try {
+              if (!reading()) return result;
               const copy = result.clone();
               const type = copy.headers.get('content-type') ?? '';
               if (/json|javascript|text/i.test(type)) {
@@ -78,6 +123,7 @@ export default defineContentScript({
       try {
         this.addEventListener('load', () => {
           try {
+            if (!reading()) return;
             if (this.responseType !== '' && this.responseType !== 'text') return;
             inspect(this.responseText);
           } catch {
@@ -90,15 +136,25 @@ export default defineContentScript({
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const asked = (event.data as { source?: string } | null)?.source;
-      if (asked === MEDIA_READY && catalog.length > 0) {
-        window.postMessage({ source: MEDIA_CHANNEL, assets: catalog }, '*');
+      const data = event.data as { source?: string; nonce?: unknown; kinds?: unknown } | null;
+      const asked = data?.source;
+
+      if (asked === HARVEST_CONFIG) {
+        const sent = typeof data?.nonce === 'string' ? data.nonce : '';
+        if (!sent || (nonce !== '' && sent !== nonce)) return;
+        nonce = sent;
+        configure(harvestKinds(data?.kinds));
+        return;
       }
-      if (asked === CHAT_READY && threads.size > 0) {
-        window.postMessage({ source: CHAT_CHANNEL, threads: [...threads.values()] }, '*');
+
+      if (asked === MEDIA_READY && armed('media') && catalog.length > 0) {
+        window.postMessage({ source: MEDIA_CHANNEL, assets: catalog }, SAME_ORIGIN);
+      }
+      if (asked === CHAT_READY && armed('chat') && threads.size > 0) {
+        window.postMessage({ source: CHAT_CHANNEL, threads: [...threads.values()] }, SAME_ORIGIN);
       }
     });
 
-    window.postMessage({ source: MEDIA_CHANNEL, assets: [] }, '*');
+    window.postMessage({ source: HARVEST_READY }, SAME_ORIGIN);
   },
 });

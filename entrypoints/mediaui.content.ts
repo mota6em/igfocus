@@ -19,6 +19,7 @@ import {
   urlStem,
   type MediaAsset,
 } from '@/src/config/media';
+import { SAME_ORIGIN } from '@/src/config/harvest';
 import { encodeMp3 } from '@/src/lib/mp3';
 import type { Settings } from '@/src/config/features';
 import { t, type LangCode } from '@/src/lib/i18n';
@@ -60,7 +61,7 @@ export default defineContentScript({
       syncBatch();
     });
 
-    window.postMessage({ source: MEDIA_READY }, '*');
+    window.postMessage({ source: MEDIA_READY }, SAME_ORIGIN);
 
     function sizeOf(element: Element): number {
       const box = element.getBoundingClientRect();

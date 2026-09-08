@@ -122,6 +122,10 @@ export const GHOST_MASTER = 'ghostMode';
 export const GHOST_FEATURE_IDS = [GHOST_MASTER, ...GHOST_SIGNALS.map((s) => s.id)];
 export const GHOST_CACHE_KEY = '__igfocus_ghost_signals__';
 export const GHOST_CHANNEL = 'igfocus:ghost';
+// The page-world interceptor announces itself, the isolated world answers with
+// the signals to block. See src/config/harvest.ts for how the nonce is used.
+export const GHOST_READY = 'igfocus:ghost:ready';
+export const GHOST_CONFIG = 'igfocus:ghost:config';
 export function isGhostSignal(featureId: string): boolean {
   return GHOST_SIGNALS.some((signal) => signal.id === featureId);
 }

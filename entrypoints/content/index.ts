@@ -1,9 +1,25 @@
 import './style.css';
 import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
-import { activeGhostSignals } from '@/src/config/ghost';
+import { GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/src/config/ghost';
 import { FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
+import {
+  HARVEST_CONFIG,
+  HARVEST_READY,
+  SAME_ORIGIN,
+  pageNonce,
+  type HarvestKind,
+} from '@/src/config/harvest';
+import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from '@/src/config/media';
+import { EXPORT_AVAILABLE, EXPORT_MASTER } from '@/src/config/chat';
 
 const TAB_TITLE = 'IGFocus';
+
+/*
+ * One value per frame, per load, shared by both page-world scripts. Neither of
+ * them accepts a config that arrives without it, so the page cannot arm the
+ * harvester or disarm Ghost Mode by posting a message of its own.
+ */
+const NONCE = pageNonce();
 
 export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
@@ -504,17 +520,42 @@ export default defineContentScript({
       if (!settingsLoaded) return;
       window.postMessage(
         {
-          source: 'igfocus:ghost:config',
+          source: GHOST_CONFIG,
+          nonce: NONCE,
           signals: activeGhostSignals(enabled, settings).map((signal) => signal.id),
         },
-        '*',
+        SAME_ORIGIN,
+      );
+    }
+
+    /*
+     * Which harvesters the page-world script may run. It reads nothing at all
+     * until this arrives, and reads only what is named here — so a feature the
+     * user has not switched on costs the page not one response clone.
+     */
+    function liveHarvesters(): HarvestKind[] {
+      if (!enabled) return [];
+      const kinds: HarvestKind[] = [];
+      if ([MEDIA_DOWNLOAD, MEDIA_AUDIO, MEDIA_BATCH].some((id) => settings[id] === true)) {
+        kinds.push('media');
+      }
+      if (EXPORT_AVAILABLE && settings[EXPORT_MASTER] === true) kinds.push('chat');
+      return kinds;
+    }
+
+    function broadcastHarvest() {
+      if (!settingsLoaded) return;
+      window.postMessage(
+        { source: HARVEST_CONFIG, nonce: NONCE, kinds: liveHarvesters() },
+        SAME_ORIGIN,
       );
     }
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      if ((event.data as { source?: string } | null)?.source !== 'igfocus:ghost:ready') return;
-      broadcastGhost();
+      const asked = (event.data as { source?: string } | null)?.source;
+      if (asked === GHOST_READY) broadcastGhost();
+      if (asked === HARVEST_READY) broadcastHarvest();
     });
 
     [enabled, settings] = await Promise.all([
@@ -525,6 +566,7 @@ export default defineContentScript({
 
     applyClasses();
     broadcastGhost();
+    broadcastHarvest();
     redirectIfNeeded(false);
     patchHistory();
     blockStoryOpeners();
@@ -542,6 +584,7 @@ export default defineContentScript({
     function onSettingsChanged() {
       applyClasses();
       broadcastGhost();
+      broadcastHarvest();
       runPasses();
       if (videoNeedsReload) location.reload();
     }
@@ -587,16 +630,19 @@ async function runGhostBridge() {
     if (!loaded) return;
     window.postMessage(
       {
-        source: 'igfocus:ghost:config',
+        source: GHOST_CONFIG,
+        nonce: NONCE,
         signals: activeGhostSignals(enabled, settings).map((signal) => signal.id),
       },
-      '*',
+      SAME_ORIGIN,
     );
   }
 
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
-    if ((event.data as { source?: string } | null)?.source !== 'igfocus:ghost:ready') return;
+    // Ghost Mode only. A subframe has no downloader and no exporter to feed, so
+    // its harvester is never armed and stays inert for the life of the frame.
+    if ((event.data as { source?: string } | null)?.source !== GHOST_READY) return;
     broadcast();
   });
 
