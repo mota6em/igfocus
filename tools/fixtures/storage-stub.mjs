@@ -16,15 +16,21 @@ const state = (globalThis.__igfState ??= {
   dmDraft: null,
   partnerAvatars: {},
   unsendLog: [],
+  focusDays: {},
+  focusState: { day: '', snoozeUntil: 0, snoozes: 0 },
 });
 
-function item(key) {
+function item(key, empty) {
   const listeners = new Set();
   const api = {
     getValue: async () => state[key],
     setValue: async (value) => {
       state[key] = value;
       listeners.forEach((fn) => fn(value));
+    },
+    removeValue: async () => {
+      state[key] = empty;
+      listeners.forEach((fn) => fn(empty));
     },
     watch: (fn) => {
       listeners.add(fn);
@@ -40,6 +46,8 @@ export const langItem = item('lang');
 export const dmDraftItem = item('dmDraft');
 export const partnerAvatarsItem = item('partnerAvatars');
 export const unsendLogItem = item('unsendLog');
+export const focusDaysItem = item('focusDays', {});
+export const focusStateItem = item('focusState', { day: '', snoozeUntil: 0, snoozes: 0 });
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {
@@ -49,6 +57,8 @@ globalThis.__igfStorage = {
   dmDraftItem,
   partnerAvatarsItem,
   unsendLogItem,
+  focusDaysItem,
+  focusStateItem,
   state,
 };
 

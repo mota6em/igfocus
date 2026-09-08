@@ -6,11 +6,13 @@ export function SearchBar({
   onChange,
   lang,
   className,
+  inputRef,
 }: {
   value: string;
   onChange: (value: string) => void;
   lang: LangCode;
   className?: string;
+  inputRef?: React.RefObject<HTMLInputElement>;
 }) {
   return (
     <div className={['relative', className ?? ''].join(' ')}>
@@ -18,11 +20,13 @@ export function SearchBar({
         <Icons.search className="h-[15px] w-[15px]" />
       </span>
       <input
+        ref={inputRef}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={t(lang, 'searchPlaceholder')}
         aria-label={t(lang, 'searchPlaceholder')}
+        title={t(lang, 'searchHint')}
         className="t-label w-full rounded-lg border border-line bg-raised py-[7px] pe-8 ps-[30px] text-ink placeholder:text-faint transition-colors duration-150 ease-out focus:border-accent/60 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value ? (

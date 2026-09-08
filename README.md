@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
   <img alt="Chrome &amp; Firefox" src="https://img.shields.io/badge/Chrome%20%26%20Firefox-supported-7C3AED">
-  <img alt="28 features" src="https://img.shields.io/badge/features-28-7C3AED">
+  <img alt="37 features" src="https://img.shields.io/badge/features-37-7C3AED">
   <img alt="12 languages" src="https://img.shields.io/badge/languages-12-7C3AED">
   <img alt="No tracking" src="https://img.shields.io/badge/telemetry-none-16A34A">
 </p>
@@ -19,6 +19,11 @@ them permanent, all of them yours.
 
 ### Why people install it
 
+- **Know what it costs you, and cap it.** IGFocus counts the minutes you
+  actually spend on Instagram — only while the tab is in front of you — draws
+  the week as a chart, and hands you a daily limit with three ways to enforce
+  it, from a red clock to a card over the page. Five more minutes is always one
+  click away; this is a line, not a lock.
 - **Kill the infinite scroll, keep your DMs.** Disable the feed, Explore and
   Reels while messages, search and profiles keep working exactly as before. Or
   land straight in your inbox and never see a timeline at all.
@@ -73,6 +78,7 @@ entrypoints/
   popup/            React popup — App.tsx is the only stateful component
   content/          index.ts applies classes to <html>; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
+  focus.content.ts  the screen-time ticker, the clock in the corner, the curtain
   autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
   unsend.content.ts    the Anti-Unsend logger: watches an open thread, diffs it
   media.content.ts     the response sniffer, in the page's world: media + DMs
@@ -85,6 +91,9 @@ src/
   config/
     features.ts     every toggle in the product, as data
     ghost.ts        what Ghost Mode blocks, as data
+    focus.ts        screen-time arithmetic: days, limits, streaks, the lease
+    focus-copy.ts   the seven strings the timer puts on Instagram itself
+    harvest.ts      the arm/disarm handshake for the page-world sniffer
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
@@ -113,6 +122,10 @@ tools/
                     boots the built sniffer in a stand-in page and proves it
                     only ever reads
   check-media-ui.mjs  drives the download buttons in a jsdom page
+  check-focus.mjs     the screen-time arithmetic: the lease, the streak, a day
+  check-focus-ui.mjs  boots the ticker into a jsdom page on a fake clock and
+                    raises the curtain
+  check-locales.mjs   the store listing, checked before the store checks it
   check-marks.mjs     boots the content script and proves a profile grid is
                     never mistaken for a post, the story tray is found without
                     its rings, and a badge is taken pill and all
@@ -143,7 +156,8 @@ tags elements with an `igf-*` class and key your CSS off that instead.
 one more branch in `src/components/FeatureRow.tsx`.
 
 Translations live in `src/lib/i18n.ts` as one flat dictionary per language,
-keyed `feature.<id>`, `category.<id>`, `preset.<id>` and `ui.*`. Every miss
+keyed `feature.<id>`, `category.<id>`, `option.<id>.<value>`, `preset.<id>` and
+`ui.*`. Every miss
 falls back to English rather than showing a raw key, so a new feature renders
 in all twelve languages the moment it's added and can be translated later.
 Adding a language means one dictionary plus one row in `LANGUAGES` — set
@@ -216,6 +230,75 @@ The extension also injects a row into Instagram's own sidebar, under the profile
 item. A content script can't open the toolbar popup itself, so it messages the
 background, which calls `action.openPopup()` (Chrome 127+) and falls back to
 opening `popup.html` in a small window.
+
+## Focus & Screen Time
+
+A count of the time you spend here, a line you draw across it, and three ways
+to be told you crossed it. It is the only feature in the product that is about
+you rather than about Instagram, and the only one that shows you a number.
+
+### What counts as time
+
+A page reports in every ten seconds, and only while all three of these are true:
+the tab is visible, the window has focus, and something — a key, the pointer, a
+scroll — moved in the last minute. A tab left open on another desktop bills
+nothing. A laptop that slept for three hours comes back owing nothing for them.
+
+The decision of what a report is worth belongs to the background worker, not to
+the page. It holds one lease at a time (`accrueTick` in `src/config/focus.ts`):
+the tab that reports in while holding it is billed the wall time since it last
+reported, a tab that takes the lease from another starts from zero, and anything
+longer than a tick is discarded rather than counted. Two Instagram tabs
+therefore cost one minute a minute, and the total is always short by up to ten
+seconds and never long by anything — the only direction an error like this is
+allowed to point.
+
+### What it keeps
+
+`local:focusDays`, sixty days of `{ ms, px }` under a `YYYY-MM-DD` key, and
+nothing else. Days are local rather than UTC, so a night spent scrolling belongs
+to the night you spent it in. `px` is the distance scrolled, shown in metres
+because a number in pixels means nothing to anybody. It is in `local:` storage
+deliberately: a synced count would be a count on someone else's machine too, and
+there is a "Forget history" button under the chart that takes two clicks and
+leaves nothing behind.
+
+### The limit
+
+`nudge` turns the clock in the corner red and changes nothing else. `fade` puts
+a fixed overlay over the page with `backdrop-filter: grayscale(1)` and
+`pointer-events: none` — Instagram is drained of colour but every button on it
+still works. It is an overlay rather than a `filter` on the page because a
+filter on `<html>` gives every fixed element on the site a new containing block
+and moves half of it. `curtain` puts a card over the page with two ways out on
+it: five more minutes, or leave.
+
+Extensions are counted and never refused. A limit you cannot cross is a lock,
+and a lock on your own Instagram is a thing people uninstall rather than a thing
+that helps them.
+
+### Why the page copy lives apart
+
+`src/config/focus-copy.ts` holds the seven strings the curtain and the clock
+use, instead of `src/lib/i18n.ts` where the rest of the copy is. The popup's
+dictionary is 130 kB of prose in twelve languages; importing it into a content
+script that runs on every Instagram page to say "Five more minutes" cost 130 kB
+of parsing per page load. Splitting it took the built content script from 160 kB
+to 36 kB. Nothing is duplicated — those keys are used on the page and nowhere
+else — and `npm run check:focus` fails if a language goes missing from either
+side.
+
+### Tests
+
+`npm run check:focus` is the arithmetic: day boundaries across a month and a
+spring-forward, the lease under two tabs trading places, the streak that skips
+the days you never opened Instagram without breaking on them, and the
+limit-and-snooze state machine. `npm run check:focus:ui` boots the real content
+script into a jsdom page on a fake clock and drives it: a background tab bills
+nothing, a still one stops, the odometer measures an inner container, the
+curtain goes up at the limit, survives the page rebuilding under it, comes down
+for five minutes and returns, and everything vanishes the moment the switch is
+off.
 
 ## Ghost Mode
 

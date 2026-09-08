@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CATEGORIES,
   DEFAULT_SETTINGS,
   FEATURES,
   activeCount,
   featuresIn,
+  isCounted,
   type ColumnId,
   type FeatureValue,
   type Settings,
@@ -12,6 +13,7 @@ import {
 import {
   collapsedItem,
   enabledItem,
+  hintSeenItem,
   langItem,
   settingsItem,
   themeItem,
@@ -28,12 +30,14 @@ import { SearchBar } from '@/src/components/SearchBar';
 import { Column } from '@/src/components/Column';
 import { CategoryCard } from '@/src/components/CategoryCard';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
+import { FocusMeter } from '@/src/components/FocusMeter';
 import { PartnersCard } from '@/src/components/PartnersCard';
 import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
 import { EXPORT_AVAILABLE } from '@/src/config/chat';
+import { FOCUS_MASTER } from '@/src/config/focus';
 import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
 
 export default function App() {
@@ -44,9 +48,12 @@ export default function App() {
   const [lang, setLang] = useState<LangCode>('en');
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [query, setQuery] = useState('');
+  const [onlyActive, setOnlyActive] = useState(false);
   const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [hintSeen, setHintSeen] = useState(true);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     Promise.all([
@@ -55,12 +62,14 @@ export default function App() {
       themeItem.getValue(),
       langItem.getValue(),
       collapsedItem.getValue(),
-    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed]) => {
+      hintSeenItem.getValue(),
+    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed, savedHint]) => {
       setEnabled(savedEnabled);
       setSettings(withDefaults(savedSettings));
       setTheme(savedTheme);
       setLang(savedLang);
       setCollapsed(savedCollapsed);
+      setHintSeen(savedHint);
       setReady(true);
     });
   }, []);
@@ -110,13 +119,32 @@ export default function App() {
     setLang(next);
     void langItem.setValue(next);
   }
+  const dismissHint = useCallback(() => {
+    setHintSeen(true);
+    void hintSeenItem.setValue(true);
+  }, []);
 
-  function toggleCategory(id: string) {
-    const next = collapsed.includes(id)
-      ? collapsed.filter((value) => value !== id)
-      : [...collapsed, id];
+  function setCollapsedIds(next: string[]) {
     setCollapsed(next);
     void collapsedItem.setValue(next);
+  }
+
+  function toggleCategory(id: string) {
+    dismissHint();
+    setCollapsedIds(
+      collapsed.includes(id) ? collapsed.filter((value) => value !== id) : [...collapsed, id],
+    );
+  }
+
+  /** Open or shut a whole column at once, leaving the other one alone. */
+  function toggleColumn(column: ColumnId, open: boolean) {
+    dismissHint();
+    const ids: string[] = CATEGORIES.filter((category) => category.column === column).map(
+      (category) => category.id,
+    );
+    setCollapsedIds(
+      open ? collapsed.filter((id) => !ids.includes(id)) : [...new Set([...collapsed, ...ids])],
+    );
   }
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -124,6 +152,7 @@ export default function App() {
       const categoryName = tr(lang, `category.${category.id}`, category.label);
       const features = FEATURES.filter((feature) => {
         if (feature.category !== category.id) return false;
+        if (onlyActive && !isCounted(feature, settings)) return false;
         if (!needle) return true;
         const haystack = [
           tr(lang, `feature.${feature.id}`, feature.label),
@@ -137,12 +166,57 @@ export default function App() {
       });
       return { category, features };
     }).filter((group) => group.features.length > 0);
-  }, [query, lang]);
+  }, [query, lang, onlyActive, settings]);
 
   const searching = query.trim().length > 0;
+  const filtering = searching || onlyActive;
+  const matches = filtered.reduce((total, group) => total + group.features.length, 0);
   const activeTotal = activeCount(FEATURES, settings);
   const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
+
+  /*
+   * A popup is a small window with one text field in it, so the two keys that
+   * matter are the two a search box owns everywhere else: "/" to get to it and
+   * Escape to get out. Escape would otherwise shut the whole popup, which is a
+   * surprising amount to lose for clearing a search.
+   */
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement;
+
+      if (event.key === 'Escape') {
+        if (logOpen) {
+          event.preventDefault();
+          setLogOpen(false);
+        } else if (query) {
+          event.preventDefault();
+          setQuery('');
+        }
+        return;
+      }
+      if (typing) return;
+      if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    }
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [logOpen, query]);
   function cardFooter(categoryId: string) {
+    if (categoryId === 'focus') {
+      return settings[FOCUS_MASTER] === true ? (
+        <FocusMeter settings={settings} lang={lang} />
+      ) : (
+        <p className="t-help mt-1">{t(lang, 'focusOff')}</p>
+      );
+    }
     if (categoryId === 'unsend') {
       if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
       return (
@@ -165,6 +239,7 @@ export default function App() {
   function renderColumn(column: ColumnId, className?: string) {
     const groups = filtered.filter((group) => group.category.column === column);
     const primary = column === 'primary';
+    const openable = groups.some((group) => collapsed.includes(group.category.id));
 
     return (
       <Column
@@ -174,6 +249,8 @@ export default function App() {
         active={activeCount(featuresIn(column), settings)}
         lang={lang}
         empty={groups.length === 0}
+        allOpen={!openable}
+        onToggleAll={filtering ? undefined : () => toggleColumn(column, openable)}
       >
         {groups.map(({ category, features }) => (
           <CategoryCard
@@ -181,7 +258,7 @@ export default function App() {
             category={category}
             features={features}
             settings={settings}
-            open={searching || !collapsed.includes(category.id)}
+            open={filtering || !collapsed.includes(category.id)}
             onToggleOpen={() => toggleCategory(category.id)}
             onChange={updateFeature}
             lang={lang}
@@ -208,15 +285,38 @@ export default function App() {
         <OffState onTurnOn={toggleEnabled} lang={lang} />
       ) : (
         <>
-          <div className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
-            <SearchBar value={query} onChange={setQuery} lang={lang} className="w-[236px]" />
+          <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
+            <SearchBar
+              value={query}
+              onChange={setQuery}
+              lang={lang}
+              inputRef={searchRef}
+              className="w-[216px]"
+            />
+            <ActiveFilter
+              on={onlyActive}
+              count={activeTotal}
+              lang={lang}
+              onToggle={() => {
+                dismissHint();
+                setOnlyActive((value) => !value);
+              }}
+            />
             <PresetBar
               settings={settings}
-              onApply={updateSettings}
+              onApply={(next) => {
+                dismissHint();
+                updateSettings(next);
+              }}
               lang={lang}
               className="ms-auto"
             />
           </div>
+
+          {/* Search is a filter, not a page: say out loud what it left. */}
+          <p aria-live="polite" className="sr-only">
+            {filtering ? t(lang, 'nMatches', { n: matches }) : ''}
+          </p>
 
           {notice ? (
             <p className="t-help shrink-0 border-b border-line bg-accent/[0.07] px-3 py-2 text-ink/80">
@@ -224,18 +324,37 @@ export default function App() {
             </p>
           ) : null}
 
+          {!hintSeen && !filtering ? (
+            <p className="t-help flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-ink/75">{t(lang, 'firstRunHint')}</span>
+              <button
+                type="button"
+                onClick={dismissHint}
+                aria-label={t(lang, 'close')}
+                className="shrink-0 rounded p-0.5 text-faint transition-colors duration-150 ease-out hover:text-ink"
+              >
+                <Icons.close className="h-[13px] w-[13px]" />
+              </button>
+            </p>
+          ) : null}
+
           {filtered.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-3 text-center">
               <p className="t-section mb-1 text-ink">
-                {t(lang, 'noResults')} “{query.trim()}”
+                {searching ? `${t(lang, 'noResults')} “${query.trim()}”` : t(lang, 'noneActive')}
               </p>
-              <p className="t-help mb-3">{t(lang, 'noResultsHint')}</p>
+              <p className="t-help mb-3">
+                {searching ? t(lang, 'noResultsHint') : t(lang, 'noneActiveHint')}
+              </p>
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('');
+                  setOnlyActive(false);
+                }}
                 className="t-label rounded-lg border border-line px-3 py-1.5 text-ink transition-colors duration-150 ease-out hover:border-accent/50"
               >
-                {t(lang, 'clearSearch')}
+                {t(lang, searching ? 'clearSearch' : 'showAll')}
               </button>
             </div>
           ) : (
@@ -293,5 +412,44 @@ function PatchNote({ text }: { text: string }) {
       </span>
       <p className="t-help text-ink/80">{text}</p>
     </div>
+  );
+}
+
+/**
+ * "Show me only what is on."
+ *
+ * With every card shut on the first open, the one question the popup could not
+ * answer without opening all eleven of them was which switches are already
+ * thrown. This is that answer, next to the count it belongs to.
+ */
+function ActiveFilter({
+  on,
+  count,
+  lang,
+  onToggle,
+}: {
+  on: boolean;
+  count: number;
+  lang: LangCode;
+  onToggle: () => void;
+}) {
+  const label = t(lang, on ? 'showAll' : 'showActive');
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={on}
+      title={label}
+      aria-label={label}
+      className={[
+        'flex shrink-0 items-center gap-1 rounded-lg border px-2 py-[7px] transition-colors duration-150 ease-out',
+        on
+          ? 'border-accent bg-accent text-accent-ink'
+          : 'border-line bg-raised text-muted hover:border-accent/40 hover:text-ink',
+      ].join(' ')}
+    >
+      <Icons.check className="h-[14px] w-[14px]" />
+      <span className="text-[12px] font-medium leading-tight tabular-nums">{count}</span>
+    </button>
   );
 }

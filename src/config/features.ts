@@ -4,8 +4,10 @@ import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from './chat';
+import { FOCUS_ACTION, FOCUS_COUNTER, FOCUS_LIMIT, FOCUS_MASTER } from './focus';
 
 export type CategoryId =
+  | 'focus'
   | 'feed'
   | 'stories'
   | 'messages'
@@ -57,6 +59,7 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
+  { id: 'focus', label: 'Focus & Screen Time', icon: 'timer', column: 'primary' },
   { id: 'feed', label: 'Feed & Discovery', icon: 'compass', column: 'primary' },
   { id: 'stories', label: 'Stories', icon: 'circle', column: 'primary' },
   { id: 'messages', label: 'Messages & Navigation', icon: 'message', column: 'primary' },
@@ -76,6 +79,56 @@ export function categoriesIn(column: ColumnId): Category[] {
 }
 
 export const FEATURES: Feature[] = [
+  {
+    id: FOCUS_MASTER,
+    type: 'toggle',
+    default: false,
+    category: 'focus',
+    label: 'Count my time on Instagram',
+    description:
+      'Counts the minutes you actually spend here — only while the tab is in front of you and something has moved in the last minute. Two open tabs cost one minute a minute, not two. The count is kept in this browser and is never sent anywhere.',
+  },
+  {
+    id: FOCUS_LIMIT,
+    type: 'select',
+    default: '',
+    category: 'focus',
+    label: 'Daily limit',
+    description:
+      'How much of the day you want to give Instagram. Reaching it does whatever you pick below — and five more minutes is always one click away, as many times as you want them.',
+    options: [
+      { value: '', label: 'No limit' },
+      { value: '15', label: '15 min' },
+      { value: '30', label: '30 min' },
+      { value: '45', label: '45 min' },
+      { value: '60', label: '1 h' },
+      { value: '90', label: '1 h 30' },
+      { value: '120', label: '2 h' },
+    ],
+  },
+  {
+    id: FOCUS_ACTION,
+    type: 'select',
+    default: 'fade',
+    category: 'focus',
+    label: 'When you reach it',
+    description:
+      'The clock alone turns red and nothing else changes. Fading drains Instagram of colour and leaves every button working. Stopping puts a card over the page, with the way past it written on the card.',
+    options: [
+      { value: 'nudge', label: 'Turn the clock red' },
+      { value: 'fade', label: 'Drain the colour' },
+      { value: 'curtain', label: 'Stop the page' },
+    ],
+  },
+  {
+    id: FOCUS_COUNTER,
+    type: 'toggle',
+    default: false,
+    category: 'focus',
+    label: 'Show a small clock on the page',
+    description:
+      'A quiet pill in the corner of Instagram with today’s total in it. Click it to open IGFocus.',
+  },
   {
     id: 'disableFeed',
     type: 'toggle',
@@ -418,13 +471,35 @@ const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
 export function isAutoLikeOption(featureId: string): boolean {
   return featureId === AUTOLIKE_RATE;
 }
+const FOCUS_OPTION_IDS = new Set([FOCUS_LIMIT, FOCUS_ACTION, FOCUS_COUNTER]);
+
+/** The settings under the timer, which mean nothing until it is running. */
+export function isFocusOption(featureId: string): boolean {
+  return FOCUS_OPTION_IDS.has(featureId);
+}
+/**
+ * Whether a feature is doing something right now.
+ *
+ * Not the same question as "is it set to something other than its default":
+ * a Ghost Mode signal is on out of the box and does nothing at all until Ghost
+ * Mode itself is on, and the same is true of the settings under the timer and
+ * the auto-liker. This is the one place that knows the difference, so the
+ * count in the footer and the filter beside the search always agree.
+ */
+export function isCounted(feature: Feature, settings: Settings): boolean {
+  if (feature.comingSoon) return false;
+  if (GHOST_SIGNAL_IDS.has(feature.id)) {
+    return settings[GHOST_MASTER] === true && settings[feature.id] === true;
+  }
+  if (isAutoLikeOption(feature.id)) {
+    return settings[AUTOLIKE_MASTER] === true && isActive(feature, settings[feature.id]);
+  }
+  if (isFocusOption(feature.id)) {
+    return settings[FOCUS_MASTER] === true && isActive(feature, settings[feature.id]);
+  }
+  return isActive(feature, settings[feature.id]);
+}
+
 export function activeCount(features: Feature[], settings: Settings): number {
-  const ghosting = settings[GHOST_MASTER] === true;
-  const liking = settings[AUTOLIKE_MASTER] === true;
-  return features.filter((feature) => {
-    if (feature.comingSoon) return false;
-    if (GHOST_SIGNAL_IDS.has(feature.id)) return ghosting && settings[feature.id] === true;
-    if (isAutoLikeOption(feature.id)) return liking && isActive(feature, settings[feature.id]);
-    return isActive(feature, settings[feature.id]);
-  }).length;
+  return features.filter((feature) => isCounted(feature, settings)).length;
 }

@@ -24,6 +24,8 @@
     --igf-faint: 138 138 152;
     --igf-accent: 124 58 237;
     --igf-accent-ink: 255 255 255;
+    /* Over the line. The palette had no way to say that until now. */
+    --igf-warn: 225 29 72;
   }
 
   :root.dark {
@@ -37,6 +39,7 @@
     --igf-faint: 118 118 132;
     --igf-accent: 167 114 255;
     --igf-accent-ink: 18 18 23;
+    --igf-warn: 251 113 133;
   }
 
   html,

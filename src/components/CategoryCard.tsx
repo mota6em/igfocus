@@ -1,7 +1,8 @@
 import type { Category, Feature, FeatureValue, Settings } from '@/src/config/features';
-import { activeCount as countActive, isAutoLikeOption } from '@/src/config/features';
+import { activeCount as countActive, isAutoLikeOption, isFocusOption } from '@/src/config/features';
 import { GHOST_MASTER, isGhostSignal } from '@/src/config/ghost';
 import { AUTOLIKE_MASTER } from '@/src/config/autolike';
+import { FOCUS_MASTER } from '@/src/config/focus';
 import type { LangCode } from '@/src/lib/storage';
 import { t, tr } from '@/src/lib/i18n';
 import { Icon, Icons } from './Icons';
@@ -30,6 +31,7 @@ export function CategoryCard({
   const activeCount = countActive(features, settings);
   const ghosting = settings[GHOST_MASTER] === true;
   const liking = settings[AUTOLIKE_MASTER] === true;
+  const counting = settings[FOCUS_MASTER] === true;
   const panelId = `igf-panel-${category.id}`;
 
   return (
@@ -78,7 +80,8 @@ export function CategoryCard({
             lang={lang}
             gated={
               (isGhostSignal(feature.id) && !ghosting) ||
-              (isAutoLikeOption(feature.id) && !liking)
+              (isAutoLikeOption(feature.id) && !liking) ||
+              (isFocusOption(feature.id) && !counting)
             }
           />
         ))}

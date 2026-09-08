@@ -8,10 +8,19 @@ import {
   type AutoLikeStats,
 } from '@/src/config/autolike';
 import { isAvatarUrl, normalizeHandle } from '@/src/config/support';
+import {
+  accrueTick,
+  addUsage,
+  dayKey,
+  trimDays,
+  usageOf,
+  type TickOwner,
+} from '@/src/config/focus';
 import { detectLang } from '@/src/lib/i18n';
 import {
   autoLikeStatsItem,
   enabledItem,
+  focusDaysItem,
   langItem,
   partnerAvatarsItem,
   settingsItem,
@@ -21,15 +30,17 @@ import {
   AUTOLIKE_CLAIM,
   AUTOLIKE_COMMIT,
   AUTOLIKE_STATS,
+  FOCUS_TICK,
   MEDIA_SAVE,
   OPEN_POPUP,
   PARTNER_AVATAR,
   type AvatarReply,
   type ClaimReply,
+  type FocusTickReply,
   type SaveReply,
 } from '@/src/lib/messages';
 export default defineBackground(() => {
-  browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
     const type = (message as { type?: string })?.type;
     if (type === OPEN_POPUP) void openSettings().then(() => sendResponse({ ok: true }));
     else if (type === AUTOLIKE_CLAIM) void claim().then(sendResponse);
@@ -40,6 +51,8 @@ export default defineBackground(() => {
       void saveMedia(message as { url?: string; filename?: string }).then(sendResponse);
     else if (type === PARTNER_AVATAR)
       void partnerAvatar((message as { handle?: string }).handle ?? '').then(sendResponse);
+    else if (type === FOCUS_TICK)
+      void focusTick((message as { px?: number }).px ?? 0, sender.tab?.id).then(sendResponse);
     else sendResponse(undefined);
 
     return true;
@@ -222,6 +235,38 @@ function readStats(): Promise<{ stats: AutoLikeStats }> {
     const now = Date.now();
     const stats = normalizeStats(await autoLikeStatsItem.getValue(), now);
     return { stats };
+  });
+}
+
+/*
+ * The whole of the screen-time count runs through here, one report at a time.
+ *
+ * Every open Instagram tab reports in while you are looking at it, and the
+ * lease in `accrueTick` decides which of them is billed for the stretch since
+ * the last report. Keeping that decision in the worker rather than in the
+ * pages is what makes two tabs cost one minute a minute instead of two, and
+ * `serialize` is what keeps two reports that land together from each reading
+ * the same total and writing it back twice.
+ */
+let focusOwner: TickOwner | null = null;
+
+function focusTick(px: number, tabId: number | undefined): Promise<FocusTickReply> {
+  return serialize(async () => {
+    const now = Date.now();
+    const today = dayKey(now);
+    const scrolled = Number.isFinite(px) ? Math.max(0, Math.min(px, 5_000_000)) : 0;
+
+    const { owner, ms } = accrueTick(focusOwner, tabId ?? -1, now);
+    focusOwner = owner;
+
+    let days = await focusDaysItem.getValue();
+    if (ms > 0 || scrolled > 0) {
+      days = trimDays(addUsage(days, today, ms, scrolled));
+      await focusDaysItem.setValue(days);
+    }
+
+    const day = usageOf(days, today);
+    return { day: today, ms: day.ms, px: day.px };
   });
 }
 
