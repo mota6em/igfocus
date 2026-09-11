@@ -78,6 +78,15 @@ console.log('\nwhat the store will index');
     `the English name fits in ${NAME_LIMIT}`,
     ` (${`IGFocus — ${NAME_SUFFIX.en}`.length})`,
   );
+
+  // The name is the strongest signal the store has, and what an edit loses
+  // first is whatever was added last. These four are what the English name is
+  // there to carry — and "story" was missing from it for the first two
+  // releases, which is a search nobody could have found us with.
+  const name = `IGFocus — ${NAME_SUFFIX.en}`.toLowerCase();
+  for (const term of ['instagram', 'ghost mode', 'story', 'screen time']) {
+    check(name.includes(term), `the English name says "${term}"`);
+  }
   check(DESCRIPTION.en.length <= SUMMARY_LIMIT, `and the summary in ${SUMMARY_LIMIT}`, ` (${DESCRIPTION.en.length})`);
 
   // Keyword spam is a rejection, so the copy has to stay sentences. Any word

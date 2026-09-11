@@ -29,44 +29,53 @@ export const SHORT_NAME_LIMIT = 12;
 
 export const BRAND = 'IGFocus';
 
-/** What follows "IGFocus — ". Every one of them names Instagram in Latin
- *  script, because that is what people type into the store's search box in
- *  every alphabet. */
+/**
+ * What follows "IGFocus — ". Every one of them names Instagram in Latin
+ * script, because that is what people type into the store's search box in
+ * every alphabet.
+ *
+ * Four things, in the order they are worth ranking for, and a language that
+ * runs long drops from the end rather than shortening all four into mush: a
+ * quieter Instagram, Ghost Mode, saving a story, and screen time. The store
+ * matches what the shopper typed against the words actually in the name, and
+ * "story" was in none of them before — which left every "instagram story
+ * saver" search with nothing of ours to match on but the summary.
+ */
 export const NAME_SUFFIX = {
-  en: 'Distraction-Free Instagram, Ghost Mode & Screen Time',
-  es: 'Instagram sin distracciones, Modo Fantasma y tiempo de uso',
-  pt_BR: 'Instagram sem distrações, Modo Fantasma e tempo de tela',
-  pt_PT: 'Instagram sem distrações, Modo Fantasma e tempo de ecrã',
-  fr: 'Instagram sans distractions, Mode Fantôme et temps d’écran',
-  de: 'Instagram ohne Ablenkung, Geistmodus & Bildschirmzeit',
-  it: 'Instagram senza distrazioni, Modalità Fantasma e tempo d’uso',
-  nl: 'Instagram zonder afleiding, Geestmodus & schermtijd',
-  tr: 'Dikkat dağıtmayan Instagram, Hayalet Modu ve ekran süresi',
-  ru: 'Instagram без отвлечений, режим-невидимка и экранное время',
-  uk: 'Instagram без відволікань, режим-невидимка й екранний час',
-  pl: 'Instagram bez rozpraszaczy, tryb ducha i czas przed ekranem',
-  cs: 'Instagram bez rozptýlení, režim ducha a čas u obrazovky',
-  ro: 'Instagram fără distrageri, Mod Fantomă și timp de ecran',
-  hu: 'Instagram zavaró elemek nélkül, Szellem mód, képernyőidő',
-  el: 'Instagram χωρίς περισπασμούς, Λειτουργία Φάντασμα, χρόνος οθόνης',
-  sv: 'Instagram utan distraktioner, spökläge och skärmtid',
-  da: 'Instagram uden forstyrrelser, spøgelsestilstand og skærmtid',
-  nb: 'Instagram uten distraksjoner, spøkelsesmodus og skjermtid',
-  fi: 'Instagram ilman häiriöitä, haamutila ja ruutuaika',
-  ar: 'Instagram بلا تشتيت، وضع الشبح ووقت الشاشة',
-  he: 'Instagram ללא הסחות, מצב רפאים וזמן מסך',
-  fa: 'Instagram بدون حواس‌پرتی، حالت شبح و زمان صفحه',
-  hi: 'बिना ध्यान भटकाए Instagram, घोस्ट मोड और स्क्रीन टाइम',
-  bn: 'মনোযোগ নষ্ট না করা Instagram, ঘোস্ট মোড ও স্ক্রিন টাইম',
-  id: 'Instagram tanpa gangguan, Mode Hantu & waktu layar',
-  ms: 'Instagram tanpa gangguan, Mod Hantu & masa skrin',
-  vi: 'Instagram không xao nhãng, Chế độ Ẩn danh & thời gian dùng',
-  th: 'Instagram ที่ไม่รบกวนสมาธิ โหมดล่องหน และเวลาหน้าจอ',
-  ja: '集中できるInstagram・ゴーストモード・スクリーンタイム',
-  ko: '방해 없는 Instagram, 고스트 모드, 스크린 타임',
-  zh_CN: '无干扰的 Instagram、幽灵模式与使用时间',
-  zh_TW: '無干擾的 Instagram、幽靈模式與使用時間',
-  sw: 'Instagram bila usumbufu, Hali ya Kivuli na muda wa skrini',
+  en: 'Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time',
+  es: 'Instagram sin distracciones, Modo Fantasma, descargar historias',
+  pt_BR: 'Instagram sem distrações, Modo Fantasma, baixar stories e fotos',
+  pt_PT: 'Instagram sem distrações, Modo Fantasma, descarregar stories',
+  fr: 'Instagram sans distractions, Mode Fantôme, télécharger stories',
+  de: 'Instagram ohne Ablenkung, Geistmodus, Storys speichern, Zeit',
+  it: 'Instagram senza distrazioni, Modalità Fantasma, salva storie',
+  nl: 'Instagram zonder afleiding, Geestmodus, Stories downloaden',
+  tr: 'Dikkat dağıtmayan Instagram, Hayalet Modu, hikâye indirme',
+  ru: 'Instagram без отвлечений, режим-невидимка, скачать истории',
+  uk: 'Instagram без відволікань, режим-невидимка, завантаження історій',
+  pl: 'Instagram bez rozpraszaczy, tryb ducha, pobieranie relacji',
+  cs: 'Instagram bez rozptýlení, režim ducha, stahování stories',
+  ro: 'Instagram fără distrageri, Mod Fantomă, descărcare stories',
+  hu: 'Instagram zavaró elemek nélkül, Szellem mód, story letöltés',
+  el: 'Instagram χωρίς περισπασμούς, Λειτουργία Φάντασμα, λήψη stories',
+  sv: 'Instagram utan distraktioner, spökläge, ladda ner stories',
+  da: 'Instagram uden forstyrrelser, spøgelsestilstand, hent stories',
+  nb: 'Instagram uten distraksjoner, spøkelsesmodus, last ned historier',
+  fi: 'Instagram ilman häiriöitä, haamutila, tarinoiden lataus',
+  ar: 'Instagram بلا تشتيت، وضع الشبح، تنزيل القصص ووقت الشاشة',
+  he: 'Instagram ללא הסחות, מצב רפאים, הורדת סטוריז וזמן מסך',
+  fa: 'Instagram بدون حواس‌پرتی، حالت شبح، دانلود استوری و زمان صفحه',
+  hi: 'बिना ध्यान भटकाए Instagram, घोस्ट मोड, स्टोरी डाउनलोड',
+  bn: 'মনোযোগ নষ্ট না করা Instagram, ঘোস্ট মোড, স্টোরি ডাউনলোড',
+  id: 'Instagram tanpa gangguan, Mode Hantu, unduh Stories & foto',
+  ms: 'Instagram tanpa gangguan, Mod Hantu, muat turun Stories',
+  vi: 'Instagram không xao nhãng, Chế độ Ẩn danh, tải story và ảnh',
+  th: 'Instagram ไม่รบกวนสมาธิ โหมดล่องหน ดาวน์โหลดสตอรี่ เวลาหน้าจอ',
+  ja: '集中できるInstagram・ゴーストモード（足跡なし）・ストーリー保存・スクリーンタイム',
+  ko: '방해 없는 Instagram, 고스트 모드(익명 조회), 스토리 저장, 스크린 타임',
+  zh_CN: '无干扰的 Instagram、幽灵模式（匿名看快拍）、快拍下载与使用时间',
+  zh_TW: '無干擾的 Instagram、幽靈模式（匿名看限動）、限動下載與使用時間',
+  sw: 'Instagram bila usumbufu, Hali ya Kivuli, pakua hadithi',
 };
 
 /** The 132-character summary. One sentence per idea, in the order a person

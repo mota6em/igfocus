@@ -11,19 +11,27 @@ Everything the Developer Dashboard asks for, ready to paste. Assets are in
 ### Extension name (75 char max)
 
 ```
-IGFocus — Distraction-Free Instagram, Ghost Mode & Screen Time
+IGFocus — Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time
 ```
 
-62 characters. The store's cap is 75 in every locale — it used to be 45 for
+74 characters. The store's cap is 75 in every locale — it used to be 45 for
 English and unlimited elsewhere, which was abused, so the limit is now the same
 everywhere.
 
 The name is the strongest search signal the store has, so it says what the
-extension is and not only what it is called: the three things people type when
-they go looking for this — a quieter Instagram, ghost mode, screen time. Each
-one is a feature that actually ships. Padding it with terms the extension does
-not have is keyword spam under the store's listing policy, and gets the listing
-pulled rather than ranked.
+extension is and not only what it is called: the four things people type when
+they go looking for this — a quieter Instagram, ghost mode, saving a story,
+screen time. Each one is a feature that actually ships. Padding it with terms
+the extension does not have is keyword spam under the store's listing policy,
+and gets the listing pulled rather than ranked.
+
+"Story" is the term that was missing from the first two releases. The store
+matches a shopper's words against the words in the name, and every search for
+an Instagram story saver had nothing of ours to match on — while the batch
+story and highlight saver has shipped the whole time. A language that runs long
+drops from the end of that list rather than compressing all four, which is why
+the Dutch name stops at downloading stories and the Japanese one has room to
+say 足跡なし as well.
 
 The name shipped in the manifest is localized: Chrome shows the visitor's own
 language from `public/_locales/<lang>/messages.json` (34 languages), generated
@@ -47,6 +55,11 @@ IGFocus puts Instagram on your terms. It is a set of switches — thirty-seven o
 them — that take away the parts you did not come for, stop the parts that report
 back on you, and tell you what the rest of it is costing you. Everything is off
 until you turn it on, and every switch is reversible.
+
+Hide the feed. Watch stories anonymously, with the view receipt stopped before
+it leaves your browser. Read DMs without sending "Seen". Save a story, a Reel, a
+photo or a whole highlight to your own machine at full resolution. See your
+Instagram screen time for the day, and set a daily limit you can actually keep.
 
 FOCUS & SCREEN TIME — the number nobody shows you
 • See how long you actually spend on Instagram each day, drawn as a week
