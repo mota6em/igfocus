@@ -31,7 +31,7 @@ import { Column } from '@/src/components/Column';
 import { CategoryCard } from '@/src/components/CategoryCard';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
 import { FocusMeter } from '@/src/components/FocusMeter';
-import { PartnersCard } from '@/src/components/PartnersCard';
+import { FoundersWall } from '@/src/components/FoundersWall';
 import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
@@ -365,7 +365,7 @@ export default function App() {
           )}
         </>
       )}
-      <PartnersCard lang={lang} />
+      <FoundersWall lang={lang} />
 
       {logOpen ? (
         <UnsendLog

@@ -41,14 +41,17 @@ them permanent, all of them yours.
   ads. Settings live in your own browser profile. The whole thing is readable in
   an afternoon, and you're reading it now.
 
-### Support the project
+### The founders wall
 
-IGFocus is free and always will be. If it saved you an hour of scrolling, put
-something behind it — **[PayPal](https://paypal.me/mota6em)**,
-**[Revolut](https://revolut.me/mota6em)** or
-**[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em`. Put your Instagram
-`@handle` in the payment note and you can take one of the three seats on the
-partners board inside the popup. 👑
+There are three numbered seats at the bottom of the popup, and everyone who
+opens IGFocus sees who is in them. Two are open. Any amount takes one —
+**[PayPal](https://paypal.me/mota6em)**, **[Revolut](https://revolut.me/mota6em)**
+or **[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em` — and the Instagram
+`@handle` in the payment note is the whole application. The seat is yours in the
+next release. 👑
+
+The extension itself is free and always will be. Nothing is behind the wall; it
+is a wall, not a gate.
 
 ## Running it
 
@@ -98,7 +101,7 @@ src/
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
     chat.ts         reading a DM thread out of a response, pure
-    support.ts      donations, the partners board, and the DM to @getigfocus
+    support.ts      the founders wall, its seats, and the DM to @getigfocus
     presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
   lib/
@@ -129,8 +132,8 @@ tools/
   check-marks.mjs     boots the content script and proves a profile grid is
                     never mistaken for a post, the story tray is found without
                     its rings, and a badge is taken pill and all
-  check-support.mjs   what may be shown as a partner's picture, and every case
-                    the DM draft has to decline
+  check-support.mjs   what may be shown as a partner's picture, which seat the
+                    wall offers next, and every case the DM draft declines
   check-mp3.mjs       encodes real audio and reads the frame headers back
   check-chat.mjs      reads real Direct payloads; proves the archive is inert
   check-archive.mjs   opens a generated archive and uses every control in it
@@ -809,11 +812,20 @@ element is a message row, and which side of the thread it sits on, carry the
 same "written against the current DOM, not verified against a live session"
 caveat as everything else here.
 
-The partners board in `src/config/support.ts` is filled in by hand per release
+The founders wall in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat
-is shown empty rather than padded out with an invented name. The board is
+is shown empty rather than padded out with an invented name. The wall is
 redrawn with each release and says so in the popup, so nobody waits on a seat
 that only changes when a new version ships.
+
+The wall replaced a board of names sitting above a "Fuel the rebellion" button
+in the footer, which was two asks in a row and put a donation prompt in the last
+line of the popup. What is there now is one thing: the seats, numbered, with the
+open ones labelled open, and the payment methods behind whichever seat is next —
+so the button says "Claim seat 2" rather than "Donate", and the ask is attached
+to the thing it buys. `openSeat` is the one number the UI needs; when all three
+are taken it returns null and the button offers the only thing left, which is
+the top seat.
 
 ### Giving a partner a picture
 

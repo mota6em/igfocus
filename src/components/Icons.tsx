@@ -178,6 +178,11 @@ export const Icons = {
       <path d="M10.4 3.4a1.6 1.6 0 0 0-1.6-1.6H4.2a1.6 1.6 0 0 0-1.6 1.6v4.6a1.6 1.6 0 0 0 1.6 1.6" />
     </Svg>
   ),
+  plus: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M8 3.2v9.6M3.2 8h9.6" />
+    </Svg>
+  ),
   crown: (p: IconProps) => (
     <Svg {...p}>
       <path d="M2.4 12.1h11.2M2.4 12.1 1.5 4.6l3.4 2.5L8 2.6l3.1 4.5 3.4-2.5-.9 7.5" />

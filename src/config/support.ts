@@ -73,6 +73,23 @@ export function formatUsd(usd: number): string {
 }
 export const PARTNER_SEATS = 3;
 
+/**
+ * The lowest-numbered seat nobody is sitting in, or null when all of them are
+ * taken.
+ *
+ * The wall says "Claim seat 2" rather than "Donate", so the one number the UI
+ * needs is which seat is actually next — and it is a 1-based seat number,
+ * because that is what is printed on the seat.
+ */
+export function openSeat(partners: Partner[] = PARTNERS, seats = PARTNER_SEATS): number | null {
+  return partners.length >= seats ? null : partners.length + 1;
+}
+
+/** What the top seat cost, for the line that says what taking it would take. */
+export function topSeatUsd(partners: Partner[] = PARTNERS): number {
+  return partners.reduce((most, partner) => Math.max(most, partner.usd), 0);
+}
+
 export const PARTNER_DIR = '/partners';
 export const PARTNER_FILE_TYPES = ['jpg', 'png'] as const;
 

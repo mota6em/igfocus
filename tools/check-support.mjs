@@ -113,6 +113,28 @@ console.log('\nthe picture bundled for a partner');
   );
 }
 
+console.log('\nwhich seat is next');
+
+/*
+ * The wall says "Claim seat 2", not "Donate", so the number on the button is
+ * the one thing about it that can be wrong — and the one case worth pinning
+ * down is a full wall, where there is no seat left to name and the button has
+ * to offer the only thing still for sale.
+ */
+{
+  const seat = (n) => Array.from({ length: n }, (_, i) => ({ handle: `a${i}`, usd: 10 }));
+  check(support.openSeat([], 3) === 1, 'an empty wall offers the first seat');
+  check(support.openSeat(seat(1), 3) === 2, 'one taken, and the next one is offered');
+  check(support.openSeat(seat(3), 3) === null, 'a full wall offers no seat at all');
+  check(support.openSeat(support.PARTNERS) !== 0, 'the shipped board resolves to a seat or to null');
+
+  check(support.topSeatUsd([]) === 0, 'nothing pledged is nothing to beat');
+  check(
+    support.topSeatUsd([{ handle: 'a', usd: 5 }, { handle: 'b', usd: 40 }]) === 40,
+    'and what it takes to beat the top is the top, not the last one listed',
+  );
+}
+
 console.log('\nthe opening line lands in the box');
 
 /** A DM thread with Instagram's composer in it, and a draft waiting. */

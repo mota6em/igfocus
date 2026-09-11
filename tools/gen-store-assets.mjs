@@ -136,7 +136,7 @@ const PHONE = ICON(
 const CAM = ICON('<rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-3.5v9L15 13"/>');
 
 const popup = (query = '') =>
-  `<div class="card"><iframe src="./popup-real.html${query}" width="760" height="660"></iframe></div>`;
+  `<div class="card"><iframe src="./popup-real.html${query}" width="720" height="600"></iframe></div>`;
 
 const mediaPhoto = (width, height) => `
   <div class="photo" style="width:${width}px;height:${height}px">
@@ -156,7 +156,7 @@ const SHOT_LIST = [
     size: '1280,800',
     body: `<div class="stage">
       <h1>Instagram, on your terms</h1>
-      <p class="sub">Thirty-three switches in one panel. Nothing phones home, nothing is tracked, and everything is off until you turn it on.</p>
+      <p class="sub">Thirty-seven switches in one panel. Nothing phones home, nothing is tracked, and everything is off until you turn it on.</p>
       ${popup()}
     </div>`,
   },
@@ -174,7 +174,7 @@ const SHOT_LIST = [
     size: '1280,800',
     body: `<div class="stage">
       <h1>One click, and the noise is gone</h1>
-      <p class="sub">Presets for the usual cases, or thirty-three switches if you would rather draw the line yourself. Every one of them is reversible.</p>
+      <p class="sub">Presets for the usual cases, or thirty-seven switches if you would rather draw the line yourself. Every one of them is reversible.</p>
       ${popup('?preset=quiet')}
     </div>`,
   },

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { DM_TOPICS, IG_HANDLE, LINKS, dmStarterKey, dmUrl } from '@/src/config/support';
 import { t } from '@/src/lib/i18n';
 import { dmDraftItem, type LangCode } from '@/src/lib/storage';
-import { DonateMenu } from './DonateMenu';
 import { Icons } from './Icons';
 
 interface FooterProps {
@@ -89,8 +88,6 @@ export function Footer({ lang, status }: FooterProps) {
           </button>
         ))}
       </div>
-
-      <DonateMenu lang={lang} />
     </footer>
   );
 }
