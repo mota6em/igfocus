@@ -2,11 +2,31 @@
 export const LINKS = {
   contribute: 'https://github.com/mota6em/igfocus',
   privacy: 'https://motasem.dev/igfocus/privacy',
+  /** Where a review is written, per store. The Chrome one is the listing's own id. */
+  reviewChrome: 'https://chromewebstore.google.com/detail/pbebpecodjdihghkhpeeokidjjdbhafp/reviews',
+  reviewFirefox: 'https://addons.mozilla.org/firefox/addon/igfocus/reviews/',
+  reviewEdge: 'https://microsoftedge.microsoft.com/addons/search/igfocus',
   /** The wall, as a file anyone can read: the list below is the ledger. */
   ledger: 'https://github.com/mota6em/igfocus/blob/main/src/config/support.ts',
 } as const;
 
 export const IG_HANDLE = 'getigfocus';
+
+/** A week in is when the one request for a review is made, and never before. */
+export const REVIEW_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Whether the popup should ask for a review: a week in, not yet asked, and something on. */
+export function reviewDue(installedAt: number, asked: boolean, anythingOn: boolean, now: number): boolean {
+  if (asked || !anythingOn || installedAt <= 0) return false;
+  return now - installedAt >= REVIEW_AFTER_MS;
+}
+
+/** The store this build was made for decides where the review link goes. */
+export function reviewUrl(browserName: string): string {
+  if (browserName === 'firefox') return LINKS.reviewFirefox;
+  if (browserName === 'edge') return LINKS.reviewEdge;
+  return LINKS.reviewChrome;
+}
 
 export const DM_TOPICS = ['support', 'request', 'contact'] as const;
 

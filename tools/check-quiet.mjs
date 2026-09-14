@@ -37,6 +37,18 @@ const built = await build({
 
 const code = built.outputFiles[0].text;
 
+const features = await build({
+  entryPoints: ['src/config/features.ts'],
+  bundle: true,
+  write: false,
+  format: 'esm',
+  platform: 'node',
+  alias: { '@': process.cwd() },
+});
+const { DEFAULT_SETTINGS } = await import(
+  `data:text/javascript;base64,${Buffer.from(features.outputFiles[0].text).toString('base64')}`
+);
+
 let failures = 0;
 
 function check(passed, label, note = '') {
@@ -46,7 +58,13 @@ function check(passed, label, note = '') {
 
 const settle = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function page({ url = 'https://www.instagram.com/', settings = {}, lang = 'en', body = '' }) {
+async function page({
+  url = 'https://www.instagram.com/',
+  settings = {},
+  lang = 'en',
+  body = '',
+  firstRunDone = true,
+}) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.forwardTo(console, { jsdomErrors: 'none' });
   virtualConsole.on('jsdomError', (error) => {
@@ -70,7 +88,7 @@ async function page({ url = 'https://www.instagram.com/', settings = {}, lang = 
       },
     },
   };
-  window.__igfState = { enabled: true, settings, lang, pausedUntil: 0 };
+  window.__igfState = { enabled: true, settings, lang, pausedUntil: 0, firstRunDone };
 
   window.eval(code);
   await window.__content.main();
@@ -211,6 +229,84 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
   await p.storage.enabledItem.setValue(false);
   await p.settle();
   check(p.card() === null, 'switching IGFocus off removes the card');
+}
+
+console.log('\nthe first visit');
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
+  check(p.card() !== null, 'nothing on, first visit: the card offers Quiet');
+  check(
+    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'IGFocus is installed.',
+    'and says the extension is installed',
+  );
+  check(p.on(), 'with the hiding classes on, since nothing is hidden yet');
+
+  p.card()?.querySelector('button.igf-quiet-primary')?.click();
+  await p.settle();
+  const after = p.storage.state.settings;
+  check(
+    after.disableRecommendations === true && after.disableReels === true && after.hideStoriesHome === true,
+    'one tap switches Quiet on',
+  );
+  check(after.disableFeed === false && after.ghostMode === false, 'and nothing else');
+  check(p.storage.state.firstRunDone === true, 'the card is answered for good');
+  check(
+    p.card() === null || p.card()?.querySelector('.igf-quiet-title')?.textContent !== 'IGFocus is installed.',
+    'and does not stand on the page any more',
+  );
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
+  p.card()?.querySelectorAll('button.igf-quiet-button')[1]?.click();
+  await p.settle();
+  check(p.storage.state.firstRunDone === true, '"not now" answers it too');
+  check(p.card() === null, 'and takes the card down');
+  check(
+    Object.keys(p.storage.state.settings).every((key) => p.storage.state.settings[key] === DEFAULT_SETTINGS[key]),
+    'without switching anything on',
+  );
+}
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/direct/inbox/',
+    settings: { ...DEFAULT_SETTINGS },
+    firstRunDone: false,
+    body: '<main>inbox</main>',
+  });
+  check(p.card() === null, 'somebody who landed in a DM is not asked');
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS, ghostMode: true }, firstRunDone: false, body: home });
+  check(p.card() === null, 'once anything is on, the offer is moot');
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: true, body: home });
+  check(p.card() === null, 'and it is never shown twice');
+}
+
+console.log('\nthe count of receipts stopped');
+
+{
+  const p = await page({ settings: { ghostMode: true, blockDmSeen: true }, body: home });
+  // jsdom never fills in `event.source`, so the page world's message is
+  // dispatched by hand with the window as its source, as a browser would.
+  const fromPage = (data) =>
+    p.window.dispatchEvent(new p.window.MessageEvent('message', { data, source: p.window }));
+  fromPage({ source: 'igfocus:ghost:blocked', n: 1 });
+  fromPage({ source: 'igfocus:ghost:blocked', n: 2 });
+  fromPage({ source: 'igfocus:ghost:blocked', n: 9999 });
+  fromPage({ source: 'igfocus:ghost:blocked', n: 'lots' });
+  p.window.postMessage({ source: 'igfocus:ghost:blocked', n: 5 }, '*');
+  await p.settle(1700);
+  const counts = p.sent.filter((message) => message?.type === 'igfocus:ghost:count');
+  check(counts.length === 1, 'the page-world reports are batched into one message');
+  check(counts[0]?.n === 1 + 2 + 20 + 1, 'each capped, a bad number counting as one', ` (${counts[0]?.n})`);
+  check(!counts.some((message) => message.n === 5), 'and a message from anywhere but the page itself is ignored');
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} check(s) failed`);

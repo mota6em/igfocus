@@ -137,14 +137,18 @@ function standIn(js, css) {
         var week = function (minutes) {
           data.local.focusDays = {};
           minutes.forEach(function (m, i) {
-            data.local.focusDays[key(6 - i)] = { ms: m * 60000, px: Math.round((i === 6 ? 412 : 200) * 96 / 0.0254) };
+            data.local.focusDays[key(minutes.length - 1 - i)] = { ms: m * 60000, px: Math.round((i === minutes.length - 1 ? 412 : 200) * 96 / 0.0254) };
           });
         };
         if (preset === 'on') {
           data.sync.settings = Object.assign({}, quiet, {
             ghostMode: true, focusTimer: true, focusLimit: '30', focusCounter: true,
           });
-          week([52, 44, 18, 27, 61, 12, 12]);
+          // Two weeks, so the panel has a last week to compare this one with,
+          // and a week of receipts Ghost Mode has stopped.
+          week([70, 55, 64, 48, 71, 39, 60, 52, 44, 18, 27, 61, 12, 12]);
+          data.local.ghostBlocked = {};
+          [9, 4, 7, 6, 8, 5, 2].forEach(function (n, i) { data.local.ghostBlocked[key(6 - i)] = n; });
         }
         if (preset === 'ghost') {
           data.sync.settings = Object.assign({}, quiet, {
@@ -1072,6 +1076,49 @@ const tiles = () => [
 ];
 
 // ---------------------------------------------------------------------------
+// The reel
+// ---------------------------------------------------------------------------
+
+/*
+ * The store's promo video is a YouTube link, so it has to be recorded rather
+ * than rendered here — but the thing to record can be. This page plays the
+ * five screenshots as five scenes, six seconds each, crossfading, with a thin
+ * bar along the bottom counting the thirty seconds down. Open it at exactly
+ * 1280×800 (a Chrome window with `--window-size=1280,800 --app=<url>`), start
+ * a screen recording, reload, and stop it when the bar is full.
+ */
+const SCENE_MS = 6000;
+
+function reel(shots) {
+  const total = shots.length * SCENE_MS;
+  const scenes = shots
+    .map(
+      (shot, index) => `<div class="scene-frame" style="animation-delay:${index * SCENE_MS}ms">${shot.body}</div>`,
+    )
+    .join('\n');
+  return `<!doctype html><html><head>${HEAD}<style>
+  html, body { width: 1280px; height: 800px; overflow: hidden; background: #0d0b13; }
+  .scene-frame {
+    position: absolute; inset: 0; opacity: 0;
+    animation: reel-scene ${total}ms linear forwards;
+  }
+  .scene-frame .stage { transform: scale(1); }
+  @keyframes reel-scene {
+    0% { opacity: 0; transform: translateY(6px); }
+    ${((400 / total) * 100).toFixed(3)}% { opacity: 1; transform: none; }
+    ${(((SCENE_MS - 400) / total) * 100).toFixed(3)}% { opacity: 1; transform: none; }
+    ${((SCENE_MS / total) * 100).toFixed(3)}% { opacity: 0; transform: translateY(-6px); }
+    100% { opacity: 0; }
+  }
+  .reel-bar {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: 0;
+    background: var(--accent-2); animation: reel-bar ${total}ms linear forwards;
+  }
+  @keyframes reel-bar { to { width: 100%; } }
+</style></head><body>${scenes}<div class="reel-bar"></div></body></html>`;
+}
+
+// ---------------------------------------------------------------------------
 // Staging, serving, rendering, checking
 // ---------------------------------------------------------------------------
 
@@ -1223,6 +1270,8 @@ const wanted = only.length ? all.filter((shot) => only.some((name) => shot.file.
 for (const shot of all) {
   fs.writeFileSync(path.join(SHOTS, shot.file.replace(/\.png$/, '.html')), page(shot.body));
 }
+fs.writeFileSync(path.join(SHOTS, 'video.html'), reel(shotsList()));
+console.log('wrote store/shots/video.html — the thirty-second reel, to screen-record at 1280×800');
 
 const server = await serve();
 try {
@@ -1234,5 +1283,10 @@ try {
     console.log(`wrote store/assets/${shot.file}  ${width}×${height}  ${(bytes / 1024).toFixed(0)} kB`);
   }
 } finally {
-  server?.close();
+  // `SHOT_HOLD=1` keeps the server up so the reel can be opened and recorded.
+  if (process.env.SHOT_HOLD && server) {
+    console.log(`holding http://localhost:${PORT}/video.html open — Ctrl+C to stop`);
+  } else {
+    server?.close();
+  }
 }

@@ -116,6 +116,31 @@ export interface DayPoint extends DayUsage {
 export function recentDays(days: FocusDays, today: string, count = WEEK_DAYS): DayPoint[] {
   return daysUpTo(today, count).map((key) => ({ key, today: key === today, ...usageOf(days, key) }));
 }
+/**
+ * This week against last: the seven days ending today, and the seven before
+ * them. `change` is the share by which this week is up or down on last —
+ * negative is less — and null while there is no last week to compare with.
+ */
+export interface WeekComparison {
+  thisWeek: number;
+  lastWeek: number;
+  change: number | null;
+}
+
+export function compareWeeks(days: FocusDays, today: string): WeekComparison {
+  const fortnight = daysUpTo(today, WEEK_DAYS * 2);
+  const sum = (keys: string[]) => keys.reduce((total, key) => total + usageOf(days, key).ms, 0);
+  const lastWeek = sum(fortnight.slice(0, WEEK_DAYS));
+  const thisWeek = sum(fortnight.slice(WEEK_DAYS));
+  const change = lastWeek > 0 ? (thisWeek - lastWeek) / lastWeek : null;
+  return { thisWeek, lastWeek, change };
+}
+
+/** The last seven days of a per-day count, added up. */
+export function weekCount(days: Record<string, number>, today: string): number {
+  return daysUpTo(today, WEEK_DAYS).reduce((total, key) => total + (days[key] ?? 0), 0);
+}
+
 export function limitMsOf(value: unknown): number {
   const minutes = Number(typeof value === 'string' || typeof value === 'number' ? value : '');
   if (!Number.isFinite(minutes) || minutes <= 0) return 0;

@@ -8,6 +8,7 @@ export const AUTOLIKE_STATS = 'igfocus:autolike:stats';
 export const MEDIA_SAVE = 'igfocus:media:save';
 export const PARTNER_AVATAR = 'igfocus:partner:avatar';
 export const FOCUS_TICK = 'igfocus:focus:tick';
+export const GHOST_COUNT = 'igfocus:ghost:count';
 
 export interface ClaimMessage {
   type: typeof AUTOLIKE_CLAIM;
@@ -35,6 +36,12 @@ export interface FocusTickMessage {
   type: typeof FOCUS_TICK;
   /** CSS pixels scrolled since this tab last reported in. */
   px: number;
+}
+
+/** Receipts Ghost Mode stopped in this tab since it last reported. */
+export interface GhostCountMessage {
+  type: typeof GHOST_COUNT;
+  n: number;
 }
 
 /** Today's running totals, as the one place that keeps them sees it. */

@@ -12,6 +12,7 @@ import {
   accrueTick,
   addUsage,
   dayKey,
+  daysUpTo,
   trimDays,
   usageOf,
   type TickOwner,
@@ -21,6 +22,8 @@ import {
   autoLikeStatsItem,
   enabledItem,
   focusDaysItem,
+  ghostBlockedItem,
+  installedAtItem,
   langItem,
   partnerAvatarsItem,
   settingsItem,
@@ -31,6 +34,7 @@ import {
   AUTOLIKE_COMMIT,
   AUTOLIKE_STATS,
   FOCUS_TICK,
+  GHOST_COUNT,
   MEDIA_SAVE,
   OPEN_POPUP,
   PARTNER_AVATAR,
@@ -53,6 +57,8 @@ export default defineBackground(() => {
       void partnerAvatar((message as { handle?: string }).handle ?? '').then(sendResponse);
     else if (type === FOCUS_TICK)
       void focusTick((message as { px?: number }).px ?? 0, sender.tab?.id).then(sendResponse);
+    else if (type === GHOST_COUNT)
+      void ghostCount((message as { n?: number }).n ?? 0).then(sendResponse);
     else sendResponse(undefined);
 
     return true;
@@ -61,7 +67,10 @@ export default defineBackground(() => {
   void syncGhostRules();
   browser.runtime.onInstalled.addListener((details) => {
     void syncGhostRules();
-    if (details.reason === 'install') void welcome();
+    if (details.reason === 'install') {
+      void installedAtItem.setValue(Date.now());
+      void welcome();
+    }
   });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
   enabledItem.watch(() => void syncGhostRules());
@@ -77,11 +86,12 @@ async function welcome() {
 }
 
 async function openSettings() {
-  const action = browser.action as typeof browser.action & {
-    openPopup?: () => Promise<void>;
-  };
+  // `action` in MV3; `browserAction` in the MV2 build Firefox gets.
+  const action = (browser.action ?? browser.browserAction) as
+    | (typeof browser.action & { openPopup?: () => Promise<void> })
+    | undefined;
   try {
-    if (action.openPopup) {
+    if (action?.openPopup) {
       await action.openPopup();
       return;
     }
@@ -267,6 +277,33 @@ function focusTick(px: number, tabId: number | undefined): Promise<FocusTickRepl
 
     const day = usageOf(days, today);
     return { day: today, ms: day.ms, px: day.px };
+  });
+}
+
+/*
+ * Receipts stopped, added to today's total. Sixty days are kept, like the
+ * minutes, and the popup sums the last seven. Each report is capped so a page
+ * posting to its own window cannot write a headline into the popup.
+ */
+const GHOST_KEEP_DAYS = 60;
+const GHOST_REPORT_CAP = 200;
+
+function ghostCount(raw: number): Promise<{ today: number }> {
+  return serialize(async () => {
+    const n = Number.isFinite(raw) ? Math.min(Math.max(0, Math.floor(raw)), GHOST_REPORT_CAP) : 0;
+    const today = dayKey(Date.now());
+    const days = await ghostBlockedItem.getValue();
+    if (n > 0) {
+      const next: Record<string, number> = {};
+      const keep = new Set(daysUpTo(today, GHOST_KEEP_DAYS));
+      for (const [day, count] of Object.entries(days)) {
+        if (keep.has(day)) next[day] = count;
+      }
+      next[today] = (next[today] ?? 0) + n;
+      await ghostBlockedItem.setValue(next);
+      return { today: next[today] };
+    }
+    return { today: days[today] ?? 0 };
   });
 }
 

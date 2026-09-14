@@ -45,8 +45,10 @@ const {
   accrueTick,
   actionOf,
   addUsage,
+  compareWeeks,
   dayKey,
   daysUpTo,
+  weekCount,
   formatDistance,
   formatDuration,
   limitMsOf,
@@ -224,6 +226,31 @@ console.log('\nthe limit');
   const tomorrow = stateFor(again, '2026-09-09');
   report(tomorrow.snoozes === 0 && tomorrow.snoozeUntil === 0, 'a new day starts with a clean slate');
   report(snoozing(again, '2026-09-09', now + MIN) === false, "…and yesterday's snooze does not carry into it");
+}
+
+console.log('\nthis week against last');
+
+{
+  const MIN = 60_000;
+  const today = '2026-03-20';
+  const fortnight = daysUpTo(today, 14);
+  const days = {};
+  fortnight.slice(0, 7).forEach((key) => { days[key] = { ms: 60 * MIN, px: 0 }; });
+  fortnight.slice(7).forEach((key) => { days[key] = { ms: 30 * MIN, px: 0 }; });
+  const halved = compareWeeks(days, today);
+  report(halved.thisWeek === 7 * 30 * MIN && halved.lastWeek === 7 * 60 * MIN, 'both weeks add up');
+  report(halved.change === -0.5, 'and half the minutes reads as fifty percent less', ` (${halved.change})`);
+
+  const fresh = compareWeeks({ [today]: { ms: 12 * MIN, px: 0 } }, today);
+  report(fresh.thisWeek === 12 * MIN && fresh.change === null, 'a first week has nothing to compare with');
+
+  const before = { '2026-03-01': { ms: 90 * MIN, px: 0 } };
+  report(compareWeeks(before, today).lastWeek === 0, 'and a fortnight ago is not last week');
+
+  const counts = {};
+  daysUpTo(today, 9).forEach((key, index) => { counts[key] = index + 1; });
+  report(weekCount(counts, today) === 3 + 4 + 5 + 6 + 7 + 8 + 9, 'a week of counts is the last seven days only');
+  report(weekCount({}, today) === 0, 'and nothing counted is nought');
 }
 
 console.log('\nthe streak');

@@ -1,13 +1,15 @@
 import './style.css';
 import {
   enabledItem,
+  firstRunDoneItem,
   langItem,
   pausedUntilItem,
   settingsItem,
   withDefaults,
 } from '@/src/lib/storage';
-import { GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/src/config/ghost';
-import { FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
+import { GHOST_BLOCKED, GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/src/config/ghost';
+import { DEFAULT_SETTINGS, FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
+import { MODE_BY_ID, setMode } from '@/src/config/modes';
 import {
   HARVEST_CONFIG,
   HARVEST_READY,
@@ -18,10 +20,19 @@ import {
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from '@/src/config/media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from '@/src/config/chat';
 import { PAUSE_MS, quietCopy, quietText, type QuietPage } from '@/src/config/quiet-copy';
-import { OPEN_POPUP } from '@/src/lib/messages';
+import { GHOST_COUNT, OPEN_POPUP } from '@/src/lib/messages';
 import type { LangCode } from '@/src/lib/i18n';
 
 const TAB_TITLE = 'IGFocus';
+
+/** The logomark, as `src/components/Logo.tsx` draws it, for the cards. */
+const MARK_SVG = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+       stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6" />
+    <path d="M6.6 12c1.9-2.7 3.7-4 5.4-4s3.5 1.3 5.4 4c-1.9 2.7-3.7 4-5.4 4s-3.5-1.3-5.4-4Z" />
+    <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+  </svg>`;
 
 /*
  * One value per frame, per load, shared by both page-world scripts. Neither of
@@ -49,6 +60,7 @@ export default defineContentScript({
     let lang: LangCode = 'en';
     let pausedUntil = 0;
     let pauseTimer: ReturnType<typeof setTimeout> | null = null;
+    let firstRunDone = true;
     let siteTitle = '';
 
     /*
@@ -526,8 +538,9 @@ export default defineContentScript({
      * sibling on <body> does not inherit.
      */
     const QUIET_ID = 'igf-quiet';
+    type CardKind = QuietPage | 'first';
     let quiet: HTMLElement | null = null;
-    let quietPageShown: QuietPage | null = null;
+    let quietPageShown: CardKind | null = null;
 
     function quietPage(): QuietPage | null {
       if (!active()) return null;
@@ -536,6 +549,82 @@ export default defineContentScript({
       if (path.startsWith('/explore') && settings.disableExplore === true) return 'explore';
       if (path.startsWith('/reels') && settings.disableReels === true) return 'reels';
       return null;
+    }
+
+    /*
+     * The first visit after install, before anything is on: the same card,
+     * offering Quiet. It stands on the home page only — somebody who landed
+     * in a DM did not come to be asked anything — and once answered either
+     * way it is never shown again. Switching anything on from the popup
+     * answers it too.
+     */
+    function firstRunWanted(): boolean {
+      if (!enabled || firstRunDone || location.pathname !== '/') return false;
+      return FEATURES.every((feature) => settings[feature.id] === DEFAULT_SETTINGS[feature.id]);
+    }
+
+    function cardKind(): CardKind | null {
+      return quietPage() ?? (firstRunWanted() ? 'first' : null);
+    }
+
+    function buildFirstRun(): HTMLElement {
+      const copy = quietCopy(lang);
+      const node = document.createElement('section');
+      node.id = QUIET_ID;
+      node.className = 'igf-quiet';
+      node.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      node.setAttribute('aria-label', copy.first.title);
+
+      const mark = document.createElement('span');
+      mark.className = 'igf-quiet-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = MARK_SVG;
+
+      const by = document.createElement('p');
+      by.className = 'igf-quiet-by';
+      by.textContent = 'IGFocus';
+
+      const title = document.createElement('h2');
+      title.className = 'igf-quiet-title';
+      title.textContent = copy.first.title;
+
+      const body = document.createElement('p');
+      body.className = 'igf-quiet-body';
+      body.textContent = copy.first.body;
+
+      const row = document.createElement('div');
+      row.className = 'igf-quiet-row';
+
+      const start = document.createElement('button');
+      start.type = 'button';
+      start.className = 'igf-quiet-button igf-quiet-primary';
+      start.textContent = copy.first.start;
+      start.addEventListener('click', () => {
+        void Promise.all([
+          settingsItem.setValue(setMode(settings, MODE_BY_ID.quiet, true)),
+          firstRunDoneItem.setValue(true),
+        ]);
+      });
+
+      const later = document.createElement('button');
+      later.type = 'button';
+      later.className = 'igf-quiet-button';
+      later.textContent = copy.first.later;
+      later.addEventListener('click', () => {
+        void firstRunDoneItem.setValue(true);
+      });
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'igf-quiet-link';
+      open.textContent = copy.settings;
+      open.addEventListener('click', () => {
+        void browser.runtime.sendMessage({ type: OPEN_POPUP });
+      });
+
+      row.append(start, later);
+      node.append(mark, by, title, body, row, open);
+      return node;
     }
 
     function buildQuiet(page: QuietPage): HTMLElement {
@@ -550,13 +639,7 @@ export default defineContentScript({
       const mark = document.createElement('span');
       mark.className = 'igf-quiet-mark';
       mark.setAttribute('aria-hidden', 'true');
-      mark.innerHTML = `
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
-             stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6" />
-          <path d="M6.6 12c1.9-2.7 3.7-4 5.4-4s3.5 1.3 5.4 4c-1.9 2.7-3.7 4-5.4 4s-3.5-1.3-5.4-4Z" />
-          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
-        </svg>`;
+      mark.innerHTML = MARK_SVG;
 
       const by = document.createElement('p');
       by.className = 'igf-quiet-by';
@@ -613,7 +696,7 @@ export default defineContentScript({
     }
 
     function mountQuiet() {
-      const page = quietPage();
+      const page = cardKind();
       if (!page) {
         quiet?.remove();
         quiet = null;
@@ -622,7 +705,7 @@ export default defineContentScript({
       }
       if (!quiet || quietPageShown !== page) {
         quiet?.remove();
-        quiet = buildQuiet(page);
+        quiet = page === 'first' ? buildFirstRun() : buildQuiet(page);
         quietPageShown = page;
       }
       const host = document.body ?? document.documentElement;
@@ -701,18 +784,22 @@ export default defineContentScript({
       );
     }
 
+    const countBlocked = ghostCounter();
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const asked = (event.data as { source?: string } | null)?.source;
+      const data = event.data as { source?: string; n?: unknown } | null;
+      const asked = data?.source;
       if (asked === GHOST_READY) broadcastGhost();
       if (asked === HARVEST_READY) broadcastHarvest();
+      if (asked === GHOST_BLOCKED) countBlocked(data?.n);
     });
 
-    [enabled, settings, lang, pausedUntil] = await Promise.all([
+    [enabled, settings, lang, pausedUntil, firstRunDone] = await Promise.all([
       enabledItem.getValue(),
       settingsItem.getValue().then(withDefaults),
       langItem.getValue(),
       pausedUntilItem.getValue(),
+      firstRunDoneItem.getValue(),
     ]);
     settingsLoaded = true;
     armPauseTimer();
@@ -776,6 +863,10 @@ export default defineContentScript({
       armPauseTimer();
       onSettingsChanged();
     });
+    firstRunDoneItem.watch((value) => {
+      firstRunDone = value === true;
+      runPasses();
+    });
     langItem.watch((value) => {
       lang = value;
       quietPageShown = null;
@@ -797,10 +888,35 @@ function hexToTriplet(hex: string): string {
   if (Number.isNaN(value) || full.length !== 6) return '';
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
 }
+/*
+ * Receipts the page world stopped, handed to the background a batch at a
+ * time. The background keeps the day's total; a tab only ever says "and
+ * three more". Anything that is not a small positive number is ignored — the
+ * page can post to its own window, and a count is the one thing it could
+ * inflate, so it is capped per message.
+ */
+function ghostCounter(): (n: unknown) => void {
+  let pending = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  return (raw) => {
+    const n = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(Math.max(0, Math.floor(raw)), 20) : 1;
+    if (n === 0) return;
+    pending += n;
+    if (timer !== null) return;
+    timer = setTimeout(() => {
+      const count = pending;
+      pending = 0;
+      timer = null;
+      browser.runtime.sendMessage({ type: GHOST_COUNT, n: count }).catch(() => undefined);
+    }, 1500);
+  };
+}
+
 async function runGhostBridge() {
   let enabled = true;
   let settings: Settings = {};
   let loaded = false;
+  const countBlocked = ghostCounter();
 
   function broadcast() {
     if (!loaded) return;
@@ -818,7 +934,9 @@ async function runGhostBridge() {
     if (event.source !== window) return;
     // Ghost Mode only. A subframe has no downloader and no exporter to feed, so
     // its harvester is never armed and stays inert for the life of the frame.
-    if ((event.data as { source?: string } | null)?.source !== GHOST_READY) return;
+    const data = event.data as { source?: string; n?: unknown } | null;
+    if (data?.source === GHOST_BLOCKED) countBlocked(data.n);
+    if (data?.source !== GHOST_READY) return;
     broadcast();
   });
 

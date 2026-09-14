@@ -10,6 +10,7 @@
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
     "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
     "check:ghost": "node tools/check-ghost.mjs",
     "check:ghost:runtime": "node tools/check-ghost-runtime.mjs",

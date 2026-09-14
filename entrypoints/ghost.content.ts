@@ -1,4 +1,5 @@
 import {
+  GHOST_BLOCKED,
   GHOST_CHANNEL,
   GHOST_CONFIG,
   GHOST_READY,
@@ -127,26 +128,39 @@ function workerInterceptor(config: {
             .text()
             .then(
               function (text: string) {
-                return blocked(url, text.slice(0, config.maxScan)) ? okResponse() : nativeFetch(input, init);
+                if (!blocked(url, text.slice(0, config.maxScan))) return nativeFetch(input, init);
+                stopped();
+                return okResponse();
               },
               function () {
                 return nativeFetch(input, init);
               },
             );
         }
-        if (blocked(url, body)) return Promise.resolve(okResponse());
+        if (blocked(url, body)) {
+          stopped();
+          return Promise.resolve(okResponse());
+        }
       } catch (error) {
       }
       return nativeFetch(input, init);
     };
   }
+  var channel: BroadcastChannel | null = null;
   try {
-    var channel = new BroadcastChannel(config.channel);
+    channel = new BroadcastChannel(config.channel);
     channel.onmessage = function (event: MessageEvent) {
       var ids = event && event.data && (event.data as { signals?: unknown }).signals;
       if (Array.isArray(ids)) active = toSet(ids.map(String));
     };
   } catch (error) {
+  }
+  /* A worker has no window to tell; the page's half listens on the channel. */
+  function stopped() {
+    try {
+      if (channel) channel.postMessage({ blocked: 1 });
+    } catch (error) {
+    }
   }
 }
 
@@ -195,6 +209,18 @@ export default defineContentScript({
       if (!frame) return false;
       return armedFor((matcher) => matcher.sockets.some((pattern) => pattern.test(frame)));
     }
+    /*
+     * One message per stopped receipt, to the isolated world, which keeps
+     * the count. The number is all that crosses: which endpoint, which
+     * thread, which story stays in the page where it was.
+     */
+    function stopped(n = 1) {
+      try {
+        window.postMessage({ source: GHOST_BLOCKED, n }, SAME_ORIGIN);
+      } catch {
+      }
+    }
+
     function worthWaitingFor(url: string): boolean {
       if (SHARED_ENDPOINTS.test(url)) return true;
       return MATCHERS.some((matcher) => matcher.urls.some((pattern) => pattern.test(url)));
@@ -240,7 +266,10 @@ export default defineContentScript({
               : input.url;
         if (!configured && worthWaitingFor(url)) await awaitConfig();
 
-        if (blocksUrl(url)) return blockedResponse();
+        if (blocksUrl(url)) {
+          stopped();
+          return blockedResponse();
+        }
 
         let body = readSyncBody(init?.body);
         if (!body && input instanceof Request && input.body && SHARED_ENDPOINTS.test(url)) {
@@ -250,7 +279,10 @@ export default defineContentScript({
             .then((text) => text.slice(0, MAX_SCAN))
             .catch(() => '');
         }
-        if (blocksBody(url, body)) return blockedResponse();
+        if (blocksBody(url, body)) {
+          stopped();
+          return blockedResponse();
+        }
       } catch {
       }
 
@@ -289,6 +321,7 @@ export default defineContentScript({
     ) {
       const url = this._igfUrl ?? '';
       if (blocksUrl(url) || blocksBody(url, readSyncBody(body))) {
+        stopped();
         resolveAsSuccess(this);
         return;
       }
@@ -325,7 +358,10 @@ export default defineContentScript({
     if (nativeSendBeacon) {
       navigator.sendBeacon = function patchedSendBeacon(url: string | URL, data?: BodyInit | null) {
         const href = typeof url === 'string' ? url : url.href;
-        if (blocksUrl(href) || blocksBody(href, readSyncBody(data))) return true;
+        if (blocksUrl(href) || blocksBody(href, readSyncBody(data))) {
+          stopped();
+          return true;
+        }
         return nativeSendBeacon(url, data);
       };
     }
@@ -337,7 +373,10 @@ export default defineContentScript({
       data: string | ArrayBufferLike | Blob | ArrayBufferView,
     ) {
       try {
-        if (active.size > 0 && blocksFrame(frameText(data))) return;
+        if (active.size > 0 && blocksFrame(frameText(data))) {
+          stopped();
+          return;
+        }
       } catch {
       }
       return nativeSocketSend.call(this, data as never);
@@ -422,6 +461,11 @@ export default defineContentScript({
     let channel: BroadcastChannel | null = null;
     try {
       channel = new BroadcastChannel(GHOST_CHANNEL);
+      // The workers' receipts, forwarded so they are counted with the page's.
+      channel.onmessage = (event: MessageEvent) => {
+        const blocked = (event.data as { blocked?: unknown } | null)?.blocked;
+        if (typeof blocked === 'number' && blocked > 0) stopped(blocked);
+      };
     } catch {
       channel = null;
     }

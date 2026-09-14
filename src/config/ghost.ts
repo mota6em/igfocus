@@ -126,6 +126,12 @@ export const GHOST_CHANNEL = 'igfocus:ghost';
 // the signals to block. See src/config/harvest.ts for how the nonce is used.
 export const GHOST_READY = 'igfocus:ghost:ready';
 export const GHOST_CONFIG = 'igfocus:ghost:config';
+/**
+ * Posted by the page world each time a receipt is stopped, so the popup can
+ * say how much Ghost Mode has actually done. A count and nothing else: no
+ * URL, no body, no thread — the number is the whole of what leaves the page.
+ */
+export const GHOST_BLOCKED = 'igfocus:ghost:blocked';
 export function isGhostSignal(featureId: string): boolean {
   return GHOST_SIGNALS.some((signal) => signal.id === featureId);
 }

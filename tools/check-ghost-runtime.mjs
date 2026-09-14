@@ -255,6 +255,7 @@ check(shimSource.includes(`importScripts(${JSON.stringify(BUNDLE_URL)})`), "stil
 // Run the shim itself, in a stand-in worker global, and post a receipt through
 // the `fetch` it installs.
 const workerLog = [];
+const workerPosted = [];
 const worker = {
   fetch: (input) => {
     workerLog.push(typeof input === 'string' ? input : input.url);
@@ -262,7 +263,7 @@ const worker = {
   },
   Response, Request, TextDecoder, URLSearchParams, ArrayBuffer, Uint8Array,
   JSON, Object, Promise, Array, String, Number, Math, RegExp, Boolean, Error, console,
-  BroadcastChannel: class { postMessage() {} close() {} },
+  BroadcastChannel: class { postMessage(data) { workerPosted.push(data); } close() {} },
   importScripts: () => {},
 };
 worker.self = worker;
@@ -352,6 +353,16 @@ console.log('\nWhat it says out loud');
     log.posted.every((message) => message.target !== '*'),
     'and never posts to a target origin of "*"',
   );
+
+  // Every receipt stopped above was reported as a count — and only a count.
+  const stopped = log.posted.filter((message) => message.data?.source === 'igfocus:ghost:blocked');
+  check(stopped.length >= 8, 'each stopped receipt is reported', ` (${stopped.length})`);
+  check(
+    stopped.every((message) => Object.keys(message.data).sort().join(',') === 'n,source' && message.data.n === 1),
+    'as a number and nothing else — no URL, no body',
+  );
+  const workerStops = workerPosted.filter((data) => data?.blocked === 1);
+  check(workerStops.length === 1, 'the worker reports its one stopped receipt over the channel', ` (${workerStops.length})`);
 }
 
 console.log(failures === 0 ? '\nGhost Mode behaves.' : `\n${failures} failure(s).`);

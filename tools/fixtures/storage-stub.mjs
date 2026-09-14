@@ -19,6 +19,8 @@ const state = (globalThis.__igfState ??= {
   focusDays: {},
   focusState: { day: '', snoozeUntil: 0, snoozes: 0 },
   pausedUntil: 0,
+  firstRunDone: true,
+  ghostBlocked: {},
 });
 
 function item(key, empty) {
@@ -50,6 +52,8 @@ export const unsendLogItem = item('unsendLog');
 export const focusDaysItem = item('focusDays', {});
 export const focusStateItem = item('focusState', { day: '', snoozeUntil: 0, snoozes: 0 });
 export const pausedUntilItem = item('pausedUntil', 0);
+export const firstRunDoneItem = item('firstRunDone', false);
+export const ghostBlockedItem = item('ghostBlocked', {});
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {
@@ -62,6 +66,8 @@ globalThis.__igfStorage = {
   focusDaysItem,
   focusStateItem,
   pausedUntilItem,
+  firstRunDoneItem,
+  ghostBlockedItem,
   state,
 };
 

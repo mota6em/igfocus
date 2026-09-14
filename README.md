@@ -21,11 +21,20 @@ them permanent, all of them yours.
 
 One column, four hundred pixels wide, and the first two lines answer the two
 questions a person opens it with: is it on (one switch, the largest thing in
-the header), and what is it doing (a line of facts — *5 hidden · Ghost Mode ·
-12m of 30m* — with a **Pause 15 min** button beside it). Under that, the three
-**modes**: Quiet, Ghost and Time, one switch each, combinable. Under those,
-every setting in the product under six headings, shut until asked for. Then
-the founders' row, and the footer.
+the header), and what is it doing — one line per thing that is on, with the
+evidence under it: *5 hidden* with a **Pause 15 min** button beside it,
+*Ghost Mode — 41 receipts stopped this week*, *12m of 30m — 3h 46m this week,
+44% less than last week*. Most of what the product does is invisible by
+design; that card is where it shows. Under it, the three **modes**: Quiet,
+Ghost and Time, one switch each, combinable. Under those, every setting in
+the product under six headings, shut until asked for — the locked features
+listed by name only, under "Coming soon". Then the founders' row, and the
+footer. A week after install, once something is on, the panel asks once for a
+store review, and never again whatever the answer.
+
+The first time Instagram is opened after installing, with nothing on yet, the
+home page carries a card offering Quiet in one tap — or "not now". Either
+answer is final, and switching anything on from the popup answers it too.
 
 A pause is a quarter of an hour of Instagram exactly as Instagram made it: the
 hiding comes off and goes back by itself. Ghost Mode and the timer carry on
@@ -294,7 +303,8 @@ allowed to point.
 ### What it keeps
 
 `local:focusDays`, sixty days of `{ ms, px }` under a `YYYY-MM-DD` key, and
-nothing else. Days are local rather than UTC, so a night spent scrolling belongs
+nothing else — enough for the panel to set this week against last
+(`compareWeeks`), which is the line under today's minutes. Days are local rather than UTC, so a night spent scrolling belongs
 to the night you spent it in. `px` is the distance scrolled, shown in metres
 because a number in pixels means nothing to anybody. It is in `local:` storage
 deliberately: a synced count would be a count on someone else's machine too, and
@@ -417,6 +427,18 @@ fails open, nothing looked wrong. Two things guard against a repeat: the
 patterns are shape-based rather than literal, and not one of them uses `\b` —
 these names arrive glued into camel case, where every word "boundary" sits
 between two word characters and the anchor can never match.
+
+### What it counts
+
+Each receipt the interceptor stops — in the page or in a worker — is reported
+to the isolated world as a bare count (`GHOST_BLOCKED`: a number and nothing
+else; no URL, no body, no thread), batched, and handed to the background,
+which keeps a per-day total in `local:ghostBlocked` for sixty days. The popup
+sums the last seven. Reports are capped per message and per batch, so a page
+script posting to its own window can inflate a number in the popup and nothing
+more. `npm run check:ghost:runtime` asserts that every stopped receipt is
+reported, that the report carries only the count, and that the worker's copy
+reports over the channel.
 
 ### Ghost Mode caveats
 

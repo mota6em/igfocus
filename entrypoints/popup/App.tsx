@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_SETTINGS,
+  FEATURES,
   RELOAD_ON_ENABLE,
+  isCounted,
   type Category,
   type FeatureValue,
   type Settings,
@@ -9,6 +11,7 @@ import {
 import {
   collapsedItem,
   enabledItem,
+  firstRunDoneItem,
   langItem,
   pausedUntilItem,
   settingsItem,
@@ -22,6 +25,7 @@ import { Header } from '@/src/components/Header';
 import { Footer } from '@/src/components/Footer';
 import { OffState } from '@/src/components/OffState';
 import { StatusCard } from '@/src/components/StatusCard';
+import { ReviewAsk } from '@/src/components/ReviewAsk';
 import { ModeList } from '@/src/components/ModeList';
 import { SettingsList } from '@/src/components/SettingsList';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
@@ -31,7 +35,6 @@ import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
-import { EXPORT_AVAILABLE } from '@/src/config/chat';
 import { FOCUS_MASTER } from '@/src/config/focus';
 import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
 import { PAUSE_MS } from '@/src/config/quiet-copy';
@@ -103,6 +106,8 @@ export default function App() {
     }
     setSettings(next);
     void settingsItem.setValue(next);
+    // Anything chosen here answers the card Instagram offers on a first visit.
+    void firstRunDoneItem.setValue(true);
   }
 
   function updateFeature(id: string, value: FeatureValue) {
@@ -192,7 +197,7 @@ export default function App() {
       );
     }
     if (category.id === 'unsend') {
-      if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
+      if (!UNSEND_AVAILABLE) return undefined;
       return (
         <UnsendSummary
           records={unsent}
@@ -202,11 +207,7 @@ export default function App() {
         />
       );
     }
-    if (category.id === 'archive') {
-      return EXPORT_AVAILABLE ? undefined : <PatchNote text={t(lang, 'chatPatch')} />;
-    }
-    if (category.id !== 'autolike') return undefined;
-    if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
+    if (category.id !== 'autolike' || !AUTOLIKE_AVAILABLE) return undefined;
     return settings[AUTOLIKE_MASTER] === true ? <AutoLikeMeter lang={lang} /> : undefined;
   }
 
@@ -230,6 +231,8 @@ export default function App() {
             onPause={() => setPause(Date.now() + PAUSE_MS)}
             onResume={() => setPause(0)}
           />
+
+          <ReviewAsk lang={lang} anythingOn={FEATURES.some((f) => isCounted(f, settings))} />
 
           {notice ? (
             <p className="t-help mx-4 mt-2 flex items-start gap-2 rounded-lg bg-accent/[0.07] px-3 py-2 text-ink/80">
@@ -292,15 +295,4 @@ async function grantMediaAccess(): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-function PatchNote({ text }: { text: string }) {
-  return (
-    <div className="mb-1 mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">
-      <span className="mt-[1px] shrink-0 text-accent">
-        <Icons.wrench className="h-[14px] w-[14px]" />
-      </span>
-      <p className="t-help text-ink/80">{text}</p>
-    </div>
-  );
 }

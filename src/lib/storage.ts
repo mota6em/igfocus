@@ -38,6 +38,26 @@ export const collapsedItem = storage.defineItem<string[]>('sync:collapsedSection
 export const pausedUntilItem = storage.defineItem<number>('local:pausedUntil', {
   fallback: 0,
 });
+/*
+ * The card on Instagram that offers Quiet mode the first time the site is
+ * opened after install. Set once it has been answered either way, or the
+ * moment anything is switched on from the popup instead.
+ */
+export const firstRunDoneItem = storage.defineItem<boolean>('local:firstRunDone', {
+  fallback: false,
+});
+/** Receipts Ghost Mode stopped, per local day, sixty days of it. A number a day and nothing else. */
+export const ghostBlockedItem = storage.defineItem<Record<string, number>>('local:ghostBlocked', {
+  fallback: {},
+});
+/** When the extension was installed, so the popup knows when a week has passed. */
+export const installedAtItem = storage.defineItem<number>('local:installedAt', {
+  fallback: 0,
+});
+/** Whether the one request for a store review has been shown and answered. */
+export const reviewAskedItem = storage.defineItem<boolean>('local:reviewAsked', {
+  fallback: false,
+});
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,
 });

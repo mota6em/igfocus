@@ -51,6 +51,15 @@ export function dirOf(code: LangCode): 'ltr' | 'rtl' {
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  'ui.ghostStopped': '{n} receipts stopped this week',
+  'ui.ghostIdle': 'Story views and “Seen” stay in your browser.',
+  'ui.weekOnly': '{time} this week',
+  'ui.weekLess': '{time} this week · {pct}% less than last week',
+  'ui.weekMore': '{time} this week · {pct}% more than last week',
+  'ui.weekSame': '{time} this week · same as last week',
+  'ui.reviewAsk': 'A week in. If IGFocus has earned its place, a review helps the next person find it.',
+  'ui.reviewCta': 'Write a review',
+  'ui.notNow': 'Not now',
   'ui.on': 'On',
   'ui.off': 'Off',
   'ui.pausedShort': 'Paused',
@@ -96,8 +105,6 @@ const en: Dict = {
   'ui.active': 'active',
   'ui.experimental': 'Experimental',
   'ui.comingSoon': 'Coming soon',
-  'ui.autoLikePatch':
-    'Auto-Like is being rebuilt and is paused for now. It returns in the next patch — the switch stays locked until it is safe.',
   'ui.offTitle': 'IGFocus is off',
   'ui.offBody': 'Instagram is running untouched. Your settings are saved and waiting.',
   'ui.turnOn': 'Turn IGFocus on',
@@ -141,8 +148,6 @@ const en: Dict = {
   'ui.unsendCaught': 'IGFocus kept an unsent message.',
   'ui.unsendCaughtMany': 'IGFocus kept {n} unsent messages.',
   'ui.unsendGhostTag': 'Unsent',
-  'ui.unsendPatch':
-    'The Anti-Unsend logger is being rebuilt against Instagram’s current thread markup and is paused. The switch stays locked until it is reliable again.',
   'ui.unsendCopy': 'Copy all',
   'ui.unsendCopied': 'Copied',
   'ui.unsendClear': 'Clear log',
@@ -226,7 +231,6 @@ const en: Dict = {
   'feature.blockVideos': 'Block all videos',
   'feature.blockImages': 'Block all images',
   'ui.chatExport': 'Export this chat',
-  'ui.chatPatch': 'The chat exporter is being rebuilt against Instagram’s current Direct payloads and is paused. The switch stays locked until it is reliable again.',
   'ui.claimCrown': 'Take the crown',
   'ui.claimBeat': 'Seat 1 stands at {amount} — beat it and the crown is yours.',
   'ui.partnersRanked': 'Ranked by amount given.',
@@ -271,6 +275,15 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  'ui.ghostStopped': '{n} confirmaciones frenadas esta semana',
+  'ui.ghostIdle': 'Las vistas de historias y el «Visto» se quedan en tu navegador.',
+  'ui.weekOnly': '{time} esta semana',
+  'ui.weekLess': '{time} esta semana · {pct}% menos que la anterior',
+  'ui.weekMore': '{time} esta semana · {pct}% más que la anterior',
+  'ui.weekSame': '{time} esta semana · igual que la anterior',
+  'ui.reviewAsk': 'Ya llevas una semana. Si IGFocus se ha ganado su sitio, una reseña ayuda a que otros lo encuentren.',
+  'ui.reviewCta': 'Escribir reseña',
+  'ui.notNow': 'Ahora no',
   'ui.on': 'Activado',
   'ui.off': 'Apagado',
   'ui.pausedShort': 'En pausa',
@@ -316,8 +329,6 @@ const es: Dict = {
   'ui.active': 'activas',
   'ui.experimental': 'Experimental',
   'ui.comingSoon': 'Próximamente',
-  'ui.autoLikePatch':
-    'El me gusta automático se está rehaciendo y está en pausa. Vuelve en el próximo parche: el interruptor sigue bloqueado hasta que sea seguro.',
   'ui.offTitle': 'IGFocus está apagado',
   'ui.offBody': 'Instagram funciona sin cambios. Tus ajustes están guardados y te esperan.',
   'ui.turnOn': 'Encender IGFocus',
@@ -391,7 +402,6 @@ const es: Dict = {
   'feature.blockVideos': 'Bloquear todos los vídeos',
   'feature.blockImages': 'Bloquear todas las imágenes',
   'ui.chatExport': 'Exportar este chat',
-  'ui.chatPatch': 'El exportador de chats se está reconstruyendo sobre los datos actuales de Direct y está en pausa. El interruptor queda bloqueado hasta que vuelva a ser fiable.',
   'ui.claimCrown': 'Quédate la corona',
   'ui.claimBeat': 'El asiento 1 está en {amount}: supéralo y la corona es tuya.',
   'ui.partnersRanked': 'Ordenado por cantidad aportada.',
@@ -435,6 +445,15 @@ const es: Dict = {
 };
 
 const pt: Dict = {
+  'ui.ghostStopped': '{n} confirmações barradas esta semana',
+  'ui.ghostIdle': 'Visualizações de stories e o “Visto” ficam no seu navegador.',
+  'ui.weekOnly': '{time} esta semana',
+  'ui.weekLess': '{time} esta semana · {pct}% menos que a anterior',
+  'ui.weekMore': '{time} esta semana · {pct}% mais que a anterior',
+  'ui.weekSame': '{time} esta semana · igual à anterior',
+  'ui.reviewAsk': 'Uma semana já. Se o IGFocus mereceu o lugar, uma avaliação ajuda a próxima pessoa a encontrá-lo.',
+  'ui.reviewCta': 'Escrever avaliação',
+  'ui.notNow': 'Agora não',
   'ui.on': 'Ligado',
   'ui.off': 'Desligado',
   'ui.pausedShort': 'Em pausa',
@@ -480,8 +499,6 @@ const pt: Dict = {
   'ui.active': 'ativas',
   'ui.experimental': 'Experimental',
   'ui.comingSoon': 'Em breve',
-  'ui.autoLikePatch':
-    'A curtida automática está sendo refeita e está pausada. Volta no próximo patch — o botão fica bloqueado até ser seguro.',
   'ui.offTitle': 'O IGFocus está desligado',
   'ui.offBody': 'O Instagram está rodando sem alterações. Suas configurações estão salvas.',
   'ui.turnOn': 'Ligar o IGFocus',
@@ -555,7 +572,6 @@ const pt: Dict = {
   'feature.blockVideos': 'Bloquear todos os vídeos',
   'feature.blockImages': 'Bloquear todas as imagens',
   'ui.chatExport': 'Exportar esta conversa',
-  'ui.chatPatch': 'O exportador de conversas está a ser reconstruído sobre os dados atuais do Direct e está em pausa. O botão fica bloqueado até voltar a ser fiável.',
   'ui.claimCrown': 'Fique com a coroa',
   'ui.claimBeat': 'O lugar 1 está em {amount} — supere e a coroa é sua.',
   'ui.partnersRanked': 'Ordenado pelo valor dado.',
@@ -598,6 +614,15 @@ const pt: Dict = {
 };
 
 const fr: Dict = {
+  'ui.ghostStopped': '{n} accusés stoppés cette semaine',
+  'ui.ghostIdle': 'Les vues de stories et les « Vu » restent dans votre navigateur.',
+  'ui.weekOnly': '{time} cette semaine',
+  'ui.weekLess': '{time} cette semaine · {pct}% de moins que la dernière',
+  'ui.weekMore': '{time} cette semaine · {pct}% de plus que la dernière',
+  'ui.weekSame': '{time} cette semaine · comme la dernière',
+  'ui.reviewAsk': 'Une semaine déjà. Si IGFocus a mérité sa place, un avis aide la prochaine personne à le trouver.',
+  'ui.reviewCta': 'Écrire un avis',
+  'ui.notNow': 'Pas maintenant',
   'ui.on': 'Activé',
   'ui.off': 'Désactivé',
   'ui.pausedShort': 'En pause',
@@ -643,8 +668,6 @@ const fr: Dict = {
   'ui.active': 'actives',
   'ui.experimental': 'Expérimental',
   'ui.comingSoon': 'Bientôt',
-  'ui.autoLikePatch':
-    'Le J’aime automatique est en cours de refonte et en pause. Il revient au prochain correctif — l’interrupteur reste verrouillé tant que ce n’est pas sûr.',
   'ui.offTitle': 'IGFocus est désactivé',
   'ui.offBody': 'Instagram fonctionne normalement. Vos réglages sont enregistrés.',
   'ui.turnOn': 'Activer IGFocus',
@@ -717,7 +740,6 @@ const fr: Dict = {
   'feature.blockVideos': 'Bloquer toutes les vidéos',
   'feature.blockImages': 'Bloquer toutes les images',
   'ui.chatExport': 'Exporter cette conversation',
-  'ui.chatPatch': 'L’exportateur de conversations est en cours de reconstruction sur les données actuelles de Direct et se trouve en pause. L’interrupteur reste verrouillé jusqu’à ce qu’il soit de nouveau fiable.',
   'ui.claimCrown': 'Prenez la couronne',
   'ui.claimBeat': 'La place 1 est à {amount} — dépassez-la et la couronne est à vous.',
   'ui.partnersRanked': 'Classé par montant versé.',
@@ -761,6 +783,15 @@ const fr: Dict = {
 };
 
 const de: Dict = {
+  'ui.ghostStopped': '{n} Bestätigungen diese Woche gestoppt',
+  'ui.ghostIdle': 'Story-Aufrufe und „Gesehen“ bleiben in deinem Browser.',
+  'ui.weekOnly': '{time} diese Woche',
+  'ui.weekLess': '{time} diese Woche · {pct} % weniger als letzte',
+  'ui.weekMore': '{time} diese Woche · {pct} % mehr als letzte',
+  'ui.weekSame': '{time} diese Woche · wie letzte Woche',
+  'ui.reviewAsk': 'Eine Woche ist um. Wenn IGFocus seinen Platz verdient hat, hilft eine Bewertung der nächsten Person, es zu finden.',
+  'ui.reviewCta': 'Bewertung schreiben',
+  'ui.notNow': 'Jetzt nicht',
   'ui.on': 'An',
   'ui.off': 'Aus',
   'ui.pausedShort': 'Pausiert',
@@ -806,8 +837,6 @@ const de: Dict = {
   'ui.active': 'aktiv',
   'ui.experimental': 'Experimentell',
   'ui.comingSoon': 'Demnächst',
-  'ui.autoLikePatch':
-    'Auto-Like wird überarbeitet und pausiert. Es kommt mit dem nächsten Patch zurück — der Schalter bleibt gesperrt, bis es sicher ist.',
   'ui.offTitle': 'IGFocus ist aus',
   'ui.offBody': 'Instagram läuft unverändert. Deine Einstellungen sind gespeichert.',
   'ui.turnOn': 'IGFocus einschalten',
@@ -881,7 +910,6 @@ const de: Dict = {
   'feature.blockVideos': 'Alle Videos blockieren',
   'feature.blockImages': 'Alle Bilder blockieren',
   'ui.chatExport': 'Diesen Chat exportieren',
-  'ui.chatPatch': 'Der Chat-Export wird gegen die aktuellen Direct-Daten neu gebaut und pausiert. Der Schalter bleibt gesperrt, bis er wieder zuverlässig ist.',
   'ui.claimCrown': 'Krone holen',
   'ui.claimBeat': 'Platz 1 steht bei {amount} — überbiete ihn, und die Krone ist deine.',
   'ui.partnersRanked': 'Geordnet nach Betrag.',
@@ -925,6 +953,15 @@ const de: Dict = {
 };
 
 const it: Dict = {
+  'ui.ghostStopped': '{n} conferme bloccate questa settimana',
+  'ui.ghostIdle': 'Le visualizzazioni delle storie e il «Visto» restano nel tuo browser.',
+  'ui.weekOnly': '{time} questa settimana',
+  'ui.weekLess': '{time} questa settimana · {pct}% in meno della scorsa',
+  'ui.weekMore': '{time} questa settimana · {pct}% in più della scorsa',
+  'ui.weekSame': '{time} questa settimana · come la scorsa',
+  'ui.reviewAsk': 'È passata una settimana. Se IGFocus si è meritato il suo posto, una recensione aiuta la prossima persona a trovarlo.',
+  'ui.reviewCta': 'Scrivi una recensione',
+  'ui.notNow': 'Non ora',
   'ui.on': 'Attivo',
   'ui.off': 'Spento',
   'ui.pausedShort': 'In pausa',
@@ -970,8 +1007,6 @@ const it: Dict = {
   'ui.active': 'attive',
   'ui.experimental': 'Sperimentale',
   'ui.comingSoon': 'In arrivo',
-  'ui.autoLikePatch':
-    'Il like automatico è in ricostruzione ed è in pausa. Torna con la prossima patch: l’interruttore resta bloccato finché non è sicuro.',
   'ui.offTitle': 'IGFocus è spento',
   'ui.offBody': 'Instagram funziona senza modifiche. Le tue impostazioni sono salvate.',
   'ui.turnOn': 'Accendi IGFocus',
@@ -1044,7 +1079,6 @@ const it: Dict = {
   'feature.blockVideos': 'Blocca tutti i video',
   'feature.blockImages': 'Blocca tutte le immagini',
   'ui.chatExport': 'Esporta questa chat',
-  'ui.chatPatch': 'L’esportazione delle chat è in ricostruzione sui dati attuali di Direct ed è in pausa. L’interruttore resta bloccato finché non torna affidabile.',
   'ui.claimCrown': 'Prendi la corona',
   'ui.claimBeat': 'Il posto 1 è a {amount}: superalo e la corona è tua.',
   'ui.partnersRanked': 'In ordine di importo versato.',
@@ -1087,6 +1121,15 @@ const it: Dict = {
 };
 
 const tr: Dict = {
+  'ui.ghostStopped': 'Bu hafta {n} bildirim durduruldu',
+  'ui.ghostIdle': 'Hikâye görüntülemeleri ve “Görüldü” tarayıcında kalır.',
+  'ui.weekOnly': 'Bu hafta {time}',
+  'ui.weekLess': 'Bu hafta {time} · geçen haftadan %{pct} az',
+  'ui.weekMore': 'Bu hafta {time} · geçen haftadan %{pct} fazla',
+  'ui.weekSame': 'Bu hafta {time} · geçen haftayla aynı',
+  'ui.reviewAsk': 'Bir hafta oldu. IGFocus yerini hak ettiyse, bir yorum bir sonraki kişinin onu bulmasına yardım eder.',
+  'ui.reviewCta': 'Yorum yaz',
+  'ui.notNow': 'Şimdi değil',
   'ui.on': 'Açık',
   'ui.off': 'Kapalı',
   'ui.pausedShort': 'Duraklatıldı',
@@ -1132,8 +1175,6 @@ const tr: Dict = {
   'ui.active': 'etkin',
   'ui.experimental': 'Deneysel',
   'ui.comingSoon': 'Yakında',
-  'ui.autoLikePatch':
-    'Otomatik beğeni yeniden yazılıyor ve şimdilik duraklatıldı. Bir sonraki yamada dönüyor — güvenli olana kadar anahtar kilitli kalır.',
   'ui.offTitle': 'IGFocus kapalı',
   'ui.offBody': 'Instagram olduğu gibi çalışıyor. Ayarlarınız kaydedildi.',
   'ui.turnOn': 'IGFocus’u aç',
@@ -1207,7 +1248,6 @@ const tr: Dict = {
   'feature.blockVideos': 'Tüm videoları engelle',
   'feature.blockImages': 'Tüm görselleri engelle',
   'ui.chatExport': 'Bu sohbeti dışa aktar',
-  'ui.chatPatch': 'Sohbet dışa aktarıcı, Direct’in güncel verilerine göre yeniden yazılıyor ve duraklatıldı. Güvenilir olana kadar anahtar kilitli kalır.',
   'ui.claimCrown': 'Tacı al',
   'ui.claimBeat': '1. koltuk {amount} seviyesinde — geç, taç senin.',
   'ui.partnersRanked': 'Tutara göre sıralı.',
@@ -1252,6 +1292,15 @@ const tr: Dict = {
 };
 
 const ru: Dict = {
+  'ui.ghostStopped': 'Остановлено за неделю: {n}',
+  'ui.ghostIdle': 'Просмотры историй и «Просмотрено» остаются в вашем браузере.',
+  'ui.weekOnly': '{time} за эту неделю',
+  'ui.weekLess': '{time} за эту неделю · на {pct}% меньше, чем за прошлую',
+  'ui.weekMore': '{time} за эту неделю · на {pct}% больше, чем за прошлую',
+  'ui.weekSame': '{time} за эту неделю · как и за прошлую',
+  'ui.reviewAsk': 'Прошла неделя. Если IGFocus заслужил своё место, отзыв поможет следующему человеку его найти.',
+  'ui.reviewCta': 'Написать отзыв',
+  'ui.notNow': 'Не сейчас',
   'ui.on': 'Включено',
   'ui.off': 'Выключено',
   'ui.pausedShort': 'Пауза',
@@ -1297,8 +1346,6 @@ const ru: Dict = {
   'ui.active': 'вкл.',
   'ui.experimental': 'Эксперимент',
   'ui.comingSoon': 'Скоро',
-  'ui.autoLikePatch':
-    'Автолайк переписывается и пока приостановлен. Вернётся в следующем патче — переключатель заблокирован, пока это не станет безопасным.',
   'ui.offTitle': 'IGFocus выключен',
   'ui.offBody': 'Instagram работает без изменений. Настройки сохранены.',
   'ui.turnOn': 'Включить IGFocus',
@@ -1371,7 +1418,6 @@ const ru: Dict = {
   'feature.blockVideos': 'Блокировать все видео',
   'feature.blockImages': 'Блокировать все изображения',
   'ui.chatExport': 'Экспортировать этот чат',
-  'ui.chatPatch': 'Экспорт переписок перестраивается под текущие данные Direct и приостановлен. Переключатель останется заблокированным, пока он снова не станет надёжным.',
   'ui.claimCrown': 'Забрать корону',
   'ui.claimBeat': 'Место 1 стоит {amount} — превзойдите, и корона ваша.',
   'ui.partnersRanked': 'По сумме взноса.',
@@ -1415,6 +1461,15 @@ const ru: Dict = {
 };
 
 const ar: Dict = {
+  'ui.ghostStopped': 'أُوقفت {n} إشعارات هذا الأسبوع',
+  'ui.ghostIdle': 'مشاهدات القصص و«تمت المشاهدة» تبقى في متصفحك.',
+  'ui.weekOnly': '{time} هذا الأسبوع',
+  'ui.weekLess': '{time} هذا الأسبوع · أقل بنسبة {pct}٪ من الأسبوع الماضي',
+  'ui.weekMore': '{time} هذا الأسبوع · أكثر بنسبة {pct}٪ من الأسبوع الماضي',
+  'ui.weekSame': '{time} هذا الأسبوع · مثل الأسبوع الماضي',
+  'ui.reviewAsk': 'مضى أسبوع. إن كان IGFocus قد استحق مكانه، فمراجعة منك تساعد الشخص التالي على إيجاده.',
+  'ui.reviewCta': 'اكتب مراجعة',
+  'ui.notNow': 'ليس الآن',
   'ui.on': 'يعمل',
   'ui.off': 'متوقف',
   'ui.pausedShort': 'مؤقتًا',
@@ -1460,8 +1515,6 @@ const ar: Dict = {
   'ui.active': 'مفعّلة',
   'ui.experimental': 'تجريبي',
   'ui.comingSoon': 'قريبًا',
-  'ui.autoLikePatch':
-    'يجري إعادة بناء الإعجاب التلقائي وهو متوقف مؤقتًا. سيعود في التحديث القادم — يبقى المفتاح مقفلًا حتى يصبح آمنًا.',
   'ui.offTitle': 'IGFocus متوقف',
   'ui.offBody': 'إنستغرام يعمل بدون تغيير. إعداداتك محفوظة في انتظارك.',
   'ui.turnOn': 'تشغيل IGFocus',
@@ -1499,8 +1552,6 @@ const ar: Dict = {
   'ui.unsendCaught': 'احتفظ IGFocus برسالة محذوفة.',
   'ui.unsendCaughtMany': 'احتفظ IGFocus بـ {n} رسائل محذوفة.',
   'ui.unsendGhostTag': 'محذوفة',
-  'ui.unsendPatch':
-    'سجل الرسائل المحذوفة قيد إعادة البناء ليتوافق مع بنية المحادثات الحالية في إنستغرام، وهو متوقف مؤقتًا. سيبقى المفتاح مقفلًا حتى يعمل بشكل موثوق.',
   'ui.unsendCopy': 'نسخ الكل',
   'ui.unsendCopied': 'تم النسخ',
   'ui.unsendClear': 'مسح السجل',
@@ -1584,7 +1635,6 @@ const ar: Dict = {
   'feature.blockVideos': 'حظر كل الفيديوهات',
   'feature.blockImages': 'حظر كل الصور',
   'ui.chatExport': 'تصدير هذه المحادثة',
-  'ui.chatPatch': 'مُصدِّر المحادثات قيد إعادة البناء على بيانات Direct الحالية وهو متوقف مؤقتًا. يبقى المفتاح مقفلًا حتى يعود موثوقًا.',
   'ui.claimCrown': 'خُذ التاج',
   'ui.claimBeat': 'المقعد الأول عند {amount} — تجاوزه والتاج لك.',
   'ui.partnersRanked': 'مرتّب حسب المبلغ.',
@@ -1627,6 +1677,15 @@ const ar: Dict = {
 };
 
 const hi: Dict = {
+  'ui.ghostStopped': 'इस हफ़्ते {n} रसीदें रोकी गईं',
+  'ui.ghostIdle': 'स्टोरी व्यू और “देखा गया” आपके ब्राउज़र में ही रहते हैं।',
+  'ui.weekOnly': 'इस हफ़्ते {time}',
+  'ui.weekLess': 'इस हफ़्ते {time} · पिछले हफ़्ते से {pct}% कम',
+  'ui.weekMore': 'इस हफ़्ते {time} · पिछले हफ़्ते से {pct}% ज़्यादा',
+  'ui.weekSame': 'इस हफ़्ते {time} · पिछले हफ़्ते जितना',
+  'ui.reviewAsk': 'एक हफ़्ता हो गया। अगर IGFocus ने अपनी जगह कमाई है, तो एक समीक्षा अगले व्यक्ति को इसे ढूँढने में मदद करती है।',
+  'ui.reviewCta': 'समीक्षा लिखें',
+  'ui.notNow': 'अभी नहीं',
   'ui.on': 'चालू',
   'ui.off': 'बंद',
   'ui.pausedShort': 'रुका हुआ',
@@ -1672,8 +1731,6 @@ const hi: Dict = {
   'ui.active': 'चालू',
   'ui.experimental': 'प्रयोगात्मक',
   'ui.comingSoon': 'जल्द आ रहा है',
-  'ui.autoLikePatch':
-    'ऑटो-लाइक को दोबारा बनाया जा रहा है और फ़िलहाल रुका हुआ है। यह अगले पैच में लौटेगा — तब तक स्विच बंद रहेगा।',
   'ui.offTitle': 'IGFocus बंद है',
   'ui.offBody': 'इंस्टाग्राम बिना बदलाव के चल रहा है। आपकी सेटिंग्स सुरक्षित हैं।',
   'ui.turnOn': 'IGFocus चालू करें',
@@ -1746,7 +1803,6 @@ const hi: Dict = {
   'feature.blockVideos': 'सभी वीडियो रोकें',
   'feature.blockImages': 'सभी छवियाँ रोकें',
   'ui.chatExport': 'यह चैट एक्सपोर्ट करें',
-  'ui.chatPatch': 'चैट एक्सपोर्टर को Instagram के मौजूदा Direct डेटा के अनुसार दोबारा बनाया जा रहा है और यह फ़िलहाल रुका है। भरोसेमंद होने तक स्विच बंद रहेगा।',
   'ui.claimCrown': 'ताज ले लें',
   'ui.claimBeat': 'सीट 1 {amount} पर है — इसे पार करें और ताज आपका।',
   'ui.partnersRanked': 'रकम के क्रम में।',
@@ -1789,6 +1845,15 @@ const hi: Dict = {
 };
 
 const id: Dict = {
+  'ui.ghostStopped': '{n} tanda terima dihentikan minggu ini',
+  'ui.ghostIdle': 'Tayangan cerita dan “Dilihat” tetap di browsermu.',
+  'ui.weekOnly': '{time} minggu ini',
+  'ui.weekLess': '{time} minggu ini · {pct}% lebih sedikit dari minggu lalu',
+  'ui.weekMore': '{time} minggu ini · {pct}% lebih banyak dari minggu lalu',
+  'ui.weekSame': '{time} minggu ini · sama seperti minggu lalu',
+  'ui.reviewAsk': 'Sudah seminggu. Kalau IGFocus layak dipakai, satu ulasan membantu orang berikutnya menemukannya.',
+  'ui.reviewCta': 'Tulis ulasan',
+  'ui.notNow': 'Nanti saja',
   'ui.on': 'Aktif',
   'ui.off': 'Mati',
   'ui.pausedShort': 'Dijeda',
@@ -1834,8 +1899,6 @@ const id: Dict = {
   'ui.active': 'aktif',
   'ui.experimental': 'Eksperimental',
   'ui.comingSoon': 'Segera hadir',
-  'ui.autoLikePatch':
-    'Auto-Like sedang dibangun ulang dan dijeda dulu. Fitur ini kembali di patch berikutnya — sakelarnya terkunci sampai aman.',
   'ui.offTitle': 'IGFocus nonaktif',
   'ui.offBody': 'Instagram berjalan tanpa perubahan. Pengaturanmu tersimpan.',
   'ui.turnOn': 'Aktifkan IGFocus',
@@ -1908,7 +1971,6 @@ const id: Dict = {
   'feature.blockVideos': 'Blokir semua video',
   'feature.blockImages': 'Blokir semua gambar',
   'ui.chatExport': 'Ekspor obrolan ini',
-  'ui.chatPatch': 'Pengekspor obrolan sedang dibangun ulang mengikuti data Direct saat ini dan dijeda. Sakelarnya terkunci sampai kembali tepercaya.',
   'ui.claimCrown': 'Ambil mahkotanya',
   'ui.claimBeat': 'Kursi 1 ada di {amount} — lampaui, dan mahkotanya milikmu.',
   'ui.partnersRanked': 'Diurutkan menurut jumlah.',
@@ -1953,6 +2015,15 @@ const id: Dict = {
 };
 
 const zh: Dict = {
+  'ui.ghostStopped': '本周已拦截 {n} 条回执',
+  'ui.ghostIdle': '快拍浏览记录和“已读”都留在你的浏览器里。',
+  'ui.weekOnly': '本周 {time}',
+  'ui.weekLess': '本周 {time} · 比上周少 {pct}%',
+  'ui.weekMore': '本周 {time} · 比上周多 {pct}%',
+  'ui.weekSame': '本周 {time} · 与上周持平',
+  'ui.reviewAsk': '一周了。如果 IGFocus 值得留下，一条评价能帮下一个人找到它。',
+  'ui.reviewCta': '写评价',
+  'ui.notNow': '暂不',
   'ui.on': '开启',
   'ui.off': '关闭',
   'ui.pausedShort': '已暂停',
@@ -1998,8 +2069,6 @@ const zh: Dict = {
   'ui.active': '已启用',
   'ui.experimental': '实验性',
   'ui.comingSoon': '即将推出',
-  'ui.autoLikePatch':
-    '自动点赞正在重写，暂时停用。将在下个补丁中回归——在确保安全之前开关保持锁定。',
   'ui.offTitle': 'IGFocus 已关闭',
   'ui.offBody': 'Instagram 正常运行，未做任何改动。你的设置已保存。',
   'ui.turnOn': '开启 IGFocus',
@@ -2070,7 +2139,6 @@ const zh: Dict = {
   'feature.blockVideos': '屏蔽所有视频',
   'feature.blockImages': '屏蔽所有图片',
   'ui.chatExport': '导出这个聊天',
-  'ui.chatPatch': '聊天导出功能正在按 Direct 当前的数据重建，暂时停用。在恢复可靠之前，开关保持锁定。',
   'ui.claimCrown': '拿下王冠',
   'ui.claimBeat': '第 1 个位置目前是 {amount}——超过它，王冠就是你的。',
   'ui.partnersRanked': '按金额排序。',

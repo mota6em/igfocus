@@ -100,6 +100,10 @@ PAUSE, DON'T UNINSTALL
 • One button pauses the hiding for fifteen minutes and puts it back by itself
 • Ghost Mode and the timer stay on through a pause — that is the point of a
   pause rather than a switch-off
+• The first time you open Instagram after installing, a card offers Quiet mode
+  in one tap — or "not now", and it never asks again
+• The panel shows what it has done for you: receipts stopped this week, and
+  this week's minutes against last week's — counted on your machine only
 
 SCREEN TIME AND A DAILY LIMIT — the number nobody shows you
 • See how long you actually spend on Instagram each day, drawn as a week
@@ -307,7 +311,84 @@ https://motasem.dev/igfocus/privacy
 
 ---
 
-## 5. Uploading
+## 5. The promo video
+
+The dashboard takes a YouTube link, so the video is recorded rather than
+generated — but the thing to record is: `node tools/gen-store-assets.mjs`
+writes `store/shots/video.html`, a thirty-second reel of the five screenshots
+as five scenes, six seconds each, with a bar along the bottom that fills as it
+plays.
+
+```bash
+npm run build && node tools/gen-store-assets.mjs
+"/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" \
+  --app=http://localhost:8899/video.html --window-size=1280,800
+```
+
+(Serve `store/shots/` on 8899 first — `npx serve store/shots -l 8899` does, or
+leave the generator's own server running by adding `SHOT_HOLD=1`.) Start a
+recording with the Xbox Game Bar (Win+G) or OBS at the window's own size,
+reload the page so the reel starts from the top, stop when the bar is full,
+trim to the thirty seconds, upload unlisted to YouTube, and paste the link into
+the listing's **Promo video** field. Silent is fine; a caption track of the
+five headlines below reads better than a voice-over.
+
+| Scene | Seconds | Headline on screen |
+| --- | --- | --- |
+| 1 — the panel | 0–6 | Instagram, on your terms |
+| 2 — the feed | 6–12 | Hide the feed, Reels, Stories and Explore |
+| 3 — Ghost Mode | 12–18 | View stories anonymously. Read DMs without "Seen". |
+| 4 — the saver | 18–24 | Download stories, Reels, photos and videos |
+| 5 — screen time | 24–30 | See what Instagram costs you — then draw a line |
+
+## 6. The other stores
+
+The same build ships to two more stores at almost no cost; both take the
+listing text above as it is.
+
+### Microsoft Edge Add-ons
+
+`partner.microsoft.com/dashboard/microsoftedge` → **Create new extension** →
+upload the *same* `igfocus-<version>-chrome.zip`. Edge runs Chromium, so
+nothing is rebuilt. It asks for the same fields: name, summary, description,
+category (*Social & Communication*), the five screenshots, the small and
+marquee tiles, privacy policy URL, and the privacy disclosures — answer
+exactly as in section 3. Reviews take a few days. Once it is live, put the
+listing URL into `LINKS.reviewEdge` in `src/config/support.ts` so the popup's
+review request on Edge goes to the right place.
+
+### Firefox (addons.mozilla.org)
+
+```bash
+npm run build:firefox   # → .output/firefox-mv2
+npm run zip:firefox     # → .output/igfocus-<version>-firefox.zip
+```
+
+Firefox gets a Manifest V2 build: in Firefox's MV3, host permissions are not
+granted at install and the content scripts would sit dark until the person
+found the add-on's permission panel, which no first run survives. MV2 grants
+`instagram.com` at install the way Chrome does. The manifest carries
+`browser_specific_settings.gecko` with the id `igfocus@motasem.dev` and a floor
+of Firefox 128 — the first version with content scripts in the page's own
+world, which Ghost Mode's interceptor needs.
+
+At `addons.mozilla.org/developers/` → **Submit a New Add-on** → *On this
+site*: upload the zip. Because the bundle is minified, AMO asks for the source:
+upload a zip of the repository without `node_modules` and `.output`, and
+point the reviewer at the "Running it" section of the README — `npm ci` and
+`npm run build:firefox` reproduce the file byte for byte. Fill the listing
+with the name, the summary (AMO's cap is 250 characters, so the summary above
+fits), the description, the *Privacy & Security* category, the MIT licence,
+the privacy policy URL and the support URL from section 4. Once approved, the
+add-on's slug is what `LINKS.reviewFirefox` in `src/config/support.ts` should
+point at.
+
+Two things are known not to work in Firefox and are honest to say so in the
+listing's notes: the fallback that opens the panel in its own window is what
+the sidebar row uses, since MV2 has no `action.openPopup`; and the selectors
+have only ever been exercised against Chrome.
+
+## 7. Uploading
 
 ```bash
 npm run check      # every suite must pass
@@ -321,8 +402,8 @@ package**. The manifest is
 localized, so the dashboard shows `__MSG_extName__` until the package is
 processed — that is expected, and the store front-end resolves it per visitor.
 
-For Firefox, `npm run zip:firefox` is the equivalent (the manifest is generated
-for MV3 with the Firefox background key by WXT).
+For Firefox, `npm run zip:firefox` is the equivalent — see section 6 for why
+that build is MV2 and what AMO asks for alongside it.
 
 ### Rebuilding the assets
 

@@ -200,6 +200,24 @@ console.log('\nwhere the links go');
   );
 }
 
+console.log('\nthe one request for a review');
+
+{
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = 100 * DAY;
+  const { reviewDue, reviewUrl, REVIEW_AFTER_MS } = support;
+  check(REVIEW_AFTER_MS === 7 * DAY, 'it waits a week');
+  check(!reviewDue(now - 6 * DAY, false, true, now), 'six days in is too soon');
+  check(reviewDue(now - 7 * DAY, false, true, now), 'seven days in, with something on, it is due');
+  check(!reviewDue(now - 30 * DAY, false, false, now), 'never while nothing is switched on');
+  check(!reviewDue(now - 30 * DAY, true, true, now), 'never twice');
+  check(!reviewDue(0, false, true, now), 'and never without an install date to count from');
+  check(reviewUrl('chrome').includes('chromewebstore.google.com'), 'Chrome is sent to the Web Store');
+  check(reviewUrl('firefox').includes('addons.mozilla.org'), 'Firefox to AMO');
+  check(reviewUrl('edge').includes('microsoftedge.microsoft.com'), 'Edge to its add-ons store');
+  check(reviewUrl('anything-else') === reviewUrl('chrome'), 'and an unknown build to the Web Store');
+}
+
 console.log('\nthe opening line lands in the box');
 
 /** A DM thread with Instagram's composer in it, and a draft waiting. */

@@ -219,7 +219,26 @@ function SectionCard({
       </h3>
 
       <div id={panelId} hidden={!open} className="border-t border-line px-3 pb-2 pt-1">
-        {categories.map(({ category, features: rows }, index) => (
+        {soon ? (
+          /* Nothing here can be switched, so nothing here is a switch: the
+             names, and the word that says why. */
+          <ul>
+            {categories.map(({ category }) => (
+              <li key={category.id} className="flex items-center gap-2.5 py-2">
+                <span className="text-faint">
+                  <Icon name={category.icon} className="h-[15px] w-[15px]" />
+                </span>
+                <span className="t-label min-w-0 flex-1 truncate text-muted">
+                  {tr(lang, `category.${category.id}`, category.label)}
+                </span>
+                <span className="t-meta shrink-0 rounded border border-line px-1 py-[1px] leading-[14px]">
+                  {t(lang, 'comingSoon')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {!soon && categories.map(({ category, features: rows }, index) => (
           <div key={category.id} className={index > 0 ? 'mt-1 border-t border-line pt-1' : ''}>
             {categories.length > 1 ? (
               <p className="t-meta pt-1.5">{tr(lang, `category.${category.id}`, category.label)}</p>
