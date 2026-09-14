@@ -111,6 +111,39 @@ console.log('\nwhat the store will index');
   check(repeated.length === 0, 'no summary repeats a word like a keyword list', repeated.length > 0 ? ` → ${repeated.join(', ')}` : '');
 }
 
+console.log('\nthe long description, in every language the popup speaks');
+
+{
+  // The dashboard's cap for the detailed description, and the twelve
+  // languages the extension's own UI ships in — a listing a person can read
+  // in their language for a product that then talks to them in it.
+  const DESCRIPTION_LIMIT = 16_000;
+  const UI_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it', 'tr', 'ru', 'ar', 'hi', 'id', 'zh'];
+  const dir = path.join(process.cwd(), 'store', 'descriptions');
+  for (const lang of UI_LANGS) {
+    const file = path.join(dir, `${lang}.md`);
+    if (!fs.existsSync(file)) {
+      check(false, `${lang}: store/descriptions/${lang}.md exists`);
+      continue;
+    }
+    const text = fs.readFileSync(file, 'utf8');
+    const length = [...text].length;
+    const problems = [];
+    if (length > DESCRIPTION_LIMIT) problems.push(`${length} characters`);
+    if (length < 1200) problems.push(`only ${length} characters`);
+    if (!text.includes('Instagram')) problems.push('does not say Instagram');
+    if (!text.includes('IGFocus')) problems.push('does not say IGFocus');
+    if (!text.includes('github.com/mota6em/igfocus')) problems.push('no link to the source');
+    // The shape of keyword stuffing: one word carrying a fifth of the text.
+    const counts = new Map();
+    const words = text.toLowerCase().match(/[\p{L}]{5,}/gu) ?? [];
+    for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
+    const [top, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+    if (words.length > 0 && n > Math.max(24, words.length / 5)) problems.push(`"${top}" ×${n}`);
+    check(problems.length === 0, `${lang}`, problems.length > 0 ? ` → ${problems.join('; ')}` : ` (${length})`);
+  }
+}
+
 console.log(
   failures === 0
     ? '\nall checks passed\n'

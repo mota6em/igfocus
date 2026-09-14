@@ -361,6 +361,19 @@ const HEAD = `
     color: var(--ink-3);
   }
   .trust span + span::before { content: '·'; margin-inline-end: 10px; }
+  /* The mark in the corner of every picture, so the carousel reads as one product. */
+  .brand {
+    position: absolute;
+    left: 28px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 700 15px/1 var(--display);
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+  }
+  .brand .mark { box-shadow: 0 4px 14px rgba(214, 41, 118, 0.3); }
 
   .lockup { display: flex; align-items: center; gap: 16px; }
   .mark {
@@ -815,18 +828,19 @@ const chip = (svg, text) => `<span class="chip">${svg}${text}</span>`;
 const TRUST = `<div class="trust">
   <span>Free</span><span>Open source</span><span>No account</span><span>No server</span>
   <span>No analytics</span><span>Nothing uploaded</span>
-</div>`;
+</div>
+<div class="brand">${mark(26)}<span>IGFocus</span></div>`;
 
 const copy = (title, sub) => `<div class="copy"><h1>${title}</h1><p class="sub">${sub}</p></div>`;
 
 const POPUP_W = 400;
 const POPUP_H = 600;
 
-/* The whole popup, at a scale. */
-const popup = ({ query = '', scale = 1 } = {}) => `
-  <div class="popup" style="width:${POPUP_W * scale}px;height:${POPUP_H * scale}px">
-    <div style="transform:scale(${scale});transform-origin:0 0;width:${POPUP_W}px;height:${POPUP_H}px">
-      <iframe src="./popup-real.html${query}" width="${POPUP_W}" height="${POPUP_H}"></iframe>
+/* The whole popup, at a scale. `height` past 600 wants `?tall=1` in the query. */
+const popup = ({ query = '', scale = 1, height = POPUP_H } = {}) => `
+  <div class="popup" style="width:${POPUP_W * scale}px;height:${height * scale}px">
+    <div style="transform:scale(${scale});transform-origin:0 0;width:${POPUP_W}px;height:${height}px">
+      <iframe src="./popup-real.html${query}" width="${POPUP_W}" height="${height}"></iframe>
     </div>
   </div>`;
 
@@ -960,26 +974,7 @@ const avatarCard = () => `
 
 const shotsList = () => [
   {
-    file: 'screenshot-1-popup.png',
-    size: [1280, 800],
-    body: `<div class="stage" style="flex-direction:row;align-items:center;justify-content:space-between;gap:48px;padding:0 96px 60px 84px">
-      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:22px;width:560px">
-        <h1 style="text-align:start;font-size:52px">Instagram,<br>on your terms</h1>
-        <p class="sub" style="margin:-4px 0 0;text-align:start;font-size:21px">
-          Four modes, one tap each. Quiet takes the feed’s pull away, Ghost stops
-          “Seen”, Time counts your minutes, Save keeps what you want — and a pause
-          gives it all back for a quarter of an hour.
-        </p>
-        <div class="chips">
-          ${chip(I.eyeOff, 'Quiet')}${chip(I.ghost, 'Ghost')}${chip(I.timer, 'Time')}${chip(I.save, 'Save')}
-        </div>
-      </div>
-      ${popup({ query: '?preset=on', scale: 0.98 })}
-      ${TRUST}
-    </div>`,
-  },
-  {
-    file: 'screenshot-2-quiet.png',
+    file: 'screenshot-1-quiet.png',
     size: [1280, 800],
     body: `<div class="stage">
       ${copy(
@@ -995,7 +990,7 @@ const shotsList = () => [
     </div>`,
   },
   {
-    file: 'screenshot-3-ghost.png',
+    file: 'screenshot-2-ghost.png',
     size: [1280, 800],
     body: `<div class="stage">
       ${copy(
@@ -1011,7 +1006,7 @@ const shotsList = () => [
     </div>`,
   },
   {
-    file: 'screenshot-4-media.png',
+    file: 'screenshot-3-media.png',
     size: [1280, 800],
     body: `<div class="stage">
       ${copy(
@@ -1027,7 +1022,7 @@ const shotsList = () => [
     </div>`,
   },
   {
-    file: 'screenshot-5-focus.png',
+    file: 'screenshot-4-focus.png',
     size: [1280, 800],
     body: `<div class="stage">
       ${copy(
@@ -1038,6 +1033,25 @@ const shotsList = () => [
         ${sectionCrop({ preset: 'focus', section: 'focus', height: MEASURED.focus, scale: 1.08 })}
         ${curtain()}
       </div>
+      ${TRUST}
+    </div>`,
+  },
+  {
+    file: 'screenshot-5-panel.png',
+    size: [1280, 800],
+    body: `<div class="stage" style="flex-direction:row;align-items:center;justify-content:space-between;gap:48px;padding:0 96px 60px 84px">
+      <div style="display:flex;flex-direction:column;align-items:flex-start;gap:22px;width:560px">
+        <h1 style="text-align:start;font-size:52px">Instagram,<br>on your terms</h1>
+        <p class="sub" style="margin:-4px 0 0;text-align:start;font-size:21px">
+          Four modes, one tap each. Quiet takes the feed’s pull away, Ghost stops
+          “Seen”, Time counts your minutes, Save keeps what you want — and a pause
+          gives it all back for a quarter of an hour.
+        </p>
+        <div class="chips">
+          ${chip(I.eyeOff, 'Quiet')}${chip(I.ghost, 'Ghost')}${chip(I.timer, 'Time')}${chip(I.save, 'Save')}
+        </div>
+      </div>
+      ${popup({ query: '?preset=on&tall=1', scale: 0.93, height: 700 })}
       ${TRUST}
     </div>`,
   },
