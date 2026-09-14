@@ -1,18 +1,19 @@
 import { DEFAULT_SETTINGS, type Settings } from './features';
 import { GHOST_MASTER } from './ghost';
 import { FOCUS_COUNTER, FOCUS_LIMIT, FOCUS_MASTER } from './focus';
+import { MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 
 /*
- * The three starting points.
+ * The four starting points.
  *
  * A mode is a bundle of switches with a name a person would use, and unlike a
- * preset it is a layer rather than a snapshot: Quiet, Ghost and Time can all
- * be on at once, and switching one off puts only its own keys back. That is
+ * preset it is a layer rather than a snapshot: Quiet, Ghost, Time and Save can
+ * all be on at once, and switching one off puts only its own keys back. That is
  * the difference between "pick one of four whole configurations" and "say
  * what you want, in up to three words".
  */
 
-export type ModeId = 'quiet' | 'ghost' | 'time';
+export type ModeId = 'quiet' | 'ghost' | 'time' | 'save';
 
 export interface Mode {
   id: ModeId;
@@ -61,6 +62,14 @@ export const MODES: Mode[] = [
       [FOCUS_COUNTER]: true,
     },
     core: [FOCUS_MASTER],
+  },
+  {
+    id: 'save',
+    icon: 'save',
+    label: 'Save',
+    hint: 'A save button on photos, videos and Reels, and a whole story in one click.',
+    // Not the MP3 extractor: it asks for a permission, and a mode should not.
+    values: { [MEDIA_DOWNLOAD]: true, [MEDIA_BATCH]: true },
   },
 ];
 

@@ -66,9 +66,10 @@ time". Each of those appears below once, in a sentence that is true.
 ```
 IGFocus puts Instagram on your terms: a distraction-free Instagram for Chrome
 with Ghost Mode, an anonymous story viewer, a story saver and a screen-time
-limit. Three modes, one tap each — Quiet takes away the parts you did not come
+limit. Four modes, one tap each — Quiet takes away the parts you did not come
 for, Ghost stops the parts that report back on you, Time tells you what the
-rest is costing you — and every switch behind them is yours to set. Everything
+rest is costing you, Save keeps what you want to keep — and every switch
+behind them is yours to set. Everything
 is off until you turn it on, and all of it is reversible.
 
 Hide the Instagram feed, Reels and Stories. View Instagram stories anonymously,
@@ -130,9 +131,9 @@ APPEARANCE AND PERFORMANCE
 • Block images or video for the lightest possible page
 • Rename the tab, or open straight into your inbox
 
-THREE MODES, ONE TAP EACH
-Quiet · Ghost · Time. They stack, they come off one at a time, and every switch
-behind them is still yours to set by hand.
+FOUR MODES, ONE TAP EACH
+Quiet · Ghost · Time · Save. They stack, they come off one at a time, and every
+switch behind them is still yours to set by hand.
 
 PRIVACY — the whole of it
 • No account, no server, no analytics, no ads, no third-party code
@@ -202,7 +203,7 @@ store name and summary in 34)
 | Asset | Size | File |
 | --- | --- | --- |
 | Store icon | 128×128 | `public/icon/128.png` (built into the zip) |
-| Screenshot 1 | 1280×800 | `store/assets/screenshot-1-popup.png` — the panel: the three modes, and what is on |
+| Screenshot 1 | 1280×800 | `store/assets/screenshot-1-popup.png` — the panel: the four modes, and what is on |
 | Screenshot 2 | 1280×800 | `store/assets/screenshot-2-quiet.png` — hide the feed, before and after, with the note that stands in for it |
 | Screenshot 3 | 1280×800 | `store/assets/screenshot-3-ghost.png` — Ghost Mode |
 | Screenshot 4 | 1280×800 | `store/assets/screenshot-4-media.png` — story saver and downloader |

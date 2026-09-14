@@ -25,8 +25,8 @@ the header), and what is it doing — one line per thing that is on, with the
 evidence under it: *5 hidden* with a **Pause 15 min** button beside it,
 *Ghost Mode — 41 receipts stopped this week*, *12m of 30m — 3h 46m this week,
 44% less than last week*. Most of what the product does is invisible by
-design; that card is where it shows. Under it, the three **modes**: Quiet,
-Ghost and Time, one switch each, combinable. Under those, every setting in
+design; that card is where it shows. Under it, the four **modes**: Quiet,
+Ghost, Time and Save, one switch each, combinable. Under those, every setting in
 the product under six headings, shut until asked for — the locked features
 listed by name only, under "Coming soon". Then the founders' row, and the
 footer. A week after install, once something is on, the panel asks once for a
@@ -61,8 +61,8 @@ messages, the same pause, and a way to the settings. Nothing ever looks broken.
   of the whole site, square every corner, swap the typeface, pick your own
   accent.
 - **Faster, lighter Instagram.** Block videos, block images, or both.
-- **Three modes, one tap each.** Quiet · Ghost · Time — they stack, and every
-  switch behind them is still yours.
+- **Four modes, one tap each.** Quiet · Ghost · Time · Save — they stack, and
+  every switch behind them is still yours.
 - **Twelve languages**, right-to-left included.
 - **Nothing leaves your browser.** No analytics, no accounts, no servers, no
   ads. Settings live in your own browser profile. The whole thing is readable in
@@ -132,7 +132,7 @@ src/
     focus.ts        screen-time arithmetic: days, limits, streaks, the lease
     focus-copy.ts   the seven strings the timer puts on Instagram itself
     quiet-copy.ts   what a hidden page says instead of nothing, in twelve languages
-    modes.ts        Quiet / Ghost / Time, as layers over the settings
+    modes.ts        Quiet / Ghost / Time / Save, as layers over the settings
     sections.ts     the six headings the popup groups the categories under
     harvest.ts      the arm/disarm handshake for the page-world sniffer
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure

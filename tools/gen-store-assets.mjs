@@ -966,12 +966,12 @@ const shotsList = () => [
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:22px;width:560px">
         <h1 style="text-align:start;font-size:52px">Instagram,<br>on your terms</h1>
         <p class="sub" style="margin:-4px 0 0;text-align:start;font-size:21px">
-          Three modes, one tap each. Quiet takes the feed’s pull away, Ghost stops
-          “Seen”, Time counts your minutes — and a pause gives it all back for a
-          quarter of an hour.
+          Four modes, one tap each. Quiet takes the feed’s pull away, Ghost stops
+          “Seen”, Time counts your minutes, Save keeps what you want — and a pause
+          gives it all back for a quarter of an hour.
         </p>
         <div class="chips">
-          ${chip(I.eyeOff, 'Quiet')}${chip(I.ghost, 'Ghost')}${chip(I.timer, 'Time')}
+          ${chip(I.eyeOff, 'Quiet')}${chip(I.ghost, 'Ghost')}${chip(I.timer, 'Time')}${chip(I.save, 'Save')}
         </div>
       </div>
       ${popup({ query: '?preset=on', scale: 0.98 })}
@@ -1064,7 +1064,7 @@ const tiles = () => [
         <h1 style="text-align:start;font-size:44px">Instagram, on your terms</h1>
         <p class="sub" style="margin:-6px 0 0;text-align:start;font-size:19px">
           Hide the feed and Reels. View stories anonymously and read DMs without “Seen”.
-          Save any story or Reel at full resolution. Keep to a daily limit — three modes, one tap each.
+          Save any story or Reel at full resolution. Keep to a daily limit — four modes, one tap each.
         </p>
         <div class="chips">
           ${chip(I.eyeOff, 'Hide the feed')}${chip(I.ghost, 'Ghost Mode')}${chip(I.save, 'Story saver')}${chip(I.timer, 'Screen time')}

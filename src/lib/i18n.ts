@@ -51,6 +51,8 @@ export function dirOf(code: LangCode): 'ltr' | 'rtl' {
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  'mode.save': 'Save',
+  'mode.save.hint': 'A save button on photos, videos and Reels, and a whole story in one click.',
   'ui.ghostStopped': '{n} receipts stopped this week',
   'ui.ghostIdle': 'Story views and “Seen” stay in your browser.',
   'ui.weekOnly': '{time} this week',
@@ -275,6 +277,8 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  'mode.save': 'Guardar',
+  'mode.save.hint': 'Un botón de guardar en fotos, vídeos y Reels, y una historia entera en un clic.',
   'ui.ghostStopped': '{n} confirmaciones frenadas esta semana',
   'ui.ghostIdle': 'Las vistas de historias y el «Visto» se quedan en tu navegador.',
   'ui.weekOnly': '{time} esta semana',
@@ -445,6 +449,8 @@ const es: Dict = {
 };
 
 const pt: Dict = {
+  'mode.save': 'Salvar',
+  'mode.save.hint': 'Um botão de salvar em fotos, vídeos e Reels, e um story inteiro em um clique.',
   'ui.ghostStopped': '{n} confirmações barradas esta semana',
   'ui.ghostIdle': 'Visualizações de stories e o “Visto” ficam no seu navegador.',
   'ui.weekOnly': '{time} esta semana',
@@ -614,6 +620,8 @@ const pt: Dict = {
 };
 
 const fr: Dict = {
+  'mode.save': 'Enregistrer',
+  'mode.save.hint': 'Un bouton d’enregistrement sur les photos, vidéos et Reels, et une story entière en un clic.',
   'ui.ghostStopped': '{n} accusés stoppés cette semaine',
   'ui.ghostIdle': 'Les vues de stories et les « Vu » restent dans votre navigateur.',
   'ui.weekOnly': '{time} cette semaine',
@@ -783,6 +791,8 @@ const fr: Dict = {
 };
 
 const de: Dict = {
+  'mode.save': 'Speichern',
+  'mode.save.hint': 'Ein Speichern-Button auf Fotos, Videos und Reels, und eine ganze Story mit einem Klick.',
   'ui.ghostStopped': '{n} Bestätigungen diese Woche gestoppt',
   'ui.ghostIdle': 'Story-Aufrufe und „Gesehen“ bleiben in deinem Browser.',
   'ui.weekOnly': '{time} diese Woche',
@@ -953,6 +963,8 @@ const de: Dict = {
 };
 
 const it: Dict = {
+  'mode.save': 'Salva',
+  'mode.save.hint': 'Un pulsante di salvataggio su foto, video e Reel, e un’intera storia in un clic.',
   'ui.ghostStopped': '{n} conferme bloccate questa settimana',
   'ui.ghostIdle': 'Le visualizzazioni delle storie e il «Visto» restano nel tuo browser.',
   'ui.weekOnly': '{time} questa settimana',
@@ -1121,6 +1133,8 @@ const it: Dict = {
 };
 
 const tr: Dict = {
+  'mode.save': 'Kaydet',
+  'mode.save.hint': 'Fotoğraf, video ve Reels’te bir kaydet düğmesi, bir hikâyenin tamamı tek tıkla.',
   'ui.ghostStopped': 'Bu hafta {n} bildirim durduruldu',
   'ui.ghostIdle': 'Hikâye görüntülemeleri ve “Görüldü” tarayıcında kalır.',
   'ui.weekOnly': 'Bu hafta {time}',
@@ -1292,6 +1306,8 @@ const tr: Dict = {
 };
 
 const ru: Dict = {
+  'mode.save': 'Сохранить',
+  'mode.save.hint': 'Кнопка сохранения на фото, видео и Reels, и целая история в один клик.',
   'ui.ghostStopped': 'Остановлено за неделю: {n}',
   'ui.ghostIdle': 'Просмотры историй и «Просмотрено» остаются в вашем браузере.',
   'ui.weekOnly': '{time} за эту неделю',
@@ -1461,6 +1477,8 @@ const ru: Dict = {
 };
 
 const ar: Dict = {
+  'mode.save': 'حفظ',
+  'mode.save.hint': 'زر حفظ على الصور والفيديوهات والريلز، وقصة كاملة بنقرة واحدة.',
   'ui.ghostStopped': 'أُوقفت {n} إشعارات هذا الأسبوع',
   'ui.ghostIdle': 'مشاهدات القصص و«تمت المشاهدة» تبقى في متصفحك.',
   'ui.weekOnly': '{time} هذا الأسبوع',
@@ -1677,6 +1695,8 @@ const ar: Dict = {
 };
 
 const hi: Dict = {
+  'mode.save': 'सेव',
+  'mode.save.hint': 'फ़ोटो, वीडियो और रील्स पर सेव बटन, और पूरी स्टोरी एक क्लिक में।',
   'ui.ghostStopped': 'इस हफ़्ते {n} रसीदें रोकी गईं',
   'ui.ghostIdle': 'स्टोरी व्यू और “देखा गया” आपके ब्राउज़र में ही रहते हैं।',
   'ui.weekOnly': 'इस हफ़्ते {time}',
@@ -1845,6 +1865,8 @@ const hi: Dict = {
 };
 
 const id: Dict = {
+  'mode.save': 'Simpan',
+  'mode.save.hint': 'Tombol simpan di foto, video, dan Reels, serta satu cerita utuh dalam sekali klik.',
   'ui.ghostStopped': '{n} tanda terima dihentikan minggu ini',
   'ui.ghostIdle': 'Tayangan cerita dan “Dilihat” tetap di browsermu.',
   'ui.weekOnly': '{time} minggu ini',
@@ -2015,6 +2037,8 @@ const id: Dict = {
 };
 
 const zh: Dict = {
+  'mode.save': '保存',
+  'mode.save.hint': '照片、视频和 Reels 上的保存按钮，整条快拍一键保存。',
   'ui.ghostStopped': '本周已拦截 {n} 条回执',
   'ui.ghostIdle': '快拍浏览记录和“已读”都留在你的浏览器里。',
   'ui.weekOnly': '本周 {time}',

@@ -67,6 +67,15 @@ check(
   'Quiet keeps the posts of people you follow',
 );
 
+console.log('\nSave asks for nothing');
+{
+  const save = MODE_BY_ID.save;
+  check(!('mediaAudio' in save.values), 'the MP3 extractor, which needs a permission, is not in the Save mode');
+  const on = setMode(DEFAULT_SETTINGS, save, true);
+  check(on.mediaDownloader === true && on.mediaBatch === true, 'the save button and the whole-story saver come on');
+  check(on.mediaAudio === false, 'and nothing that would prompt does');
+}
+
 console.log('\non and off touch only their own keys');
 {
   const on = setMode(DEFAULT_SETTINGS, quiet, true);
