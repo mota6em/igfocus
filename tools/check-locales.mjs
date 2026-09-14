@@ -66,11 +66,13 @@ console.log('\nwhat is on disk');
 console.log('\nwhat the store will index');
 
 {
-  // The three words a person actually types. Not a demand that every language
-  // use them — only that the English listing, which most searches land on,
-  // still carries the ones the extension can honestly claim.
+  // The words a person actually types. Not a demand that every language use
+  // them — only that the English listing, which most searches land on, still
+  // carries the ones the extension can honestly claim. "Instagram" and
+  // "anonymously" are the two a story-viewer search is made of, and the
+  // summary said neither for three releases.
   const summary = DESCRIPTION.en.toLowerCase();
-  for (const term of ['feed', 'reels', 'stories', 'seen', 'daily limit', 'download']) {
+  for (const term of ['instagram', 'feed', 'reels', 'stories', 'anonymously', 'seen', 'limit', 'download']) {
     check(summary.includes(term), `the English summary says "${term}"`);
   }
   check(
@@ -87,6 +89,13 @@ console.log('\nwhat the store will index');
   for (const term of ['instagram', 'ghost mode', 'story', 'screen time']) {
     check(name.includes(term), `the English name says "${term}"`);
   }
+
+  // The cap is the budget, and a name that leaves a fifth of it unspent is a
+  // search it could have matched. Every language gets within eight characters
+  // of it — enough to add a word, never so tight that a locale's own quotation
+  // marks or a store-side trim would push it over.
+  const short = LOCALES.filter((locale) => [...`IGFocus — ${NAME_SUFFIX[locale]}`].length < NAME_LIMIT - 8);
+  check(short.length === 0, 'every name spends its budget', short.length > 0 ? ` → ${short.join(', ')}` : '');
   check(DESCRIPTION.en.length <= SUMMARY_LIMIT, `and the summary in ${SUMMARY_LIMIT}`, ` (${DESCRIPTION.en.length})`);
 
   // Keyword spam is a rejection, so the copy has to stay sentences. Any word

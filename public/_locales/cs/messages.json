@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram bez rozptýlení, režim ducha, stahování stories"
+    "message": "IGFocus — Instagram bez rozptýlení, režim ducha, anonymně, stažení stories"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Skryjte feed, Reels a stories. Dívejte se nepozorovaně, čtěte DM bez „Zobrazeno“, nastavte denní limit, stahujte fotky a videa."
+    "message": "Skryjte feed, Reels a stories Instagramu. Sledujte stories anonymně, čtěte DM bez „Zobrazeno“, denní limit, stahujte fotky a videa."
   }
 }

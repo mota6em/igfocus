@@ -1,5 +1,11 @@
 import './style.css';
-import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
+import {
+  enabledItem,
+  langItem,
+  pausedUntilItem,
+  settingsItem,
+  withDefaults,
+} from '@/src/lib/storage';
 import { GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/src/config/ghost';
 import { FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
 import {
@@ -11,6 +17,9 @@ import {
 } from '@/src/config/harvest';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from '@/src/config/media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from '@/src/config/chat';
+import { PAUSE_MS, quietCopy, quietText, type QuietPage } from '@/src/config/quiet-copy';
+import { OPEN_POPUP } from '@/src/lib/messages';
+import type { LangCode } from '@/src/lib/i18n';
 
 const TAB_TITLE = 'IGFocus';
 
@@ -37,22 +46,40 @@ export default defineContentScript({
     const root = document.documentElement;
     let settings: Settings = {};
     let enabled = true;
+    let lang: LangCode = 'en';
+    let pausedUntil = 0;
+    let pauseTimer: ReturnType<typeof setTimeout> | null = null;
     let siteTitle = '';
 
+    /*
+     * Whether the hiding half of the product is on right now. A pause is a
+     * quarter of an hour of Instagram exactly as Instagram made it — the
+     * classes come off and the redirects stand down — while Ghost Mode, the
+     * timer and the save buttons carry on, because none of those is the
+     * thing a person pausing wants back.
+     */
+    function paused(): boolean {
+      return pausedUntil > Date.now();
+    }
+    function active(): boolean {
+      return enabled && !paused();
+    }
+
     function applyClasses() {
-      root.classList.toggle('igf-on', enabled);
+      const on = active();
+      root.classList.toggle('igf-on', on);
 
       for (const feature of FEATURES) {
         if (feature.type !== 'toggle') continue;
         if (feature.category === 'privacy') continue;
-        root.classList.toggle(`igf-${feature.id}`, enabled && settings[feature.id] === true);
+        root.classList.toggle(`igf-${feature.id}`, on && settings[feature.id] === true);
       }
 
-      const font = enabled ? String(settings.fontOverride ?? '') : '';
+      const font = on ? String(settings.fontOverride ?? '') : '';
       root.classList.toggle('igf-fontOverride', Boolean(font));
       root.style.setProperty('--igf-font', font || '');
 
-      const accent = enabled ? String(settings.accentColor ?? '') : '';
+      const accent = on ? String(settings.accentColor ?? '') : '';
       root.classList.toggle('igf-accentColor', Boolean(accent));
       root.style.setProperty('--igf-accent', accent || '');
       root.style.setProperty('--igf-accent-triplet', accent ? hexToTriplet(accent) : '');
@@ -70,7 +97,7 @@ export default defineContentScript({
 
     function applyTitle() {
       if (document.title !== TAB_TITLE) siteTitle = document.title;
-      const wanted = enabled && settings.renameTab === true;
+      const wanted = active() && settings.renameTab === true;
       if (wanted && document.title !== TAB_TITLE) document.title = TAB_TITLE;
       if (!wanted && document.title === TAB_TITLE && siteTitle) document.title = siteTitle;
     }
@@ -129,7 +156,7 @@ export default defineContentScript({
 
     function markSuggestedPosts() {
       const marks = new Set<Element>();
-      if (enabled && settings.disableRecommendations === true) {
+      if (active() && settings.disableRecommendations === true) {
         for (const article of feedPosts()) {
           const header = article.querySelector('header')?.textContent ?? '';
           if (SUGGESTED_TEXT.test(header)) marks.add(article);
@@ -139,7 +166,7 @@ export default defineContentScript({
     }
     function markSuggestedRail() {
       const marks = new Set<Element>();
-      if (!enabled || settings.hideSuggestedRail !== true) {
+      if (!active() || settings.hideSuggestedRail !== true) {
         setMarks('igf-suggested-rail', marks);
         return;
       }
@@ -159,7 +186,7 @@ export default defineContentScript({
       setMarks('igf-suggested-rail', marks);
     }
     function markFeedColumn() {
-      if (!enabled || settings.disableFeed !== true || location.pathname !== '/') {
+      if (!active() || settings.disableFeed !== true || location.pathname !== '/') {
         setMark('igf-feed-column', null);
         return;
       }
@@ -178,7 +205,7 @@ export default defineContentScript({
 
     function markReels() {
       const marks = new Set<Element>();
-      if (enabled && settings.disableReels === true) {
+      if (active() && settings.disableReels === true) {
         for (const article of feedPosts()) {
           if (article.querySelector('a[href*="/reel/"]')) marks.add(article);
         }
@@ -206,7 +233,7 @@ export default defineContentScript({
     function markStoryTray() {
       const wanted =
         settings.hideStoriesHome === true || settings.disableStoriesEverywhere === true;
-      if (!enabled || !wanted || location.pathname !== '/') {
+      if (!active() || !wanted || location.pathname !== '/') {
         setMarks('igf-story-tray', new Set());
         return;
       }
@@ -250,8 +277,8 @@ export default defineContentScript({
       const boxes = new Set<Element>();
       const links = new Set<Element>();
 
-      const hiding = enabled && settings.disableStoriesEverywhere === true;
-      const squaring = enabled && settings.squareCorners === true;
+      const hiding = active() && settings.disableStoriesEverywhere === true;
+      const squaring = active() && settings.squareCorners === true;
 
       if (hiding || squaring) {
         for (const canvas of document.querySelectorAll('canvas')) {
@@ -287,7 +314,7 @@ export default defineContentScript({
     function markUnreadBadges() {
       const marks = new Set<Element>();
       const wanted =
-        enabled &&
+        active() &&
         (settings.grayNewMessages === true || settings.disableNewMessages === true);
       if (!wanted) {
         setMarks('igf-unread', marks);
@@ -325,7 +352,7 @@ export default defineContentScript({
       const lists = new Set<Element>();
       const actions = new Set<Element>();
 
-      if (enabled && settings.disableComments === true) {
+      if (active() && settings.disableComments === true) {
         for (const article of document.querySelectorAll<HTMLElement>('article')) {
           if (!isSinglePost(article)) continue;
 
@@ -361,8 +388,8 @@ export default defineContentScript({
     let videoNeedsReload = false;
 
     function applyMedia() {
-      const blockImages = enabled && settings.blockImages === true;
-      const blockVideos = enabled && settings.blockVideos === true;
+      const blockImages = active() && settings.blockImages === true;
+      const blockVideos = active() && settings.blockVideos === true;
 
       for (const img of document.querySelectorAll('img')) {
         if (blockImages) {
@@ -445,7 +472,7 @@ export default defineContentScript({
       document.addEventListener(
         'click',
         (event) => {
-          if (!enabled || settings.disableStoriesEverywhere !== true) return;
+          if (!active() || settings.disableStoriesEverywhere !== true) return;
           const target = event.target as Element | null;
           if (!target?.closest) return;
           if (
@@ -461,7 +488,7 @@ export default defineContentScript({
     }
 
     function redirectIfNeeded(onNavigation: boolean) {
-      if (!enabled) return;
+      if (!active()) return;
       if (!onNavigation && settings.jumpToDirect === true && location.pathname === '/') {
         location.replace('/direct/inbox/');
         return;
@@ -481,6 +508,128 @@ export default defineContentScript({
       }, 16);
     }
 
+    /*
+     * The card that stands where a hidden page was.
+     *
+     * Three switches take a whole page away — the feed on the home page,
+     * Explore, Reels — and each used to leave nothing behind, which looks
+     * exactly like Instagram failing to load. This says what is hidden, that
+     * they chose it, what still works, and offers the one thing a person
+     * standing in front of a blank page might want: everything back, for a
+     * quarter of an hour, without touching a setting.
+     *
+     * It is fixed rather than placed in Instagram's tree, because the tree
+     * under a hidden page is rebuilt constantly and a card inside it would
+     * go with it; it is centred over <main> by measurement so it sits where
+     * the page was, not over the sidebar. On Explore and Reels the whole of
+     * <main> is `visibility: hidden`, which a child cannot escape and a
+     * sibling on <body> does not inherit.
+     */
+    const QUIET_ID = 'igf-quiet';
+    let quiet: HTMLElement | null = null;
+    let quietPageShown: QuietPage | null = null;
+
+    function quietPage(): QuietPage | null {
+      if (!active()) return null;
+      const path = location.pathname;
+      if (path === '/' && settings.disableFeed === true) return 'feed';
+      if (path.startsWith('/explore') && settings.disableExplore === true) return 'explore';
+      if (path.startsWith('/reels') && settings.disableReels === true) return 'reels';
+      return null;
+    }
+
+    function buildQuiet(page: QuietPage): HTMLElement {
+      const copy = quietCopy(lang);
+      const text = quietText(lang, page);
+      const node = document.createElement('section');
+      node.id = QUIET_ID;
+      node.className = 'igf-quiet';
+      node.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      node.setAttribute('aria-label', text.title);
+
+      const mark = document.createElement('span');
+      mark.className = 'igf-quiet-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.6" />
+          <path d="M6.6 12c1.9-2.7 3.7-4 5.4-4s3.5 1.3 5.4 4c-1.9 2.7-3.7 4-5.4 4s-3.5-1.3-5.4-4Z" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        </svg>`;
+
+      const by = document.createElement('p');
+      by.className = 'igf-quiet-by';
+      by.textContent = copy.by;
+
+      const title = document.createElement('h2');
+      title.className = 'igf-quiet-title';
+      title.textContent = text.title;
+
+      const body = document.createElement('p');
+      body.className = 'igf-quiet-body';
+      body.textContent = text.body;
+
+      const row = document.createElement('div');
+      row.className = 'igf-quiet-row';
+
+      const messages = document.createElement('a');
+      messages.className = 'igf-quiet-button igf-quiet-primary';
+      messages.href = '/direct/inbox/';
+      messages.textContent = copy.messages;
+
+      const pause = document.createElement('button');
+      pause.type = 'button';
+      pause.className = 'igf-quiet-button';
+      pause.textContent = copy.pause;
+      pause.addEventListener('click', () => {
+        void pausedUntilItem.setValue(Date.now() + PAUSE_MS);
+      });
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'igf-quiet-link';
+      open.textContent = copy.settings;
+      open.addEventListener('click', () => {
+        void browser.runtime.sendMessage({ type: OPEN_POPUP });
+      });
+
+      row.append(messages, pause);
+      node.append(mark, by, title, body, row, open);
+      return node;
+    }
+
+    function placeQuiet() {
+      if (!quiet) return;
+      const main = document.querySelector('main');
+      const box = main?.getBoundingClientRect();
+      const width = Math.min(400, window.innerWidth - 32);
+      const left =
+        box && box.width > width
+          ? box.left + (box.width - width) / 2
+          : Math.max(16, (window.innerWidth - width) / 2);
+      quiet.style.width = `${width}px`;
+      quiet.style.left = `${Math.round(left)}px`;
+    }
+
+    function mountQuiet() {
+      const page = quietPage();
+      if (!page) {
+        quiet?.remove();
+        quiet = null;
+        quietPageShown = null;
+        return;
+      }
+      if (!quiet || quietPageShown !== page) {
+        quiet?.remove();
+        quiet = buildQuiet(page);
+        quietPageShown = page;
+      }
+      const host = document.body ?? document.documentElement;
+      if (quiet.parentElement !== host) host.appendChild(quiet);
+      placeQuiet();
+    }
+
     function runPasses() {
       markPosts();
       markFeedColumn();
@@ -493,6 +642,7 @@ export default defineContentScript({
       markComments();
       applyMedia();
       mountNavButton();
+      mountQuiet();
       applyTitle();
     }
 
@@ -558,11 +708,14 @@ export default defineContentScript({
       if (asked === HARVEST_READY) broadcastHarvest();
     });
 
-    [enabled, settings] = await Promise.all([
+    [enabled, settings, lang, pausedUntil] = await Promise.all([
       enabledItem.getValue(),
       settingsItem.getValue().then(withDefaults),
+      langItem.getValue(),
+      pausedUntilItem.getValue(),
     ]);
     settingsLoaded = true;
+    armPauseTimer();
 
     applyClasses();
     broadcastGhost();
@@ -578,8 +731,22 @@ export default defineContentScript({
     window.addEventListener('resize', () => {
       const item = document.querySelector('.igf-nav-item');
       if (item?.parentElement) syncNavWidth(item.parentElement);
+      placeQuiet();
     });
     scan();
+
+    /* A pause ends on its own: the page puts everything back the moment the
+       clock runs out, without waiting for a click or a reload. */
+    function armPauseTimer() {
+      if (pauseTimer !== null) clearTimeout(pauseTimer);
+      pauseTimer = null;
+      const left = pausedUntil - Date.now();
+      if (left <= 0) return;
+      pauseTimer = setTimeout(() => {
+        pauseTimer = null;
+        onSettingsChanged();
+      }, left + 50);
+    }
 
     function onSettingsChanged() {
       applyClasses();
@@ -598,13 +765,22 @@ export default defineContentScript({
     settingsItem.watch((value) => {
       const next = withDefaults(value);
       const reload =
-        enabled &&
+        active() &&
         RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true);
       settings = next;
       onSettingsChanged();
       if (reload) location.reload();
     });
-    void langItem;
+    pausedUntilItem.watch((value) => {
+      pausedUntil = value ?? 0;
+      armPauseTimer();
+      onSettingsChanged();
+    });
+    langItem.watch((value) => {
+      lang = value;
+      quietPageShown = null;
+      runPasses();
+    });
   },
 });
 

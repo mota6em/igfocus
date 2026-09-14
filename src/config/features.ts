@@ -19,8 +19,6 @@ export type CategoryId =
   | 'social'
   | 'appearance'
   | 'data';
-export type ColumnId = 'primary' | 'unique';
-
 export type FeatureValue = boolean | string;
 
 interface BaseFeature {
@@ -55,28 +53,27 @@ export interface Category {
   id: CategoryId;
   label: string;
   icon: string;
-  column: ColumnId;
 }
 
+/*
+ * The twelve categories, as the content script and the storage keys know
+ * them. The popup groups these under six headings in `sections.ts`; the ids
+ * here are load-bearing and the order is the order rows appear in.
+ */
 export const CATEGORIES: Category[] = [
-  { id: 'focus', label: 'Focus & Screen Time', icon: 'timer', column: 'primary' },
-  { id: 'feed', label: 'Feed & Discovery', icon: 'compass', column: 'primary' },
-  { id: 'stories', label: 'Stories', icon: 'circle', column: 'primary' },
-  { id: 'messages', label: 'Messages & Navigation', icon: 'message', column: 'primary' },
-  { id: 'data', label: 'Data & Performance', icon: 'gauge', column: 'primary' },
-
-  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
-  { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind', column: 'unique' },
-  { id: 'archive', label: 'Chat Archive', icon: 'book', column: 'unique' },
-  { id: 'media', label: 'Media & Archiving', icon: 'save', column: 'unique' },
-  { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
-  { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
-  { id: 'appearance', label: 'Appearance', icon: 'palette', column: 'unique' },
+  { id: 'focus', label: 'Focus & Screen Time', icon: 'timer' },
+  { id: 'feed', label: 'Feed & Discovery', icon: 'compass' },
+  { id: 'stories', label: 'Stories', icon: 'circle' },
+  { id: 'messages', label: 'Messages & Navigation', icon: 'message' },
+  { id: 'data', label: 'Data & Performance', icon: 'gauge' },
+  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost' },
+  { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind' },
+  { id: 'archive', label: 'Chat Archive', icon: 'book' },
+  { id: 'media', label: 'Media & Archiving', icon: 'save' },
+  { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark' },
+  { id: 'social', label: 'Social Signals', icon: 'heart' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette' },
 ];
-
-export function categoriesIn(column: ColumnId): Category[] {
-  return CATEGORIES.filter((category) => category.column === column);
-}
 
 export const FEATURES: Feature[] = [
   {
@@ -134,9 +131,9 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Feed',
+    label: 'Hide the home feed',
     description:
-      'Hides the entire home timeline. Instagram still loads, but the main column stays empty.',
+      'Hides the whole home timeline, and leaves a short note where it was. Messages, search and profiles keep working.',
     experimental: true,
   },
   {
@@ -144,7 +141,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable suggested posts',
+    label: 'Hide suggested posts',
     description:
       'Removes "Suggested for you" posts from the feed, leaving posts from people you actually follow.',
   },
@@ -153,7 +150,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Hide "Suggested for you" sidebar',
+    label: 'Hide the “Suggested for you” sidebar',
     description:
       'Removes the account-suggestion rail beside the feed, without touching the feed itself.',
   },
@@ -162,25 +159,27 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Explore page',
-    description: 'Hides the Explore entry in the sidebar and blanks the Explore page itself.',
+    label: 'Hide Explore',
+    description:
+      'Hides the Explore entry in the sidebar, and the Explore page itself shows a short note instead of the grid.',
   },
   {
     id: 'disableReels',
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Reels page & Reels videos',
-    description: 'Hides the Reels tab and any Reel that appears inline in the feed.',
+    label: 'Hide Reels',
+    description:
+      'Hides the Reels tab and any Reel inline in the feed; the Reels page shows a short note instead.',
   },
   {
     id: 'hideStoriesHome',
     type: 'toggle',
     default: false,
     category: 'stories',
-    label: 'Hide Stories section',
+    label: 'Hide the Stories tray at home',
     description:
-      'Removes the Stories tray from the main page only. Stories stay reachable elsewhere. Instagram reloads so the tray never gets a chance to paint.',
+      'Removes the Stories tray from the home page only. Stories stay reachable from profiles. Instagram reloads once so the tray never gets a chance to paint.',
     reloadOnEnable: true,
   },
   {
@@ -188,7 +187,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'stories',
-    label: 'Disable Stories everywhere',
+    label: 'Hide Stories everywhere',
     description: 'Removes the Stories tray, story rings on avatars, and the story viewer site-wide.',
   },
 
@@ -223,25 +222,25 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Gray out "New messages" labels',
-    description: 'Keeps unread badges visible but drains their color so they stop pulling your eye.',
+    label: 'Gray out unread badges',
+    description: 'Keeps the unread counts but drains their red so they stop pulling your eye.',
   },
   {
     id: 'disableNewMessages',
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Disable "New messages" labels entirely',
-    description: 'Hides unread counts and badges completely. Overrides the gray-out option.',
+    label: 'Hide unread badges',
+    description: 'Removes unread counts and the red dot itself. Overrides the gray-out option.',
   },
   {
     id: 'jumpToDirect',
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Jump straight to Direct',
+    label: 'Open Instagram in the inbox',
     description:
-      'Opening instagram.com sends you to your inbox instead of the feed. Navigating back home still works. Instagram reloads on the spot so you land there immediately.',
+      'Opening instagram.com lands you in your inbox instead of the feed. Going home from there still works. Instagram reloads once so you land there immediately.',
     reloadOnEnable: true,
   },
   {
@@ -313,7 +312,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'archive',
-    label: 'Interactive HTML chat exporter',
+    label: 'Export a chat as a web page',
     description:
       'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded. Currently under patch: the reader is being rebuilt against Instagram’s current Direct payloads, and the switch is locked until it is reliable.',
     experimental: true,
@@ -324,7 +323,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'media',
-    label: 'One-click media downloader',
+    label: 'Save button on photos, videos & Reels',
     description:
       'Hover a photo, video or Reel and a save button appears. It downloads the full-resolution file Instagram itself fetched, not the re-encode sized for your screen. Profile pictures get their own pair: view one full size, or save it.',
     experimental: true,
@@ -344,7 +343,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'media',
-    label: 'Batch story & highlight saver',
+    label: 'Save a whole story or highlight',
     description:
       'A "save all" button in the story viewer takes the whole timeline — or an entire highlight — in one click, in the order it was posted.',
     experimental: true,
@@ -354,7 +353,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable like & follower counts',
+    label: 'Hide like & follower counts',
     description: 'Hides the numbers on posts and profiles. The actions themselves still work.',
   },
   {
@@ -362,7 +361,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable Comments',
+    label: 'Hide comments',
     description: 'Hides comment threads and the comment composer under posts.',
     experimental: true,
   },
@@ -371,7 +370,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable Notes',
+    label: 'Hide Notes',
     description: 'Removes the Notes bubbles above your inbox list.',
     experimental: true,
   },
@@ -380,7 +379,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'appearance',
-    label: 'Grayscale mode',
+    label: 'Grayscale',
     description: 'Drains all color from Instagram. Photos stay legible, but far less pull.',
     experimental: true,
   },
@@ -389,7 +388,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'appearance',
-    label: 'Force square corners & avatars',
+    label: 'Square corners & avatars',
     description: 'Removes every border radius, including the circular crop on profile pictures.',
   },
   {
@@ -421,9 +420,9 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: true,
     category: 'appearance',
-    label: 'Rename browser tab to IGFocus',
+    label: 'Name the tab “IGFocus”',
     description:
-      'The tab reads "IGFocus" instead of announcing Instagram every time you glance at it.',
+      'The tab reads “IGFocus” instead of announcing Instagram every time you glance at the tab bar.',
   },
   {
     id: 'blockVideos',
@@ -446,13 +445,6 @@ export const FEATURES: Feature[] = [
 export const FEATURES_BY_ID: Record<string, Feature> = Object.fromEntries(
   FEATURES.map((f) => [f.id, f]),
 );
-
-const COLUMN_BY_CATEGORY: Record<string, ColumnId> = Object.fromEntries(
-  CATEGORIES.map((category) => [category.id, category.column]),
-);
-export function featuresIn(column: ColumnId): Feature[] {
-  return FEATURES.filter((feature) => COLUMN_BY_CATEGORY[feature.category] === column);
-}
 
 export type Settings = Record<string, FeatureValue>;
 

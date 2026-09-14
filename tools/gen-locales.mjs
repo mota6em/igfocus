@@ -32,14 +32,19 @@ export const BRAND = 'IGFocus';
 /**
  * What follows "IGFocus — ". Every one of them names Instagram in Latin
  * script, because that is what people type into the store's search box in
- * every alphabet.
+ * every alphabet — and where a language has its own everyday name for the
+ * site (インスタ, 인스타, ins, IG), that goes in too, because that is what
+ * its people actually type.
  *
  * Four things, in the order they are worth ranking for, and a language that
  * runs long drops from the end rather than shortening all four into mush: a
  * quieter Instagram, Ghost Mode, saving a story, and screen time. The store
- * matches what the shopper typed against the words actually in the name, and
- * "story" was in none of them before — which left every "instagram story
- * saver" search with nothing of ours to match on but the summary.
+ * matches what the shopper typed against the words actually in the name, so
+ * every name is filled to within a few characters of the cap with words that
+ * are searched for: "story" (which was in none of them for two releases),
+ * "anonymous" in the languages where nobody would type "ghost mode", and
+ * screen time wherever it fits. Nothing here names a feature that does not
+ * ship.
  */
 export const NAME_SUFFIX = {
   en: 'Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time',
@@ -47,74 +52,78 @@ export const NAME_SUFFIX = {
   pt_BR: 'Instagram sem distrações, Modo Fantasma, baixar stories e fotos',
   pt_PT: 'Instagram sem distrações, Modo Fantasma, descarregar stories',
   fr: 'Instagram sans distractions, Mode Fantôme, télécharger stories',
-  de: 'Instagram ohne Ablenkung, Geistmodus, Storys speichern, Zeit',
-  it: 'Instagram senza distrazioni, Modalità Fantasma, salva storie',
-  nl: 'Instagram zonder afleiding, Geestmodus, Stories downloaden',
-  tr: 'Dikkat dağıtmayan Instagram, Hayalet Modu, hikâye indirme',
-  ru: 'Instagram без отвлечений, режим-невидимка, скачать истории',
+  de: 'Instagram ohne Ablenkung, Geistmodus, Story-Saver, Bildschirmzeit',
+  it: 'Instagram senza distrazioni, Modo Fantasma, scarica storie, tempo',
+  nl: 'Instagram zonder afleiding, Stories anoniem bekijken & downloaden',
+  tr: 'Dikkat dağıtmayan Instagram, Hayalet Mod, gizli izle, story indir',
+  ru: 'Instagram без отвлечений, невидимка (анонимно), скачать истории',
   uk: 'Instagram без відволікань, режим-невидимка, завантаження історій',
-  pl: 'Instagram bez rozpraszaczy, tryb ducha, pobieranie relacji',
-  cs: 'Instagram bez rozptýlení, režim ducha, stahování stories',
-  ro: 'Instagram fără distrageri, Mod Fantomă, descărcare stories',
-  hu: 'Instagram zavaró elemek nélkül, Szellem mód, story letöltés',
+  pl: 'Instagram bez rozpraszaczy, tryb ducha, pobieranie relacji, czas',
+  cs: 'Instagram bez rozptýlení, režim ducha, anonymně, stažení stories',
+  ro: 'Instagram fără distrageri, Mod Fantomă anonim, descărcare stories',
+  hu: 'Zavartalan Instagram, Szellem mód, story letöltés, képernyőidő',
   el: 'Instagram χωρίς περισπασμούς, Λειτουργία Φάντασμα, λήψη stories',
-  sv: 'Instagram utan distraktioner, spökläge, ladda ner stories',
+  sv: 'Instagram utan distraktion, spökläge, ladda ner stories, skärmtid',
   da: 'Instagram uden forstyrrelser, spøgelsestilstand, hent stories',
   nb: 'Instagram uten distraksjoner, spøkelsesmodus, last ned historier',
-  fi: 'Instagram ilman häiriöitä, haamutila, tarinoiden lataus',
-  ar: 'Instagram بلا تشتيت، وضع الشبح، تنزيل القصص ووقت الشاشة',
-  he: 'Instagram ללא הסחות, מצב רפאים, הורדת סטוריז וזמן מסך',
+  fi: 'Instagram ilman häiriöitä, haamutila, lataa tarinat, ruutuaika',
+  ar: 'Instagram بلا تشتيت، وضع الشبح، تنزيل القصص (ستوري)، وقت الشاشة',
+  he: 'Instagram ללא הסחות, מצב רפאים אנונימי, הורדת סטוריז, זמן מסך',
   fa: 'Instagram بدون حواس‌پرتی، حالت شبح، دانلود استوری و زمان صفحه',
-  hi: 'बिना ध्यान भटकाए Instagram, घोस्ट मोड, स्टोरी डाउनलोड',
-  bn: 'মনোযোগ নষ্ট না করা Instagram, ঘোস্ট মোড, স্টোরি ডাউনলোড',
-  id: 'Instagram tanpa gangguan, Mode Hantu, unduh Stories & foto',
-  ms: 'Instagram tanpa gangguan, Mod Hantu, muat turun Stories',
+  hi: 'Instagram बिना भटकाव, घोस्ट मोड, स्टोरी डाउनलोड, स्क्रीन टाइम',
+  bn: 'মনোযোগী Instagram, ঘোস্ট মোড, স্টোরি ডাউনলোড, স্ক্রিন টাইম',
+  id: 'Instagram tanpa gangguan, Mode Hantu, unduh Stories, waktu layar',
+  ms: 'Instagram tanpa gangguan, Mod Hantu, simpan Stories, masa skrin',
   vi: 'Instagram không xao nhãng, Chế độ Ẩn danh, tải story và ảnh',
   th: 'Instagram ไม่รบกวนสมาธิ โหมดล่องหน ดาวน์โหลดสตอรี่ เวลาหน้าจอ',
-  ja: '集中できるInstagram・ゴーストモード（足跡なし）・ストーリー保存・スクリーンタイム',
-  ko: '방해 없는 Instagram, 고스트 모드(익명 조회), 스토리 저장, 스크린 타임',
-  zh_CN: '无干扰的 Instagram、幽灵模式（匿名看快拍）、快拍下载与使用时间',
-  zh_TW: '無干擾的 Instagram、幽靈模式（匿名看限動）、限動下載與使用時間',
-  sw: 'Instagram bila usumbufu, Hali ya Kivuli, pakua hadithi',
+  ja: '集中できるInstagram（インスタ）・足跡なしゴーストモード・ストーリー保存・既読つけない・フィード非表示・スクリーンタイム',
+  ko: '방해 없는 Instagram(인스타), 고스트 모드(스토리 몰래 보기), 스토리 다운로드, 피드 숨기기, 스크린 타임',
+  zh_CN: '无干扰的 Instagram（ins）、隐藏信息流与 Reels、幽灵模式（匿名看快拍）、快拍与视频下载、私信免已读、使用时间限制',
+  zh_TW: '無干擾的 Instagram（IG）、隱藏動態與 Reels、幽靈模式（匿名看限動）、限動與影片下載、私訊免已讀、使用時間限制',
+  sw: 'Instagram tulivu, Hali ya Kivuli, pakua hadithi, muda wa skrini',
 };
 
-/** The 132-character summary. One sentence per idea, in the order a person
- *  would ask for them. */
+/**
+ * The 132-character summary. One sentence per idea, in the order a person
+ * would ask for them — and it says "Instagram" and "anonymously" itself,
+ * because those are the two words a story-viewer search is made of and a
+ * summary that only said "unseen" matched neither.
+ */
 export const DESCRIPTION = {
-  en: 'Hide the feed, Reels and Stories. Watch stories unseen, read DMs without "Seen", set a daily limit, download photos and videos.',
-  es: 'Oculta feed, Reels e historias. Míralas sin aparecer, lee DMs sin "Visto", pon un límite diario y descarga fotos y vídeos.',
+  en: 'Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without "Seen", daily time limit, download photos & videos.',
+  es: 'Oculta feed, Reels e historias de Instagram. Míralas en anónimo, lee DMs sin "Visto", pon un límite diario, descarga fotos y vídeos.',
   pt_BR: 'Oculte feed, Reels e Stories. Veja stories sem aparecer, leia DMs sem "Visto", defina um limite diário e baixe fotos e vídeos.',
   pt_PT: 'Oculte feed, Reels e Stories. Veja stories sem aparecer, leia DMs sem "Visto", defina um limite diário e descarregue fotos e vídeos.',
   fr: 'Masquez fil, Reels, stories. Voyez-les sans être vu, lisez vos DM sans « Vu », limite quotidienne, téléchargez photos et vidéos.',
   de: 'Blende Feed, Reels und Stories aus. Sieh Stories ungesehen, lies DMs ohne „Gesehen“, setz ein Tageslimit, lade Fotos und Videos.',
   it: 'Nascondi feed, Reel e storie. Guardale senza apparire, leggi i DM senza "Visualizzato", imposta un limite, scarica foto e video.',
-  nl: 'Verberg feed, Reels, Stories. Bekijk ze ongezien, lees DM\'s zonder "Gezien", stel een daglimiet in, download foto\'s en video\'s.',
-  tr: 'Akışı, Reels\'i, hikâyeleri gizle. Görünmeden izle, DM\'leri "Görüldü" olmadan oku, günlük sınır koy, fotoğraf ve video indir.',
+  nl: 'Verberg Instagram-feed, Reels en Stories. Kijk Stories anoniem, lees DM\'s zonder "Gezien", daglimiet, download foto\'s en video\'s.',
+  tr: 'Instagram akışını, Reels\'i, hikâyeleri gizle. Gizlice izle, DM\'leri "Görüldü" olmadan oku, günlük sınır koy, fotoğraf, video indir.',
   ru: 'Скройте ленту, Reels и истории. Смотрите их незаметно, читайте DM без «Просмотрено», ставьте дневной лимит, скачивайте фото и видео.',
   uk: 'Приховайте стрічку, Reels, історії. Дивіться їх непомітно, читайте DM без «Переглянуто», денний ліміт, завантаження фото й відео.',
   pl: 'Ukryj tablicę, Reels, relacje. Oglądaj je niezauważenie, czytaj DM bez „Wyświetlono”, ustaw dzienny limit, pobieraj zdjęcia i filmy.',
-  cs: 'Skryjte feed, Reels a stories. Dívejte se nepozorovaně, čtěte DM bez „Zobrazeno“, nastavte denní limit, stahujte fotky a videa.',
+  cs: 'Skryjte feed, Reels a stories Instagramu. Sledujte stories anonymně, čtěte DM bez „Zobrazeno“, denní limit, stahujte fotky a videa.',
   ro: 'Ascunde feedul, Reels, poveștile. Vezi-le fără să apari, citește DM fără „Văzut”, pune o limită zilnică, descarcă poze și clipuri.',
-  hu: 'Rejtsd el a hírfolyamot, a Reelst és a történeteket. Nézd őket észrevétlenül, olvass DM-et „Látta” nélkül, állíts napi limitet.',
-  el: 'Κρύψε ροή, Reels, ιστορίες. Δες ιστορίες αόρατα, διάβασε DM χωρίς «Είδε», ημερήσιο όριο, κατέβασε φωτογραφίες και βίντεο.',
-  sv: 'Dölj flödet, Reels och stories. Se stories osedd, läs DM utan "Sedd", sätt en daglig gräns, ladda ner bilder och videor.',
-  da: 'Skjul feedet, Reels og stories. Se stories uset, læs DM\'er uden "Set", sæt en daglig grænse, hent billeder og videoer.',
+  hu: 'Rejtsd el az Instagram hírfolyamát, a Reelst és a történeteket. Nézd névtelenül, olvass DM-et „Látta” nélkül, állíts napi limitet.',
+  el: 'Κρύψε ροή, Reels, ιστορίες Instagram. Δες ιστορίες ανώνυμα, διάβασε DM χωρίς «Είδε», ημερήσιο όριο, κατέβασε φωτογραφίες, βίντεο.',
+  sv: 'Dölj Instagrams flöde, Reels och stories. Se stories anonymt, läs DM utan "Sedd", sätt en daglig gräns, ladda ner bilder och videor.',
+  da: 'Skjul Instagram-feedet, Reels og stories. Se stories anonymt, læs DM\'er uden "Set", sæt en daglig grænse, hent billeder og videoer.',
   nb: 'Skjul feeden, Reels og historier. Se historier usett, les DM-er uten «Sett», sett en daglig grense, last ned bilder og videoer.',
-  fi: 'Piilota syöte, Reels ja tarinat. Katso tarinat näkymättömänä, lue DM:t ilman "Nähty", aseta päiväraja, lataa kuvat ja videot.',
-  ar: 'أخفِ التغذية والريلز والقصص. شاهد القصص دون أن تظهر، اقرأ الرسائل دون "شوهدت"، ضع حدًا يوميًا، ونزّل الصور والفيديو.',
-  he: 'הסתר את הפיד, ריאלס וסטוריז. צפה בסטוריז בלי להיראות, קרא הודעות בלי "נצפה", קבע מגבלה יומית והורד תמונות וסרטונים.',
+  fi: 'Piilota Instagramin syöte, Reels ja tarinat. Katso tarinat anonyymisti, lue DM:t ilman "Nähty", päiväraja, lataa kuvat ja videot.',
+  ar: 'أخفِ تغذية Instagram والريلز والقصص. شاهد القصص بخفاء دون أن تظهر، اقرأ الرسائل دون "شوهدت"، ضع حدًا يوميًا، ونزّل الصور والفيديو.',
+  he: 'הסתר את הפיד, ריאלס וסטוריז של Instagram. צפה בסטוריז באופן אנונימי, קרא הודעות בלי "נצפה", קבע מגבלה יומית והורד תמונות וסרטונים.',
   fa: 'فید، ریلز و استوری را پنهان کنید. استوری‌ها را ناشناس ببینید، پیام‌ها را بدون «دیده شد» بخوانید، حد روزانه و دانلود عکس و ویدیو.',
-  hi: 'फ़ीड, Reels, स्टोरी छिपाएँ। बिना दिखे स्टोरी देखें, "देखा गया" भेजे बिना DM पढ़ें, रोज़ की सीमा लगाएँ, फ़ोटो-वीडियो डाउनलोड करें।',
-  bn: 'ফিড, Reels ও স্টোরি লুকান। অদৃশ্য থেকে স্টোরি দেখুন, "দেখা হয়েছে" ছাড়া DM পড়ুন, দৈনিক সীমা দিন, ছবি ও ভিডিও ডাউনলোড করুন।',
-  id: 'Sembunyikan feed, Reels, Stories. Tonton tanpa terlihat, baca DM tanpa "Dilihat", pasang batas harian, unduh foto dan video.',
+  hi: 'Instagram फ़ीड, Reels, स्टोरी छिपाएँ। बिना दिखे स्टोरी देखें, "देखा गया" भेजे बिना DM पढ़ें, दैनिक सीमा, फ़ोटो-वीडियो डाउनलोड करें।',
+  bn: 'Instagram ফিড, Reels ও স্টোরি লুকান। অদৃশ্য থেকে স্টোরি দেখুন, "দেখা হয়েছে" ছাড়া DM পড়ুন, দৈনিক সীমা, ছবি ও ভিডিও ডাউনলোড করুন।',
+  id: 'Sembunyikan feed, Reels, Stories Instagram. Tonton Stories anonim, baca DM tanpa "Dilihat", batas harian, unduh foto dan video.',
   ms: 'Sembunyikan suapan, Reels, Stories. Tonton tanpa dilihat, baca DM tanpa "Dilihat", tetapkan had harian, muat turun foto dan video.',
-  vi: 'Ẩn bảng tin, Reels và tin. Xem tin mà không hiện tên, đọc DM không gửi "Đã xem", đặt giới hạn mỗi ngày, tải ảnh và video.',
-  th: 'ซ่อนฟีด Reels และสตอรี่ ดูสตอรี่แบบไม่ให้ใครรู้ อ่าน DM โดยไม่ส่ง "เห็นแล้ว" ตั้งเวลาต่อวัน ดาวน์โหลดรูปและวิดีโอ',
-  ja: 'フィード・リール・ストーリーズを非表示。足跡を残さず閲覧し、「既読」を送らずDMを読み、1日の上限を設定、写真と動画を保存。',
-  ko: '피드, 릴스, 스토리 숨기기. 흔적 없이 스토리 보기, "읽음" 없이 DM 읽기, 하루 사용 시간 제한, 사진·동영상 다운로드.',
-  zh_CN: '隐藏信息流、Reels 和快拍。浏览快拍不留痕迹，阅读私信不发送“已读”，设置每日时长上限，下载照片和视频。',
-  zh_TW: '隱藏動態、Reels 和限時動態。瀏覽限動不留痕跡，閱讀私訊不送出「已讀」，設定每日時間上限，下載照片和影片。',
-  sw: 'Ficha mlisho, Reels, hadithi. Tazama bila kuonekana, soma DM bila "Imeonwa", weka kikomo cha kila siku, pakua picha na video.',
+  vi: 'Ẩn bảng tin, Reels và tin Instagram. Xem tin ẩn danh, đọc DM không gửi "Đã xem", đặt giới hạn mỗi ngày, tải ảnh và video.',
+  th: 'ซ่อนฟีด Reels และสตอรี่ Instagram ดูสตอรี่แบบไม่ให้ใครรู้ อ่าน DM โดยไม่ส่ง "เห็นแล้ว" ตั้งเวลาต่อวัน ดาวน์โหลดรูปและวิดีโอ',
+  ja: 'インスタのフィード・リール・ストーリーズを非表示。足跡を残さずストーリーを閲覧、「既読」を付けずにDMを読む、1日の利用時間に上限を設定、写真・動画・ハイライトを高画質で保存。広告なし、追跡なし、無料。',
+  ko: '인스타 피드, 릴스, 스토리 숨기기. 흔적 없이 스토리 몰래 보기, "읽음" 표시 없이 DM 읽기, 하루 사용 시간 제한, 사진·동영상·하이라이트 원본 화질로 다운로드. 광고 없음, 추적 없음, 무료.',
+  zh_CN: '隐藏 ins 的信息流、Reels 和快拍。匿名浏览快拍不留痕迹，阅读私信不发送“已读”，设置每日使用时长上限，以原图画质下载照片、视频和精选快拍，查看头像大图。无广告、无追踪、免费开源。',
+  zh_TW: '隱藏 IG 的動態、Reels 和限時動態。匿名瀏覽限動不留痕跡，閱讀私訊不送出「已讀」，設定每日使用時間上限，以原圖畫質下載照片、影片和精選限動，查看大頭貼原圖。無廣告、無追蹤、免費開源。',
+  sw: 'Ficha mlisho, Reels na hadithi za Instagram. Tazama bila kuonekana, soma DM bila "Imeonwa", kikomo cha siku, pakua picha na video.',
 };
 
 export const LOCALES = Object.keys(NAME_SUFFIX);

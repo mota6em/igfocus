@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram ilman häiriöitä, haamutila, tarinoiden lataus"
+    "message": "IGFocus — Instagram ilman häiriöitä, haamutila, lataa tarinat, ruutuaika"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Piilota syöte, Reels ja tarinat. Katso tarinat näkymättömänä, lue DM:t ilman \"Nähty\", aseta päiväraja, lataa kuvat ja videot."
+    "message": "Piilota Instagramin syöte, Reels ja tarinat. Katso tarinat anonyymisti, lue DM:t ilman \"Nähty\", päiväraja, lataa kuvat ja videot."
   }
 }

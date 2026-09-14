@@ -1,6 +1,9 @@
 
 export const LINKS = {
-  contribute: 'https://github.com/igfocus/igfocus',
+  contribute: 'https://github.com/mota6em/igfocus',
+  privacy: 'https://motasem.dev/igfocus/privacy',
+  /** The wall, as a file anyone can read: the list below is the ledger. */
+  ledger: 'https://github.com/mota6em/igfocus/blob/main/src/config/support.ts',
 } as const;
 
 export const IG_HANDLE = 'getigfocus';
@@ -62,11 +65,19 @@ export const DONATION_METHODS: DonationMethod[] = [
 export interface Partner {
   handle: string;
   avatar?: string;
+  /** Everything they have put in, added up across payments. */
   usd: number;
+  /**
+   * The day of the first payment note that put them on the wall, as an ISO
+   * date. It is what breaks a tie: two people at the same amount keep the
+   * order they arrived in, so nobody is bumped by a later payment that only
+   * matches theirs.
+   */
+  since: string;
   note?: string;
 }
 export const PARTNERS: Partner[] = [
-  { handle: 'mota6em', usd: 460, note: 'Built it, then funded it.' },
+  { handle: 'mota6em', usd: 460, since: '2026-08-20', note: 'Built it, then funded it.' },
 ];
 export function formatUsd(usd: number): string {
   return `$${usd.toLocaleString('en-US')}`;
@@ -74,20 +85,64 @@ export function formatUsd(usd: number): string {
 export const PARTNER_SEATS = 3;
 
 /**
+ * The wall in the order it is shown: the most given first, and among equal
+ * amounts whoever got there first. The handle is the last word only so the
+ * order is total — two entries can never swap between renders.
+ */
+export function rankPartners(partners: Partner[] = PARTNERS): Partner[] {
+  return [...partners].sort(
+    (a, b) => b.usd - a.usd || a.since.localeCompare(b.since) || a.handle.localeCompare(b.handle),
+  );
+}
+
+/**
  * The lowest-numbered seat nobody is sitting in, or null when all of them are
  * taken.
  *
- * The wall says "Claim seat 2" rather than "Donate", so the one number the UI
- * needs is which seat is actually next — and it is a 1-based seat number,
+ * The wall says "Claim your seat" rather than "Donate", so the one number the
+ * UI needs is which seat is actually next — and it is a 1-based seat number,
  * because that is what is printed on the seat.
  */
 export function openSeat(partners: Partner[] = PARTNERS, seats = PARTNER_SEATS): number | null {
   return partners.length >= seats ? null : partners.length + 1;
 }
 
+/** What the seat at `rank` (1-based) currently holds — 0 when nobody is in it. */
+export function seatUsd(partners: Partner[] = PARTNERS, rank = 1): number {
+  return rankPartners(partners)[rank - 1]?.usd ?? 0;
+}
+
 /** What the top seat cost, for the line that says what taking it would take. */
 export function topSeatUsd(partners: Partner[] = PARTNERS): number {
-  return partners.reduce((most, partner) => Math.max(most, partner.usd), 0);
+  return seatUsd(partners, 1);
+}
+
+/**
+ * The price of getting onto a full wall: whatever its last seat holds. On a
+ * wall with a seat still open it is 0, because any amount takes an open seat.
+ */
+export function entryUsd(partners: Partner[] = PARTNERS, seats = PARTNER_SEATS): number {
+  return openSeat(partners, seats) === null ? seatUsd(partners, seats) : 0;
+}
+
+/** "Aug 2026", in the reader's language, from the ISO date on a seat. */
+export function formatSince(since: string, locale: string): string {
+  const [year, month] = since.split('-').map(Number);
+  const date = new Date(Date.UTC(year, (month || 1) - 1, 1));
+  try {
+    return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
+  } catch {
+    return since.slice(0, 7);
+  }
+}
+
+/** The version the wall was drawn for, so the popup can say how current it is. */
+export function wallVersion(): string {
+  try {
+    return browser.runtime.getManifest().version;
+  } catch {
+    return '';
+  }
 }
 
 export const PARTNER_DIR = '/partners';

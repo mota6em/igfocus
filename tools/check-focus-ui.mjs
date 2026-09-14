@@ -262,6 +262,7 @@ console.log('\nreaching the limit');
   check(veil !== null, 'over it, the colour goes');
   check(veil.style.pointerEvents === 'none', 'but every button on Instagram still works');
   check(p.buttons().length === 0, 'and there is nothing to click on the veil itself');
+  check(p.badge() !== null, 'and the clock appears to say why, though nobody asked for it');
 }
 
 {

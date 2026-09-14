@@ -1,34 +1,29 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  CATEGORIES,
   DEFAULT_SETTINGS,
-  FEATURES,
-  activeCount,
-  featuresIn,
-  isCounted,
-  type ColumnId,
+  RELOAD_ON_ENABLE,
+  type Category,
   type FeatureValue,
   type Settings,
 } from '@/src/config/features';
 import {
   collapsedItem,
   enabledItem,
-  hintSeenItem,
   langItem,
+  pausedUntilItem,
   settingsItem,
   themeItem,
   unsendLogItem,
   withDefaults,
   type ThemeName,
 } from '@/src/lib/storage';
-import { dirOf, t, tr, type LangCode } from '@/src/lib/i18n';
+import { dirOf, t, type LangCode } from '@/src/lib/i18n';
 import { Header } from '@/src/components/Header';
 import { Footer } from '@/src/components/Footer';
 import { OffState } from '@/src/components/OffState';
-import { PresetBar } from '@/src/components/PresetBar';
-import { SearchBar } from '@/src/components/SearchBar';
-import { Column } from '@/src/components/Column';
-import { CategoryCard } from '@/src/components/CategoryCard';
+import { StatusCard } from '@/src/components/StatusCard';
+import { ModeList } from '@/src/components/ModeList';
+import { SettingsList } from '@/src/components/SettingsList';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
 import { FocusMeter } from '@/src/components/FocusMeter';
 import { FoundersWall } from '@/src/components/FoundersWall';
@@ -39,7 +34,15 @@ import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config
 import { EXPORT_AVAILABLE } from '@/src/config/chat';
 import { FOCUS_MASTER } from '@/src/config/focus';
 import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
+import { PAUSE_MS } from '@/src/config/quiet-copy';
 
+/*
+ * The popup, top to bottom: is it on, what is it doing, the three modes,
+ * every switch under six headings, the founders' row, and the footer. One
+ * column, because a control panel that needs two is a control panel with too
+ * much in it — and the first question it has to answer is "what is happening
+ * to my Instagram right now", which no grid of switches answers.
+ */
 export default function App() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(true);
@@ -47,12 +50,12 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeName>('light');
   const [lang, setLang] = useState<LangCode>('en');
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [pausedUntil, setPausedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
-  const [onlyActive, setOnlyActive] = useState(false);
   const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const [hintSeen, setHintSeen] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -62,14 +65,14 @@ export default function App() {
       themeItem.getValue(),
       langItem.getValue(),
       collapsedItem.getValue(),
-      hintSeenItem.getValue(),
-    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed, savedHint]) => {
+      pausedUntilItem.getValue(),
+    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed, savedPause]) => {
       setEnabled(savedEnabled);
       setSettings(withDefaults(savedSettings));
       setTheme(savedTheme);
       setLang(savedLang);
       setCollapsed(savedCollapsed);
-      setHintSeen(savedHint);
+      setPausedUntil(savedPause);
       setReady(true);
     });
   }, []);
@@ -77,6 +80,13 @@ export default function App() {
     void unsendLogItem.getValue().then(setUnsent);
     return unsendLogItem.watch((value) => setUnsent(value ?? []));
   }, []);
+  // A pause taken on the page itself shows up here, and counts down here.
+  useEffect(() => pausedUntilItem.watch((value) => setPausedUntil(value ?? 0)), []);
+  useEffect(() => {
+    if (pausedUntil <= now) return undefined;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [pausedUntil, now]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -87,12 +97,15 @@ export default function App() {
   }, [lang]);
 
   function updateSettings(next: Settings) {
+    setNotice('');
+    if (RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true)) {
+      setNotice(t(lang, 'reloadsHint'));
+    }
     setSettings(next);
     void settingsItem.setValue(next);
   }
 
   function updateFeature(id: string, value: FeatureValue) {
-    setNotice('');
     if (id === MEDIA_AUDIO && value === true) {
       void grantMediaAccess().then((granted) => {
         updateSettings({ ...settings, [id]: granted });
@@ -119,60 +132,20 @@ export default function App() {
     setLang(next);
     void langItem.setValue(next);
   }
-  const dismissHint = useCallback(() => {
-    setHintSeen(true);
-    void hintSeenItem.setValue(true);
-  }, []);
 
-  function setCollapsedIds(next: string[]) {
+  function setPause(until: number) {
+    setPausedUntil(until);
+    setNow(Date.now());
+    void pausedUntilItem.setValue(until);
+  }
+
+  function toggleSection(id: string) {
+    const next = collapsed.includes(id)
+      ? collapsed.filter((value) => value !== id)
+      : [...collapsed, id];
     setCollapsed(next);
     void collapsedItem.setValue(next);
   }
-
-  function toggleCategory(id: string) {
-    dismissHint();
-    setCollapsedIds(
-      collapsed.includes(id) ? collapsed.filter((value) => value !== id) : [...collapsed, id],
-    );
-  }
-
-  /** Open or shut a whole column at once, leaving the other one alone. */
-  function toggleColumn(column: ColumnId, open: boolean) {
-    dismissHint();
-    const ids: string[] = CATEGORIES.filter((category) => category.column === column).map(
-      (category) => category.id,
-    );
-    setCollapsedIds(
-      open ? collapsed.filter((id) => !ids.includes(id)) : [...new Set([...collapsed, ...ids])],
-    );
-  }
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return CATEGORIES.map((category) => {
-      const categoryName = tr(lang, `category.${category.id}`, category.label);
-      const features = FEATURES.filter((feature) => {
-        if (feature.category !== category.id) return false;
-        if (onlyActive && !isCounted(feature, settings)) return false;
-        if (!needle) return true;
-        const haystack = [
-          tr(lang, `feature.${feature.id}`, feature.label),
-          feature.label,
-          feature.description ?? '',
-          categoryName,
-        ]
-          .join(' ')
-          .toLowerCase();
-        return haystack.includes(needle);
-      });
-      return { category, features };
-    }).filter((group) => group.features.length > 0);
-  }, [query, lang, onlyActive, settings]);
-
-  const searching = query.trim().length > 0;
-  const filtering = searching || onlyActive;
-  const matches = filtered.reduce((total, group) => total + group.features.length, 0);
-  const activeTotal = activeCount(FEATURES, settings);
-  const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
 
   /*
    * A popup is a small window with one text field in it, so the two keys that
@@ -209,15 +182,16 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [logOpen, query]);
-  function cardFooter(categoryId: string) {
-    if (categoryId === 'focus') {
+
+  function footerFor(category: Category) {
+    if (category.id === 'focus') {
       return settings[FOCUS_MASTER] === true ? (
         <FocusMeter settings={settings} lang={lang} />
       ) : (
-        <p className="t-help mt-1">{t(lang, 'focusOff')}</p>
+        <p className="t-help mt-1 pb-1">{t(lang, 'focusOff')}</p>
       );
     }
-    if (categoryId === 'unsend') {
+    if (category.id === 'unsend') {
       if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
       return (
         <UnsendSummary
@@ -228,108 +202,44 @@ export default function App() {
         />
       );
     }
-    if (categoryId === 'archive') {
+    if (category.id === 'archive') {
       return EXPORT_AVAILABLE ? undefined : <PatchNote text={t(lang, 'chatPatch')} />;
     }
-    if (categoryId !== 'autolike') return undefined;
+    if (category.id !== 'autolike') return undefined;
     if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
     return settings[AUTOLIKE_MASTER] === true ? <AutoLikeMeter lang={lang} /> : undefined;
   }
 
-  function renderColumn(column: ColumnId, className?: string) {
-    const groups = filtered.filter((group) => group.category.column === column);
-    const primary = column === 'primary';
-    const openable = groups.some((group) => collapsed.includes(group.category.id));
-
-    return (
-      <Column
-        className={className}
-        title={t(lang, primary ? 'columnPrimary' : 'columnUnique')}
-        hint={t(lang, primary ? 'columnPrimaryHint' : 'columnUniqueHint')}
-        active={activeCount(featuresIn(column), settings)}
-        lang={lang}
-        empty={groups.length === 0}
-        allOpen={!openable}
-        onToggleAll={filtering ? undefined : () => toggleColumn(column, openable)}
-      >
-        {groups.map(({ category, features }) => (
-          <CategoryCard
-            key={category.id}
-            category={category}
-            features={features}
-            settings={settings}
-            open={filtering || !collapsed.includes(category.id)}
-            onToggleOpen={() => toggleCategory(category.id)}
-            onChange={updateFeature}
-            lang={lang}
-            footer={cardFooter(category.id)}
-          />
-        ))}
-      </Column>
-    );
-  }
   if (!ready) return <div className="h-[600px]" aria-busy="true" />;
+
+  const paused = pausedUntil > now;
 
   return (
     <div className="relative flex h-[600px] flex-col bg-surface">
-      <Header
-        enabled={enabled}
-        onToggleEnabled={toggleEnabled}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        lang={lang}
-        onSelectLang={selectLang}
-      />
+      <Header enabled={enabled} paused={paused} onToggleEnabled={toggleEnabled} lang={lang} />
 
       {!enabled ? (
         <OffState onTurnOn={toggleEnabled} lang={lang} />
       ) : (
-        <>
-          <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2.5">
-            <SearchBar
-              value={query}
-              onChange={setQuery}
-              lang={lang}
-              inputRef={searchRef}
-              className="w-[216px]"
-            />
-            <ActiveFilter
-              on={onlyActive}
-              count={activeTotal}
-              lang={lang}
-              onToggle={() => {
-                dismissHint();
-                setOnlyActive((value) => !value);
-              }}
-            />
-            <PresetBar
-              settings={settings}
-              onApply={(next) => {
-                dismissHint();
-                updateSettings(next);
-              }}
-              lang={lang}
-              className="ms-auto"
-            />
-          </div>
-
-          {/* Search is a filter, not a page: say out loud what it left. */}
-          <p aria-live="polite" className="sr-only">
-            {filtering ? t(lang, 'nMatches', { n: matches }) : ''}
-          </p>
+        <div className="scroll-area min-h-0 flex-1 overflow-y-auto">
+          <StatusCard
+            settings={settings}
+            lang={lang}
+            pausedUntil={pausedUntil}
+            now={now}
+            onPause={() => setPause(Date.now() + PAUSE_MS)}
+            onResume={() => setPause(0)}
+          />
 
           {notice ? (
-            <p className="t-help shrink-0 border-b border-line bg-accent/[0.07] px-3 py-2 text-ink/80">
-              {notice}
-            </p>
-          ) : null}
-
-          {!hintSeen && !filtering ? (
-            <p className="t-help flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-ink/75">{t(lang, 'firstRunHint')}</span>
+            <p className="t-help mx-4 mt-2 flex items-start gap-2 rounded-lg bg-accent/[0.07] px-3 py-2 text-ink/80">
+              <span className="mt-[1px] shrink-0 text-accent">
+                <Icons.info className="h-[13px] w-[13px]" />
+              </span>
+              <span className="min-w-0 flex-1">{notice}</span>
               <button
                 type="button"
-                onClick={dismissHint}
+                onClick={() => setNotice('')}
                 aria-label={t(lang, 'close')}
                 className="shrink-0 rounded p-0.5 text-faint transition-colors duration-150 ease-out hover:text-ink"
               >
@@ -338,33 +248,23 @@ export default function App() {
             </p>
           ) : null}
 
-          {filtered.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-3 text-center">
-              <p className="t-section mb-1 text-ink">
-                {searching ? `${t(lang, 'noResults')} “${query.trim()}”` : t(lang, 'noneActive')}
-              </p>
-              <p className="t-help mb-3">
-                {searching ? t(lang, 'noResultsHint') : t(lang, 'noneActiveHint')}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setOnlyActive(false);
-                }}
-                className="t-label rounded-lg border border-line px-3 py-1.5 text-ink transition-colors duration-150 ease-out hover:border-accent/50"
-              >
-                {t(lang, searching ? 'clearSearch' : 'showAll')}
-              </button>
-            </div>
-          ) : (
-            <div className="grid min-h-0 flex-1 grid-cols-2">
-              {renderColumn('primary')}
-              {renderColumn('unique', 'border-s border-line')}
-            </div>
-          )}
-        </>
+          <ModeList settings={settings} onChange={updateSettings} lang={lang} />
+
+          <SettingsList
+            settings={settings}
+            onChange={updateFeature}
+            onReset={() => updateSettings({ ...DEFAULT_SETTINGS })}
+            lang={lang}
+            collapsed={collapsed}
+            onToggleSection={toggleSection}
+            query={query}
+            onQuery={setQuery}
+            inputRef={searchRef}
+            footerFor={footerFor}
+          />
+        </div>
       )}
+
       <FoundersWall lang={lang} />
 
       {logOpen ? (
@@ -379,22 +279,11 @@ export default function App() {
         />
       ) : null}
 
-      <Footer
-        lang={lang}
-        status={
-          enabled
-            ? {
-                active: activeTotal,
-                total: FEATURES.length,
-                isDefault,
-                onReset: () => updateSettings({ ...DEFAULT_SETTINGS }),
-              }
-            : undefined
-        }
-      />
+      <Footer lang={lang} onSelectLang={selectLang} theme={theme} onToggleTheme={toggleTheme} />
     </div>
   );
 }
+
 async function grantMediaAccess(): Promise<boolean> {
   try {
     const permissions = { origins: [...MEDIA_ORIGINS] };
@@ -404,52 +293,14 @@ async function grantMediaAccess(): Promise<boolean> {
     return false;
   }
 }
+
 function PatchNote({ text }: { text: string }) {
   return (
-    <div className="mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">
+    <div className="mb-1 mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">
       <span className="mt-[1px] shrink-0 text-accent">
         <Icons.wrench className="h-[14px] w-[14px]" />
       </span>
       <p className="t-help text-ink/80">{text}</p>
     </div>
-  );
-}
-
-/**
- * "Show me only what is on."
- *
- * With every card shut on the first open, the one question the popup could not
- * answer without opening all eleven of them was which switches are already
- * thrown. This is that answer, next to the count it belongs to.
- */
-function ActiveFilter({
-  on,
-  count,
-  lang,
-  onToggle,
-}: {
-  on: boolean;
-  count: number;
-  lang: LangCode;
-  onToggle: () => void;
-}) {
-  const label = t(lang, on ? 'showAll' : 'showActive');
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={on}
-      title={label}
-      aria-label={label}
-      className={[
-        'flex shrink-0 items-center gap-1 rounded-lg border px-2 py-[7px] transition-colors duration-150 ease-out',
-        on
-          ? 'border-accent bg-accent text-accent-ink'
-          : 'border-line bg-raised text-muted hover:border-accent/40 hover:text-ink',
-      ].join(' ')}
-    >
-      <Icons.check className="h-[14px] w-[14px]" />
-      <span className="text-[12px] font-medium leading-tight tabular-nums">{count}</span>
-    </button>
   );
 }

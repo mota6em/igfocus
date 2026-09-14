@@ -1,5 +1,6 @@
 import { storage } from 'wxt/storage';
-import { CATEGORIES, DEFAULT_SETTINGS, type Settings } from '@/src/config/features';
+import { DEFAULT_SETTINGS, type Settings } from '@/src/config/features';
+import { SECTIONS } from '@/src/config/sections';
 import { EMPTY_STATS, type AutoLikeStats } from '@/src/config/autolike';
 import { EMPTY_STATE, type FocusDays, type FocusState } from '@/src/config/focus';
 import type { UnsendRecord } from '@/src/config/unsend';
@@ -22,13 +23,20 @@ export const themeItem = storage.defineItem<ThemeName>('sync:theme', {
 export const langItem = storage.defineItem<LangCode>('sync:lang', {
   fallback: 'en',
 });
-// Every card starts closed, so a first-time popup reads as a short list of names.
-export const collapsedItem = storage.defineItem<string[]>('sync:collapsed', {
-  fallback: CATEGORIES.map((category) => category.id),
+// Every section starts shut, so a first-time popup is the three modes and a
+// short list of headings rather than thirty-seven switches.
+export const collapsedItem = storage.defineItem<string[]>('sync:collapsedSections', {
+  fallback: SECTIONS.map((section) => section.id),
 });
-/** Whether the line explaining the shut cards has been read and dismissed. */
-export const hintSeenItem = storage.defineItem<boolean>('sync:hintSeen', {
-  fallback: false,
+/*
+ * "Pause hiding for 15 minutes": the moment the pause ends, as a timestamp,
+ * or 0. Local rather than synced, because a pause is about the tab in front
+ * of you right now. Only the hiding half of the product honours it — Ghost
+ * Mode and the timer carry on, which is the whole point of calling it a pause
+ * rather than switching off.
+ */
+export const pausedUntilItem = storage.defineItem<number>('local:pausedUntil', {
+  fallback: 0,
 });
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,

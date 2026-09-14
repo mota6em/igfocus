@@ -16,6 +16,7 @@ export default {
         accent: 'rgb(var(--igf-accent) / <alpha-value>)',
         'accent-ink': 'rgb(var(--igf-accent-ink) / <alpha-value>)',
         warn: 'rgb(var(--igf-warn) / <alpha-value>)',
+        hold: 'rgb(var(--igf-hold) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],

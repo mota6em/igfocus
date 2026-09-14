@@ -4,9 +4,24 @@ interface ToggleProps {
   labelledBy: string;
   describedBy?: string;
   disabled?: boolean;
+  /** The master switch in the header is one step larger than the rows. */
+  size?: 'md' | 'lg';
 }
 
-export function Toggle({ checked, onChange, labelledBy, describedBy, disabled }: ToggleProps) {
+const SIZES = {
+  md: { track: 'h-[22px] w-[38px]', knob: 'h-[16px] w-[16px]', on: 'start-[19px]', off: 'start-[2px]' },
+  lg: { track: 'h-[26px] w-[46px]', knob: 'h-[20px] w-[20px]', on: 'start-[23px]', off: 'start-[2px]' },
+} as const;
+
+export function Toggle({
+  checked,
+  onChange,
+  labelledBy,
+  describedBy,
+  disabled,
+  size = 'md',
+}: ToggleProps) {
+  const dims = SIZES[size];
   return (
     <button
       type="button"
@@ -17,7 +32,8 @@ export function Toggle({ checked, onChange, labelledBy, describedBy, disabled }:
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
-        'relative h-[22px] w-[38px] shrink-0 rounded-full border transition-colors duration-200 ease-out',
+        'relative shrink-0 rounded-full border transition-colors duration-200 ease-out',
+        dims.track,
         'disabled:cursor-not-allowed disabled:opacity-40',
         checked
           ? 'border-accent bg-accent shadow-[0_0_0_3px_rgb(var(--igf-accent)/0.14)]'
@@ -26,9 +42,10 @@ export function Toggle({ checked, onChange, labelledBy, describedBy, disabled }:
     >
       <span
         className={[
-          'absolute top-1/2 block h-[16px] w-[16px] -translate-y-1/2 rounded-full bg-white shadow-sm',
+          'absolute top-1/2 block -translate-y-1/2 rounded-full bg-white shadow-sm',
+          dims.knob,
           'transition-[inset-inline-start] duration-200 ease-out',
-          checked ? 'start-[19px]' : 'start-[2px]',
+          checked ? dims.on : dims.off,
         ].join(' ')}
       />
     </button>

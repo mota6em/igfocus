@@ -183,6 +183,23 @@ export const Icons = {
       <path d="M8 3.2v9.6M3.2 8h9.6" />
     </Svg>
   ),
+  eyeOff: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M1.9 8c1.35-2.55 3.5-3.9 6.1-3.9 1 0 1.9.2 2.7.55M14.1 8c-1.35 2.55-3.5 3.9-6.1 3.9-1 0-1.9-.2-2.7-.55" />
+      <path d="M6.3 9.7A2.4 2.4 0 0 1 9.7 6.3" />
+      <path d="M2.5 2.5l11 11" />
+    </Svg>
+  ),
+  pause: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M5.75 3.5v9M10.25 3.5v9" />
+    </Svg>
+  ),
+  play: (p: IconProps) => (
+    <Svg {...p}>
+      <path d="M5 3.4v9.2L12.2 8 5 3.4Z" />
+    </Svg>
+  ),
   crown: (p: IconProps) => (
     <Svg {...p}>
       <path d="M2.4 12.1h11.2M2.4 12.1 1.5 4.6l3.4 2.5L8 2.6l3.1 4.5 3.4-2.5-.9 7.5" />

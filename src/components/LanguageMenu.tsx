@@ -4,9 +4,12 @@ import { Icons } from './Icons';
 export function LanguageMenu({
   lang,
   onSelect,
+  placement = 'below',
 }: {
   lang: LangCode;
   onSelect: (next: LangCode) => void;
+  /** Which way the list opens. In the footer it has to open upwards. */
+  placement?: 'below' | 'above';
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -70,7 +73,10 @@ export function LanguageMenu({
           role="listbox"
           aria-label={t(lang, 'language')}
           onKeyDown={onListKeyDown}
-          className="absolute end-0 top-[calc(100%+6px)] z-30 max-h-[248px] w-[196px] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl"
+          className={[
+            'absolute end-0 z-30 max-h-[248px] w-[196px] overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl',
+            placement === 'above' ? 'bottom-[calc(100%+6px)]' : 'top-[calc(100%+6px)]',
+          ].join(' ')}
         >
           {LANGUAGES.map((language) => {
             const selected = language.code === lang;

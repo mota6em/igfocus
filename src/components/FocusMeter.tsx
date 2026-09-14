@@ -29,10 +29,10 @@ const CONFIRM_MS = 4000;
  * Everything here is read from storage and re-read as the worker writes it, so
  * a popup left open while you scroll counts up in front of you.
  */
-export function FocusMeter({ settings, lang }: { settings: Settings; lang: LangCode }) {
+/** Sixty days of minutes, kept current as the worker writes them. */
+export function useFocusDays(): { days: FocusDays; setDays: (days: FocusDays) => void; now: number } {
   const [days, setDays] = useState<FocusDays>({});
   const [now, setNow] = useState(() => Date.now());
-  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     void focusDaysItem.getValue().then(setDays);
@@ -43,6 +43,13 @@ export function FocusMeter({ settings, lang }: { settings: Settings; lang: LangC
       clearInterval(tick);
     };
   }, []);
+
+  return { days, setDays, now };
+}
+
+export function FocusMeter({ settings, lang }: { settings: Settings; lang: LangCode }) {
+  const { days, setDays, now } = useFocusDays();
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (!confirming) return undefined;

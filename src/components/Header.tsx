@@ -1,79 +1,42 @@
-import type { ThemeName } from '@/src/lib/storage';
 import { t, type LangCode } from '@/src/lib/i18n';
-import { Icons } from './Icons';
 import { Logo } from './Logo';
-import { LanguageMenu } from './LanguageMenu';
+import { Toggle } from './Toggle';
 
 interface HeaderProps {
   enabled: boolean;
+  paused: boolean;
   onToggleEnabled: () => void;
-  theme: ThemeName;
-  onToggleTheme: () => void;
   lang: LangCode;
-  onSelectLang: (next: LangCode) => void;
 }
 
-function IconButton({
-  label,
-  active,
-  onClick,
-  children,
-}: {
-  label: string;
-  active?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className={[
-        'grid h-7 w-7 place-items-center rounded-lg border transition-colors duration-150 ease-out',
-        active
-          ? 'border-accent/40 bg-accent/10 text-accent'
-          : 'border-transparent text-muted hover:border-line hover:bg-raised hover:text-ink',
-      ].join(' ')}
-    >
-      {children}
-    </button>
-  );
-}
+/**
+ * The first line of the popup answers the first question: is it on?
+ *
+ * One switch, the size of the ones below it and nothing else in the row, so
+ * there is no doubt which control is the master. The line under the name says
+ * the state in a word, with a dot that reads at a glance — accent for on,
+ * warn for paused, nothing for off.
+ */
+export function Header({ enabled, paused, onToggleEnabled, lang }: HeaderProps) {
+  const state = !enabled ? 'off' : paused ? 'pausedShort' : 'on';
+  const dot = !enabled ? 'bg-faint' : paused ? 'bg-hold' : 'bg-accent';
 
-export function Header({
-  enabled,
-  onToggleEnabled,
-  theme,
-  onToggleTheme,
-  lang,
-  onSelectLang,
-}: HeaderProps) {
   return (
-    <header className="flex shrink-0 items-center gap-2.5 border-b border-line px-3 py-3">
+    <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
       <Logo className="h-[30px] w-[30px] shrink-0" />
       <div className="min-w-0 flex-1">
-        <h1 className="t-title text-ink">IGFocus</h1>
-        <p className="t-help truncate">{t(lang, 'tagline')}</p>
+        <h1 id="igf-title" className="t-title text-ink">
+          IGFocus
+        </h1>
+        <p className="t-help flex items-center gap-1.5">
+          <span aria-hidden="true" className={['h-1.5 w-1.5 rounded-full', dot].join(' ')} />
+          <span className="truncate">
+            {t(lang, state)}
+            {enabled ? <span className="text-faint"> · instagram.com</span> : null}
+          </span>
+        </p>
       </div>
-      <div className="flex items-center gap-0.5">
-        <IconButton
-          label={enabled ? t(lang, 'turnOff') : t(lang, 'turnOn')}
-          active={enabled}
-          onClick={onToggleEnabled}
-        >
-          <Icons.power className="h-[15px] w-[15px]" />
-        </IconButton>
-        <IconButton label={t(lang, 'theme')} onClick={onToggleTheme}>
-          {theme === 'dark' ? (
-            <Icons.sun className="h-[15px] w-[15px]" />
-          ) : (
-            <Icons.moon className="h-[15px] w-[15px]" />
-          )}
-        </IconButton>
-        <LanguageMenu lang={lang} onSelect={onSelectLang} />
-      </div>
+      <Toggle checked={enabled} onChange={onToggleEnabled} labelledBy="igf-title" size="lg" />
     </header>
   );
 }

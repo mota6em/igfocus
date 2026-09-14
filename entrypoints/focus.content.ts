@@ -207,8 +207,15 @@ export default defineContentScript({
       badgeText = '';
     }
 
+    /*
+     * The clock is there when asked for — and, whatever was asked, once the
+     * limit is reached and the page has been drained of colour. A grey
+     * Instagram with nothing on it to say why reads as a broken site; the
+     * red clock is the why. The curtain explains itself and needs no help.
+     */
     function renderBadge(over: boolean) {
-      if (settings[FOCUS_COUNTER] !== true) {
+      const wanted = settings[FOCUS_COUNTER] === true || (over && action() === 'fade');
+      if (!wanted) {
         unmountBadge();
         return;
       }

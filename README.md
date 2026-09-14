@@ -17,6 +17,23 @@ them permanent, all of them yours.
 
 **Keep the parts you actually use. Delete the rest.**
 
+### The popup, top to bottom
+
+One column, four hundred pixels wide, and the first two lines answer the two
+questions a person opens it with: is it on (one switch, the largest thing in
+the header), and what is it doing (a line of facts — *5 hidden · Ghost Mode ·
+12m of 30m* — with a **Pause 15 min** button beside it). Under that, the three
+**modes**: Quiet, Ghost and Time, one switch each, combinable. Under those,
+every setting in the product under six headings, shut until asked for. Then
+the founders' row, and the footer.
+
+A pause is a quarter of an hour of Instagram exactly as Instagram made it: the
+hiding comes off and goes back by itself. Ghost Mode and the timer carry on
+through it, because those are not what somebody pausing wants back. Where a
+switch hides a whole page — the feed, Explore, Reels — a short card stands in
+its place saying what is hidden and that they chose it, with a link to their
+messages, the same pause, and a way to the settings. Nothing ever looks broken.
+
 ### Why people install it
 
 - **Know what it costs you, and cap it.** IGFocus counts the minutes you
@@ -35,7 +52,8 @@ them permanent, all of them yours.
   of the whole site, square every corner, swap the typeface, pick your own
   accent.
 - **Faster, lighter Instagram.** Block videos, block images, or both.
-- **Four presets, one tap.** Minimal · Light Focus · Ghost · Performance Saver.
+- **Three modes, one tap each.** Quiet · Ghost · Time — they stack, and every
+  switch behind them is still yours.
 - **Twelve languages**, right-to-left included.
 - **Nothing leaves your browser.** No analytics, no accounts, no servers, no
   ads. Settings live in your own browser profile. The whole thing is readable in
@@ -43,12 +61,19 @@ them permanent, all of them yours.
 
 ### The founders wall
 
-There are three numbered seats at the bottom of the popup, and everyone who
-opens IGFocus sees who is in them. Two are open. Any amount takes one —
+There are three numbered seats in one quiet row at the bottom of the popup,
+and everyone who opens IGFocus sees who is in them. Two are open. Any amount takes one —
 **[PayPal](https://paypal.me/mota6em)**, **[Revolut](https://revolut.me/mota6em)**
 or **[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em` — and the Instagram
 `@handle` in the payment note is the whole application. The seat is yours in the
 next release. 👑
+
+The rules are short enough to be trusted: seats are ranked by the total given,
+payments add up, a tie keeps whoever got there first, and once the wall is full
+getting on means beating its last seat — the sheet behind **Claim your seat**
+says what that is, and what the crown is at. Every seat links to its owner's
+own Instagram profile, the wall says which version it was drawn for, and the
+list it is drawn from is [a public file](src/config/support.ts).
 
 The extension itself is free and always will be. Nothing is behind the wall; it
 is a wall, not a gate.
@@ -79,7 +104,8 @@ the content-script selectors have only been written against Chrome.
 ```
 entrypoints/
   popup/            React popup — App.tsx is the only stateful component
-  content/          index.ts applies classes to <html>; style.css does the hiding
+  content/          index.ts applies classes to <html>, honours the pause and
+                    puts the card where a hidden page was; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
   focus.content.ts  the screen-time ticker, the clock in the corner, the curtain
   autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
@@ -96,13 +122,15 @@ src/
     ghost.ts        what Ghost Mode blocks, as data
     focus.ts        screen-time arithmetic: days, limits, streaks, the lease
     focus-copy.ts   the seven strings the timer puts on Instagram itself
+    quiet-copy.ts   what a hidden page says instead of nothing, in twelve languages
+    modes.ts        Quiet / Ghost / Time, as layers over the settings
+    sections.ts     the six headings the popup groups the categories under
     harvest.ts      the arm/disarm handshake for the page-world sniffer
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
     chat.ts         reading a DM thread out of a response, pure
     support.ts      the founders wall, its seats, and the DM to @getigfocus
-    presets.ts      Minimal / Light Focus / Ghost / Performance Saver
   components/       popup UI
   lib/
     storage.ts      chrome.storage items, shared by popup and content scripts
@@ -129,6 +157,11 @@ tools/
   check-focus-ui.mjs  boots the ticker into a jsdom page on a fake clock and
                     raises the curtain
   check-locales.mjs   the store listing, checked before the store checks it
+  check-modes.mjs     a mode is a layer: on sets its own keys, off returns them,
+                    and a limit already chosen survives Time being switched on
+  check-quiet.mjs     boots the content script into a jsdom page: the card stands
+                    on exactly the hidden pages, the pause takes the hiding down
+                    and nothing else, and everything comes back by itself
   check-marks.mjs     boots the content script and proves a profile grid is
                     never mistaken for a post, the story tray is found without
                     its rings, and a badge is taken pill and all
@@ -149,8 +182,10 @@ Two edits, no layout code:
 2. Add a rule in `entrypoints/content/style.css` keyed on
    `html.igf-on.igf-<yourFeatureId>`.
 
-The popup renders itself from that array — the row, the category grouping, the
-active-count badge, the search index and the reset behaviour all follow. If the
+The popup renders itself from that array — the row, the grouping under its
+section (`src/config/sections.ts` says which heading each category sits
+under), the on-count badge, the search index and the reset behaviour all
+follow. If the
 feature can't be expressed as a selector (it needs text matching, or has to
 strip an attribute), add a marker pass in `entrypoints/content/index.ts` that
 tags elements with an `igf-*` class and key your CSS off that instead.
@@ -159,8 +194,8 @@ tags elements with an `igf-*` class and key your CSS off that instead.
 one more branch in `src/components/FeatureRow.tsx`.
 
 Translations live in `src/lib/i18n.ts` as one flat dictionary per language,
-keyed `feature.<id>`, `category.<id>`, `option.<id>.<value>`, `preset.<id>` and
-`ui.*`. Every miss
+keyed `feature.<id>`, `category.<id>`, `option.<id>.<value>`, `mode.<id>`,
+`section.<id>` and `ui.*`. Every miss
 falls back to English rather than showing a raw key, so a new feature renders
 in all twelve languages the moment it's added and can be translated later.
 Adding a language means one dictionary plus one row in `LANGUAGES` — set
@@ -712,7 +747,7 @@ messages left has no anchors to reason from, so it is left alone.
 > — and nothing else needs to change when the patch lands.
 
 What it does, once it is back: the one feature that acts on the account instead
-of on the page, and the only one presets deliberately leave alone. It likes
+of on the page, and the only one no mode will ever switch on. It likes
 *some* of the stories you watch, while you watch them — it never opens a story
 by itself.
 
@@ -775,8 +810,8 @@ meet WCAG AA in both themes, and all motion is 150–200ms ease-out behind a
 
 ## Not in this pass
 
-Feature descriptions are English-only in the tooltip; labels, categories, presets
-and all popup chrome are translated. The selectors have been written against
+Feature descriptions are English-only in the tooltip; labels, categories, modes,
+sections and all popup chrome are translated. The selectors have been written against
 Instagram's current DOM and exercised against a fixture that mimics it, but not
 verified against a live logged-in session — see the caveat above. The same is
 true of Ghost Mode: its patterns are asserted against recorded request shapes by
@@ -814,18 +849,27 @@ caveat as everything else here.
 
 The founders wall in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat
-is shown empty rather than padded out with an invented name. The wall is
-redrawn with each release and says so in the popup, so nobody waits on a seat
-that only changes when a new version ships.
+is shown empty rather than padded out with an invented name. The wall prints
+the version it was drawn for (`wallVersion`, from the manifest), so nobody
+waits on a seat that only changes when a new version ships.
 
 The wall replaced a board of names sitting above a "Fuel the rebellion" button
 in the footer, which was two asks in a row and put a donation prompt in the last
-line of the popup. What is there now is one thing: the seats, numbered, with the
-open ones labelled open, and the payment methods behind whichever seat is next —
-so the button says "Claim seat 2" rather than "Donate", and the ask is attached
-to the thing it buys. `openSeat` is the one number the UI needs; when all three
-are taken it returns null and the button offers the only thing left, which is
-the top seat.
+line of the popup. What is there now is one row: the seats, numbered, with the
+open ones drawn as empty rings, and the payment methods behind a "Claim a seat"
+link rather than a button — so the ask is attached to the thing it buys and is
+never the loudest thing on the panel. When all three are taken `openSeat`
+returns null and the link offers the only thing left, which is the top seat.
+
+The order is a rule rather than a list: `rankPartners` sorts by `usd`, then by
+`since` (the ISO date of the first payment note that put someone on the wall),
+then by handle, so a later payment that only matches an earlier one never bumps
+it and two renders can never disagree. `seatUsd` says what any seat holds,
+`entryUsd` what a full wall costs to get onto — its last seat, not its first —
+and `topSeatUsd` what the crown is at; the claim sheet prints all three as
+sentences, with a link to this file as the ledger. Adding a partner is one
+line: handle, total, date, and an optional note. All of it is covered by
+`npm run check:support`.
 
 ### Giving a partner a picture
 

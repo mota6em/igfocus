@@ -26,6 +26,8 @@
     --igf-accent-ink: 255 255 255;
     /* Over the line. The palette had no way to say that until now. */
     --igf-warn: 225 29 72;
+    /* Paused: not wrong, just waiting. Red would read as a fault. */
+    --igf-hold: 202 138 4;
   }
 
   :root.dark {
@@ -40,25 +42,27 @@
     --igf-accent: 167 114 255;
     --igf-accent-ink: 18 18 23;
     --igf-warn: 251 113 133;
+    --igf-hold: 250 204 21;
   }
 
   html,
   body {
-    /* Two columns of controls, side by side. Chrome caps a popup at 800px. */
-    width: 720px;
+    /* One column, the width of a phone: wide enough for a sentence, narrow
+       enough that nothing in it competes for the eye. */
+    width: 400px;
     margin: 0;
   }
 
   /*
-   * 720x600 is comfortable on a desktop monitor and most of a laptop's screen
-   * once the browser's own chrome is counted. On a short display the whole
-   * popup is scaled to 80% — 576x480 — rather than any single measurement
-   * being tuned, so the layout keeps its proportions and nothing reflows.
-   * `zoom` is the one property that scales the box the popup is sized from;
-   * a transform would leave the window at its old dimensions.
+   * 400x600 is most of a laptop's screen once the browser's own chrome is
+   * counted. On a short display the whole popup is scaled to 85% rather than
+   * any single measurement being tuned, so the layout keeps its proportions
+   * and nothing reflows. `zoom` is the one property that scales the box the
+   * popup is sized from; a transform would leave the window at its old
+   * dimensions.
    */
   :root.igf-compact {
-    zoom: 0.8;
+    zoom: 0.85;
   }
 
   body {
@@ -106,64 +110,4 @@
 .scroll-area::-webkit-scrollbar-thumb {
   @apply rounded-full border-4 border-solid border-transparent bg-clip-content;
   background-color: rgb(var(--igf-line));
-}
-
-/* ── The partners board's sweep ───────────────────────────────────────────
-   A band of accent light crossing the board left to right, once every few
-   seconds. The board is the one part of the popup that has to be noticed
-   rather than looked for, and a slow pass of light does that without moving
-   anything, blinking, or asking to be clicked.
-
-   `overflow: hidden` keeps the band inside the strip; `pointer-events: none`
-   keeps it out of the way of the seats underneath. */
-
-.igf-aura {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-.igf-aura::after {
-  content: '';
-  position: absolute;
-  inset: -40% -20%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    100deg,
-    transparent 38%,
-    rgb(var(--igf-accent) / 0.05) 46%,
-    rgb(var(--igf-accent) / 0.16) 50%,
-    rgb(var(--igf-accent) / 0.05) 54%,
-    transparent 62%
-  );
-  transform: translateX(-100%);
-  animation: igf-sweep 5.5s cubic-bezier(0.33, 0, 0.15, 1) infinite;
-}
-
-/* The children sit above the light rather than under it. */
-.igf-aura > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes igf-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  /* The band crosses in the first third; the rest of the cycle is the rest
-     it needs to read as a pulse instead of a strobe. */
-  35%,
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* The global reduced-motion rule collapses durations to nothing, which for an
-   infinite animation means repainting as fast as the browser will allow. */
-@media (prefers-reduced-motion: reduce) {
-  .igf-aura::after {
-    animation: none !important;
-    opacity: 0;
-  }
 }

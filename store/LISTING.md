@@ -25,48 +25,88 @@ screen time. Each one is a feature that actually ships. Padding it with terms
 the extension does not have is keyword spam under the store's listing policy,
 and gets the listing pulled rather than ranked.
 
-"Story" is the term that was missing from the first two releases. The store
-matches a shopper's words against the words in the name, and every search for
-an Instagram story saver had nothing of ours to match on — while the batch
-story and highlight saver has shipped the whole time. A language that runs long
-drops from the end of that list rather than compressing all four, which is why
-the Dutch name stops at downloading stories and the Japanese one has room to
-say 足跡なし as well.
-
 The name shipped in the manifest is localized: Chrome shows the visitor's own
 language from `public/_locales/<lang>/messages.json` (34 languages), generated
 by `npm run locales` from the table in `tools/gen-locales.mjs`. Every one of
 them names Instagram in Latin script, because that is what people type into the
-store's search box in every alphabet. `npm run check:locales` fails the build
-before an over-long name or a missing summary can reach a review queue.
+store's search box in every alphabet — and where a language has its own
+everyday name for the site, that is in there too: インスタ for Japanese, 인스타
+for Korean, ins for Simplified Chinese, IG for Traditional. Every name is now
+within eight characters of the cap (`npm run check:locales` fails if one is
+not), and the room was spent on what each language actually searches for:
+"anonymous" where nobody would type "ghost mode" (Dutch, Czech, Romanian,
+Hebrew, Russian), screen time wherever it fits, and in the CJK names — which
+count a character per glyph and had a third of the budget unused — hiding the
+feed and Reels and reading DMs without "read" as well. The check also fails
+the build before an over-long name or a missing summary can reach a review
+queue.
 
 ### Summary / short description (132 char max)
 
 ```
-Hide the feed, Reels and Stories. Watch stories unseen, read DMs without "Seen", set a daily limit, download photos and videos.
+Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without "Seen", daily time limit, download photos & videos.
 ```
 
-(127 of 132 characters, and localized into all 34 store languages.)
+(132 of 132 characters, and localized into all 34 store languages.)
+
+The summary is the second thing the store indexes, and the previous one said
+neither "Instagram" nor "anonymously" — the two words an "instagram anonymous
+story viewer" search is made of. It does now, along with feed, Reels, Stories,
+"Seen", time limit and download, and every localized summary that had room
+gained its language's word for anonymous and the site's name.
 
 ### Detailed description
 
+The dashboard does not index this field as strongly as the name and summary,
+but it does search it, and it is the only place with room for the phrases
+people actually type in full — "view instagram stories anonymously", "read
+instagram dms without seen", "instagram story downloader", "instagram screen
+time". Each of those appears below once, in a sentence that is true.
+
 ```
-IGFocus puts Instagram on your terms. It is a set of switches — thirty-seven of
-them — that take away the parts you did not come for, stop the parts that report
-back on you, and tell you what the rest of it is costing you. Everything is off
-until you turn it on, and every switch is reversible.
+IGFocus puts Instagram on your terms: a distraction-free Instagram for Chrome
+with Ghost Mode, an anonymous story viewer, a story saver and a screen-time
+limit. Three modes, one tap each — Quiet takes away the parts you did not come
+for, Ghost stops the parts that report back on you, Time tells you what the
+rest is costing you — and every switch behind them is yours to set. Everything
+is off until you turn it on, and all of it is reversible.
 
-Hide the feed. Watch stories anonymously, with the view receipt stopped before
-it leaves your browser. Read DMs without sending "Seen". Save a story, a Reel, a
-photo or a whole highlight to your own machine at full resolution. See your
-Instagram screen time for the day, and set a daily limit you can actually keep.
+Hide the Instagram feed, Reels and Stories. View Instagram stories anonymously,
+with the view receipt stopped before it leaves your browser. Read DMs without
+sending "Seen". Download a story, a Reel, a photo, a video or a whole highlight
+to your own machine at full resolution. See your Instagram screen time for the
+day, and set a daily time limit you can actually keep.
 
-FOCUS & SCREEN TIME — the number nobody shows you
+GHOST MODE — anonymous story viewer, unseen DMs
+• Watch stories anonymously, without appearing in the viewer list
+• Read DMs without the "Seen" read receipt
+• Stop typing indicators and live-join notifications
+Ghost Mode blocks the requests that carry those receipts at the network,
+including the ones Instagram sends from inside a SharedWorker — where a
+page-level patch never sees them. Your own unread counts stay accurate.
+
+HIDE THE FEED, REELS, STORIES AND EXPLORE
+• Hide the home feed, or just the suggested posts inside it
+• Remove the "Suggested for you" sidebar
+• Hide the Stories tray, hide Explore, hide Reels — the tab and the videos inline
+• Hide like counts and follower counts
+• Grey out or completely remove unread badges, including the red dot itself
+• Hide the Threads cross-promo, notes, and comment threads
+Where a whole page is hidden, a short note stands in its place saying so — with
+a link to your messages and a button that shows everything for fifteen minutes.
+Nothing ever looks broken, and nothing ever locks you out.
+
+PAUSE, DON'T UNINSTALL
+• One button pauses the hiding for fifteen minutes and puts it back by itself
+• Ghost Mode and the timer stay on through a pause — that is the point of a
+  pause rather than a switch-off
+
+SCREEN TIME AND A DAILY LIMIT — the number nobody shows you
 • See how long you actually spend on Instagram each day, drawn as a week
 • Only counts while the tab is in front of you and you are moving in it — two
   open tabs cost one minute a minute, and a sleeping laptop costs nothing
-• Set a daily limit and choose what reaching it does: turn the clock red, drain
-  the colour out of the page, or put a card over it
+• Set a daily time limit and choose what reaching it does: turn the clock red,
+  drain the colour out of the page, or put a card over it
 • Five more minutes is always one click away, as many times as you want it —
   this is a line you drew, not a lock somebody else fitted
 • A quiet clock in the corner of Instagram, if you want one
@@ -74,36 +114,24 @@ FOCUS & SCREEN TIME — the number nobody shows you
 Every figure is kept in your own browser, in local storage, for sixty days —
 never synced, never uploaded — and one button forgets all of it.
 
-QUIET THE FEED
-• Hide the home timeline, or just the suggested posts inside it
-• Remove the "Suggested for you" sidebar
-• Hide the Stories tray, Explore, and Reels — the tab and the videos inline
-• Grey out or completely remove unread badges, including the red dot itself
-• Hide the Threads cross-promo, notes, and comment threads
-
-GHOST MODE — read without being read
-• Watch stories without appearing in the viewer list
-• Read DMs without sending "Seen"
-• Stop typing indicators and live-join notifications
-Ghost Mode blocks the requests that carry those receipts, including the ones
-Instagram sends from inside a SharedWorker — where a page-level patch never
-sees them. Your own unread counts stay accurate.
-
-MEDIA & ARCHIVING
-• Hover a photo, video or Reel and save the full-resolution file Instagram
+STORY SAVER, PHOTO AND VIDEO DOWNLOADER
+• Hover a photo, video or Reel and download the full-resolution file Instagram
   itself fetched — not the copy resized for your screen
-• Extract a soundtrack as MP3, converted inside your own browser
 • Save a whole story timeline or highlight in one click, in order
 • View a profile picture at full size, and save it uncropped
-• Export a whole DM thread to a single searchable HTML file that opens offline
+• Extract a soundtrack as MP3, converted inside your own browser
 
-APPEARANCE & PERFORMANCE
+APPEARANCE AND PERFORMANCE
 • Font override, accent colour, square corners, grayscale
 • Block images or video for the lightest possible page
 • Rename the tab, or open straight into your inbox
 
+THREE MODES, ONE TAP EACH
+Quiet · Ghost · Time. They stack, they come off one at a time, and every switch
+behind them is still yours to set by hand.
+
 PRIVACY — the whole of it
-• No account, no server, no analytics, no third-party code
+• No account, no server, no analytics, no ads, no third-party code
 • Nothing is uploaded, ever. Settings live in your browser's own storage, and
   your screen-time figures never leave the machine they were counted on
 • The extension runs on instagram.com and nowhere else
@@ -111,11 +139,48 @@ PRIVACY — the whole of it
   session you already opened yourself
 • The source is public: github.com/mota6em/igfocus
 
-Free, and open source. Built by one person who wanted Instagram to be quiet.
+QUESTIONS PEOPLE ASK
+Can I view Instagram stories anonymously? Yes. Switch on Ghost Mode and the
+story-view receipt is blocked before it leaves your browser, so you never
+appear in the viewer list.
+Can I read Instagram DMs without "Seen"? Yes. Ghost Mode blocks the read
+receipt — you read, they see nothing.
+Does it download Instagram stories, Reels, photos and videos? Yes, at the full
+resolution Instagram itself fetched, and a whole highlight in one click.
+Is there an Instagram screen time tracker? Yes. IGFocus counts your minutes on
+your own machine, draws the week, and holds you to the daily limit you set.
+Can I hide Reels, or the whole feed? Yes — each is its own switch, and Quiet
+mode does the usual set in one tap.
+Does it work in the Instagram app? No. It is a browser extension for
+instagram.com, in Chrome and other Chromium browsers such as Edge, Brave and
+Opera.
 
-Note: the Story Auto-Liker and the Anti-Unsend logger appear in the panel as
-"Coming soon" and ship switched off while they are rebuilt.
+Free, open source, and in twelve languages. Built by one person who wanted
+Instagram to be quiet.
+
+Note: the Story Auto-Liker, the Anti-Unsend logger and the DM thread exporter
+appear in the panel as "Coming soon" and ship switched off while they are
+rebuilt.
 ```
+
+### Search coverage
+
+There is no keyword field; the words below are the search, and the table is
+where each one lives so that a rewrite does not quietly drop one. Every term
+names something that ships — that is the whole of the store's keyword-spam
+policy, and the reason none of these is padded.
+
+| People type | Name | Summary | Description |
+| --- | --- | --- | --- |
+| instagram | ✓ (34 locales, Latin script) | ✓ | ✓ |
+| distraction-free / hide feed / no reels | ✓ | ✓ feed, Reels, Stories | ✓ |
+| ghost mode | ✓ | | ✓ |
+| anonymous story viewer / view stories anonymously | (nl, cs, ro, he, ru, vi, ja, ko, zh) | ✓ anonymously | ✓ |
+| story saver / story downloader / download stories | ✓ Story Saver | ✓ download | ✓ both |
+| read DMs without seen / read receipts | | ✓ "Seen" | ✓ |
+| screen time / time limit / daily limit | ✓ Screen Time | ✓ daily time limit | ✓ |
+| photo / video / Reels / highlight downloader | | ✓ photos & videos | ✓ |
+| MP3 extractor / profile picture full size | | | ✓ |
 
 ### Category
 
@@ -124,7 +189,7 @@ Note: the Story Auto-Liker and the Anti-Unsend logger appear in the panel as
 ### Language
 
 English (the listing is English; the extension UI ships in 12 languages and the
-store metadata in 34)
+store name and summary in 34)
 
 ---
 
@@ -133,18 +198,30 @@ store metadata in 34)
 | Asset | Size | File |
 | --- | --- | --- |
 | Store icon | 128×128 | `public/icon/128.png` (built into the zip) |
-| Screenshot 1 | 1280×800 | `store/assets/screenshot-1-popup.png` |
-| Screenshot 2 | 1280×800 | `store/assets/screenshot-2-ghost.png` |
-| Screenshot 3 | 1280×800 | `store/assets/screenshot-3-quiet.png` |
-| Screenshot 4 | 1280×800 | `store/assets/screenshot-4-media.png` |
-| Screenshot 5 | 1280×800 | `store/assets/screenshot-5-archive.png` |
+| Screenshot 1 | 1280×800 | `store/assets/screenshot-1-popup.png` — the panel: the three modes, and what is on |
+| Screenshot 2 | 1280×800 | `store/assets/screenshot-2-quiet.png` — hide the feed, before and after, with the note that stands in for it |
+| Screenshot 3 | 1280×800 | `store/assets/screenshot-3-ghost.png` — Ghost Mode |
+| Screenshot 4 | 1280×800 | `store/assets/screenshot-4-media.png` — story saver and downloader |
+| Screenshot 5 | 1280×800 | `store/assets/screenshot-5-focus.png` — screen time and the daily limit |
 | Small promo tile | 440×280 | `store/assets/promo-tile-440x280.png` |
 | Marquee promo tile | 1400×560 | `store/assets/promo-marquee-1400x560.png` |
 
-Screenshots 1–3 are the real popup, rendered from the production build.
-Screenshots 4–5 show the extension's own controls over neutral placeholder
-content rather than a captured Instagram page — no third-party branding, no
-private account's photos.
+All of them are 24-bit PNGs with no alpha channel, which is the only PNG the
+dashboard accepts; the generator checks each file for that before it says it
+wrote it. `promo-tile-1320x840.png` is the small tile at three times the
+pixels, for use outside the store.
+
+The screenshots follow the order of the store name — the panel, then
+distraction-free, Ghost Mode, story saver, screen time — so a shopper who read
+the name gets the same story in pictures. Wherever the real panel can carry
+the point it is the real panel: the whole popup in the first shot and the
+marquee, the Ghost Mode section and the Screen time section lifted out of it
+at a size that reads in the third and fifth. The rest is the extension's own on-page
+controls — the save bar, the "Save all" pill, the daily-limit curtain, the
+corner clock — over neutral placeholder pages, never a captured Instagram
+page: no third-party branding, no private account's photos. Nothing that
+ships switched off is pictured; the chat exporter and the unsend logger are
+"coming soon" in the panel and so are absent here too.
 
 ---
 
@@ -237,7 +314,10 @@ npm run check      # every suite must pass
 npm run zip        # writes .output/igfocus-<version>-chrome.zip
 ```
 
-Upload that zip under **Package → Upload new package**. The manifest is
+The store refuses a package whose version is not higher than the one it
+already has, so bump `version` in `package.json` before zipping — the manifest
+takes it from there. Then upload the zip under **Package → Upload new
+package**. The manifest is
 localized, so the dashboard shows `__MSG_extName__` until the package is
 processed — that is expected, and the store front-end resolves it per visitor.
 
@@ -248,12 +328,23 @@ for MV3 with the Firefox background key by WXT).
 
 ```bash
 npm run build
-cd store/shots && python3 -m http.server 8899 &   # any static server will do
-node tools/gen-store-assets.mjs
+node tools/gen-store-assets.mjs            # everything
+node tools/gen-store-assets.mjs ghost tile # only the files whose names match
 ```
 
 `gen-store-assets.mjs` drives headless Chrome. It looks for Chrome at the path
-in `CHROME_PATH`, defaulting to the Windows install used on this machine. The
-popup screenshots come from `store/shots/popup-real.html`, which is the built
-popup with a small in-memory stand-in for `chrome.storage` so it renders outside
-an extension context.
+in `CHROME_PATH`, defaulting to the Windows install used on this machine, and
+serves `store/shots/` itself on port 8899 (`SHOT_PORT` to change it; a server
+already on the port is used instead). It stages that directory on every run:
+the built popup's chunk, stylesheet, icons and partner pictures are copied in
+from `.output/chrome-mv3`, and `popup-real.html` is written next to them —
+the built popup with a small in-memory stand-in for `chrome.storage`, so it
+renders outside an extension context. The stand-in takes `?preset=on`,
+`?preset=ghost`, `?preset=quiet` and `?preset=focus` (seeded settings, and a
+week of minutes), `?tall=1` (lets the panel grow past 600px so a whole section
+shows at once), `?only=privacy` (lifts one section's card out and makes it the
+whole page, writing its height into the title), `?lang=de` (any of the twelve
+UI languages) and `?claim=1` (opens the founders row's claim sheet). The two
+section crops are measured by the script itself before it draws anything —
+a `--dump-dom` pass reads the height back out of the title — so a change to
+the panel's layout moves the crop rather than breaking it.
