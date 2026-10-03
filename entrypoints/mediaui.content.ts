@@ -1,5 +1,5 @@
 import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
-import { MEDIA_SAVE, type SaveReply } from '@/src/lib/messages';
+import { MEDIA_SAVE, STATS_ADD, type SaveReply } from '@/src/lib/messages';
 import {
   BATCH_GAP_MS,
   MEDIA_AUDIO,
@@ -20,9 +20,10 @@ import {
   type MediaAsset,
 } from '@/src/config/media';
 import { SAME_ORIGIN } from '@/src/config/harvest';
-import { encodeMp3 } from '@/src/lib/mp3';
+import type { encodeMp3 } from '@/src/lib/mp3';
 import type { Settings } from '@/src/config/features';
-import { t, type LangCode } from '@/src/lib/i18n';
+import type { LangCode } from '@/src/lib/i18n';
+import { mediaSay } from '@/src/config/media-copy';
 
 const MIN_MEDIA = 160;
 const BAR_MARGIN = 10;
@@ -38,6 +39,7 @@ export default defineContentScript({
     let settings: Settings = {};
     let lang: LangCode = 'en';
     let busy = false;
+    let armedLate = false;
 
     const catalog = new Map<string, MediaAsset>();
 
@@ -165,7 +167,7 @@ export default defineContentScript({
     let refusal = '';
 
     function failed(): string {
-      return t(lang, refusal === 'permission' ? 'downloadPermission' : 'mediaFailed');
+      return mediaSay(lang, refusal === 'permission' ? 'downloadPermission' : 'mediaFailed');
     }
 
     async function save(asset: MediaAsset, index = 0): Promise<boolean> {
@@ -179,9 +181,9 @@ export default defineContentScript({
     }
 
     async function saveOne(asset: MediaAsset): Promise<boolean> {
-      toast(t(lang, 'mediaSaving'));
+      toast(mediaSay(lang, 'mediaSaving'));
       const done = await save(asset);
-      toast(done ? t(lang, 'mediaSaved') : failed());
+      toast(done ? mediaSay(lang, 'mediaSaved') : failed());
       return done;
     }
 
@@ -189,7 +191,7 @@ export default defineContentScript({
       if (busy) return;
       const items = assetsForPath(assets(), location.pathname);
       if (items.length === 0) {
-        toast(t(lang, 'mediaNothing'));
+        toast(mediaSay(lang, 'mediaNothing'));
         return;
       }
 
@@ -197,7 +199,7 @@ export default defineContentScript({
       syncBatch();
       let saved = 0;
       for (const [index, asset] of items.entries()) {
-        toast(t(lang, 'mediaBatchProgress', { n: index + 1, total: items.length }));
+        toast(mediaSay(lang, 'mediaBatchProgress', { n: index + 1, total: items.length }));
         if (await save(asset, index)) saved += 1;
         await wait(BATCH_GAP_MS);
       }
@@ -209,20 +211,20 @@ export default defineContentScript({
       }
       toast(
         saved === items.length
-          ? t(lang, 'mediaBatchDone', { n: saved })
-          : t(lang, 'mediaBatchPartial', { n: saved, total: items.length }),
+          ? mediaSay(lang, 'mediaBatchDone', { n: saved })
+          : mediaSay(lang, 'mediaBatchPartial', { n: saved, total: items.length }),
       );
     }
     async function extract(asset: MediaAsset) {
       if (busy) return;
       busy = true;
       try {
-        toast(t(lang, 'mp3Fetching'));
+        toast(mediaSay(lang, 'mp3Fetching'));
         const response = await fetch(asset.url, { credentials: 'omit', mode: 'cors' });
         if (!response.ok) throw new Error(String(response.status));
         const bytes = await response.arrayBuffer();
 
-        toast(t(lang, 'mp3Decoding'));
+        toast(mediaSay(lang, 'mp3Decoding'));
         const context = new AudioContext();
         const audio = await context.decodeAudioData(bytes);
         void context.close();
@@ -232,18 +234,29 @@ export default defineContentScript({
             ? [audio.getChannelData(0), audio.getChannelData(1)]
             : [audio.getChannelData(0)];
 
-        const mp3 = await encodeMp3(channels, audio.sampleRate, (fraction) => {
-          toast(t(lang, 'mp3Encoding', { n: Math.round(fraction * 100) }), true);
+        const encode = await loadEncoder();
+        const mp3 = await encode(channels, audio.sampleRate, (fraction) => {
+          toast(mediaSay(lang, 'mp3Encoding', { n: Math.round(fraction * 100) }), true);
         });
 
         offer(new Blob([mp3 as BlobPart], { type: 'audio/mpeg' }), audioName(asset));
-        toast(t(lang, 'mp3Done'));
+        toast(mediaSay(lang, 'mp3Done'));
+        browser.runtime.sendMessage({ type: STATS_ADD, counts: { saved: 1 } }).catch(() => undefined);
       } catch {
-        toast(t(lang, 'mp3Failed'));
+        toast(mediaSay(lang, 'mp3Failed'));
       } finally {
         busy = false;
       }
     }
+    async function loadEncoder(): Promise<typeof encodeMp3> {
+      const scope = globalThis as { __igfEncodeMp3?: typeof encodeMp3 };
+      if (!scope.__igfEncodeMp3) {
+        await import(/* @vite-ignore */ browser.runtime.getURL('/mp3-encoder.js'));
+      }
+      if (!scope.__igfEncodeMp3) throw new Error('encoder');
+      return scope.__igfEncodeMp3;
+    }
+
     function offer(blob: Blob, name: string) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -277,6 +290,7 @@ export default defineContentScript({
         '<path d="M9 18V6.2l10-2v11.6"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="15.8" r="2.6"/>',
       view: '<path d="M2.8 12S6.9 5.5 12 5.5 21.2 12 21.2 12 17.1 18.5 12 18.5 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="3.1"/>',
       close: '<path d="M6 6l12 12M18 6 6 18"/>',
+      reload: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
       done: '<path d="m5 12.5 4.5 4.5L19 7"/>',
     };
 
@@ -314,6 +328,16 @@ export default defineContentScript({
     function showBar(media: HTMLElement) {
       const asset = assetFor(media);
       if (!asset) {
+        if (armedLate && media instanceof HTMLVideoElement && on(MEDIA_DOWNLOAD)) {
+          bar ??= makeBar();
+          anchor = media;
+          bar.textContent = '';
+          bar.appendChild(button(mediaSay(lang, 'saveReload'), 'reload', () => location.reload()));
+          bar.querySelector('.igf-media-label')?.classList.add('igf-media-label-on');
+          placeBar(media);
+          bar.classList.add('igf-media-open');
+          return;
+        }
         hideBar();
         return;
       }
@@ -323,13 +347,13 @@ export default defineContentScript({
       bar.textContent = '';
 
       if (on(MEDIA_DOWNLOAD)) {
-        const save = button(t(lang, 'mediaSave'), 'save', () => {
+        const save = button(mediaSay(lang, 'mediaSave'), 'save', () => {
           void saveOne(asset).then((ok) => flashDone(save, ok));
         });
         bar.appendChild(save);
       }
       if (on(MEDIA_AUDIO) && asset.kind === 'video') {
-        bar.appendChild(button(t(lang, 'mediaMp3'), 'audio', () => void extract(asset)));
+        bar.appendChild(button(mediaSay(lang, 'mediaMp3'), 'audio', () => void extract(asset)));
       }
       if (bar.childElementCount === 0) {
         hideBar();
@@ -435,9 +459,9 @@ export default defineContentScript({
       avatarAnchor = image;
       avatarBar.textContent = '';
       avatarBar.appendChild(
-        button(t(lang, 'mediaAvatarView'), 'view', () => openViewer(full, owner)),
+        button(mediaSay(lang, 'mediaAvatarView'), 'view', () => openViewer(full, owner)),
       );
-      const save = button(t(lang, 'mediaAvatarSave'), 'save', () => {
+      const save = button(mediaSay(lang, 'mediaAvatarSave'), 'save', () => {
         void saveAvatar(full, owner).then((ok) => flashDone(save, ok));
       });
       avatarBar.appendChild(save);
@@ -459,7 +483,7 @@ export default defineContentScript({
     }
 
     async function saveAvatar(url: string, owner: string): Promise<boolean> {
-      toast(t(lang, 'mediaSaving'));
+      toast(mediaSay(lang, 'mediaSaving'));
       const reply = (await browser.runtime.sendMessage({
         type: MEDIA_SAVE,
         url,
@@ -467,7 +491,7 @@ export default defineContentScript({
       })) as SaveReply | undefined;
       const ok = reply?.ok === true;
       refusal = reply && !reply.ok ? reply.error : '';
-      toast(ok ? t(lang, 'mediaSaved') : failed());
+      toast(ok ? mediaSay(lang, 'mediaSaved') : failed());
       return ok;
     }
 
@@ -479,7 +503,7 @@ export default defineContentScript({
       viewer.className = 'igf-media-lightbox';
       viewer.setAttribute('role', 'dialog');
       viewer.setAttribute('aria-modal', 'true');
-      viewer.setAttribute('aria-label', t(lang, 'mediaAvatarView'));
+      viewer.setAttribute('aria-label', mediaSay(lang, 'mediaAvatarView'));
 
       const frame = document.createElement('div');
       frame.className = 'igf-media-frame';
@@ -494,12 +518,12 @@ export default defineContentScript({
       const name = document.createElement('span');
       name.className = 'igf-media-who';
       name.textContent = owner ? `@${owner}` : '';
-      const save = button(t(lang, 'mediaAvatarSave'), 'save', () => {
+      const save = button(mediaSay(lang, 'mediaAvatarSave'), 'save', () => {
         void saveAvatar(url, owner).then((ok) => flashDone(save, ok));
       });
       foot.append(name, save);
 
-      const close = button(t(lang, 'mediaClose'), 'close', () => closeViewer());
+      const close = button(mediaSay(lang, 'mediaClose'), 'close', () => closeViewer());
       close.classList.add('igf-media-x');
 
       frame.append(close, image, foot);
@@ -546,8 +570,8 @@ export default defineContentScript({
 
       pill.disabled = busy;
       pill.textContent = busy
-        ? t(lang, 'mediaBatchBusy')
-        : t(lang, 'mediaBatchAll', { n: items.length });
+        ? mediaSay(lang, 'mediaBatchBusy')
+        : mediaSay(lang, 'mediaBatchAll', { n: items.length });
     }
 
     let note: HTMLElement | null = null;
@@ -579,6 +603,7 @@ export default defineContentScript({
       settingsItem.getValue().then(withDefaults),
       langItem.getValue(),
     ]);
+    const armedAtLoad = anyOn();
     syncBatch();
 
     function syncOff() {
@@ -592,10 +617,12 @@ export default defineContentScript({
 
     enabledItem.watch((value) => {
       enabled = value;
+      armedLate = !armedAtLoad && anyOn();
       syncOff();
     });
     settingsItem.watch((value) => {
       settings = withDefaults(value);
+      armedLate = !armedAtLoad && anyOn();
       syncOff();
     });
     langItem.watch((value) => {

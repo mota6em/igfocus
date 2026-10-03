@@ -4,6 +4,7 @@ import { SECTIONS } from '@/src/config/sections';
 import { EMPTY_STATS, type AutoLikeStats } from '@/src/config/autolike';
 import { EMPTY_STATE, type FocusDays, type FocusState } from '@/src/config/focus';
 import type { UnsendRecord } from '@/src/config/unsend';
+import { EMPTY_TOTALS, type Daily, type Totals, type Unlocks } from '@/src/config/stats';
 import type { LangCode } from './i18n';
 
 export type ThemeName = 'light' | 'dark';
@@ -46,10 +47,6 @@ export const pausedUntilItem = storage.defineItem<number>('local:pausedUntil', {
 export const firstRunDoneItem = storage.defineItem<boolean>('local:firstRunDone', {
   fallback: false,
 });
-/** Receipts Ghost Mode stopped, per local day, sixty days of it. A number a day and nothing else. */
-export const ghostBlockedItem = storage.defineItem<Record<string, number>>('local:ghostBlocked', {
-  fallback: {},
-});
 /** When the extension was installed, so the popup knows when a week has passed. */
 export const installedAtItem = storage.defineItem<number>('local:installedAt', {
   fallback: 0,
@@ -57,6 +54,18 @@ export const installedAtItem = storage.defineItem<number>('local:installedAt', {
 /** Whether the one request for a store review has been shown and answered. */
 export const reviewAskedItem = storage.defineItem<boolean>('local:reviewAsked', {
   fallback: false,
+});
+export const dailyItem = storage.defineItem<Daily>('local:daily', {
+  fallback: {},
+});
+export const totalsItem = storage.defineItem<Totals>('local:totals', {
+  fallback: EMPTY_TOTALS,
+});
+export const unlocksItem = storage.defineItem<Unlocks>('local:achievements', {
+  fallback: {},
+});
+export const recapWeekItem = storage.defineItem<string>('local:recapWeek', {
+  fallback: '',
 });
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,

@@ -8,25 +8,30 @@ import {
   type AutoLikeStats,
 } from '@/src/config/autolike';
 import { isAvatarUrl, normalizeHandle } from '@/src/config/support';
+import { accrueTick, addUsage, dayKey, trimDays, usageOf, type TickOwner } from '@/src/config/focus';
 import {
-  accrueTick,
-  addUsage,
-  dayKey,
-  daysUpTo,
-  trimDays,
-  usageOf,
-  type TickOwner,
-} from '@/src/config/focus';
+  addDaily,
+  addTotals,
+  cleanCounts,
+  compactCount,
+  isEmpty,
+  newlyUnlocked,
+  snapshotOf,
+  unlock,
+  type AchievementId,
+} from '@/src/config/stats';
 import { detectLang } from '@/src/lib/i18n';
 import {
   autoLikeStatsItem,
+  dailyItem,
   enabledItem,
   focusDaysItem,
-  ghostBlockedItem,
   installedAtItem,
   langItem,
   partnerAvatarsItem,
   settingsItem,
+  totalsItem,
+  unlocksItem,
   withDefaults,
 } from '@/src/lib/storage';
 import {
@@ -34,14 +39,17 @@ import {
   AUTOLIKE_COMMIT,
   AUTOLIKE_STATS,
   FOCUS_TICK,
-  GHOST_COUNT,
   MEDIA_SAVE,
+  OPEN_ONBOARDING,
   OPEN_POPUP,
   PARTNER_AVATAR,
+  STATS_ADD,
+  STATS_CHECK,
   type AvatarReply,
   type ClaimReply,
   type FocusTickReply,
   type SaveReply,
+  type StatsReply,
 } from '@/src/lib/messages';
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
@@ -52,13 +60,20 @@ export default defineBackground(() => {
       void commit((message as { token?: string }).token ?? '').then(sendResponse);
     else if (type === AUTOLIKE_STATS) void readStats().then(sendResponse);
     else if (type === MEDIA_SAVE)
-      void saveMedia(message as { url?: string; filename?: string }).then(sendResponse);
+      void saveMedia(message as { url?: string; filename?: string }).then((reply) => {
+        if (reply.ok) void statsAdd({ saved: 1 }, undefined, undefined);
+        sendResponse(reply);
+      });
     else if (type === PARTNER_AVATAR)
       void partnerAvatar((message as { handle?: string }).handle ?? '').then(sendResponse);
     else if (type === FOCUS_TICK)
       void focusTick((message as { px?: number }).px ?? 0, sender.tab?.id).then(sendResponse);
-    else if (type === GHOST_COUNT)
-      void ghostCount((message as { n?: number }).n ?? 0).then(sendResponse);
+    else if (type === STATS_ADD) {
+      const { counts, tab } = message as { counts?: unknown; tab?: unknown };
+      void statsAdd(counts, sender.tab?.id, tab).then(sendResponse);
+    } else if (type === STATS_CHECK) void serialize(() => evaluate()).then((unlocked) => sendResponse({ unlocked }));
+    else if (type === OPEN_ONBOARDING)
+      void openOnboarding((message as { pick?: string }).pick ?? '').then(() => sendResponse({ ok: true }));
     else sendResponse(undefined);
 
     return true;
@@ -71,18 +86,22 @@ export default defineBackground(() => {
       void installedAtItem.setValue(Date.now());
       void welcome();
     }
+    if (details.reason === 'update') void browser.storage.local.remove('ghostBlocked');
   });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
   enabledItem.watch(() => void syncGhostRules());
   settingsItem.watch(() => void syncGhostRules());
 });
 
-const WELCOME_URL = 'https://motasem.dev/igfocus/welcome';
-
 async function welcome() {
   const lang = detectLang(browser.i18n.getUILanguage());
   await langItem.setValue(lang);
-  await browser.tabs.create({ url: `${WELCOME_URL}?lang=${lang}` });
+  await openOnboarding('');
+}
+
+async function openOnboarding(pick: string) {
+  const hash = /^[a-z]{1,12}$/.test(pick) ? `#${pick}` : '';
+  await browser.tabs.create({ url: `${browser.runtime.getURL('/onboarding.html')}${hash}` });
 }
 
 async function openSettings() {
@@ -277,35 +296,70 @@ function focusTick(px: number, tabId: number | undefined): Promise<FocusTickRepl
       await focusDaysItem.setValue(days);
     }
 
+    if (now - lastEvaluated > 60_000) await evaluate(now);
+
     const day = usageOf(days, today);
     return { day: today, ms: day.ms, px: day.px };
   });
 }
 
-/*
- * Receipts stopped, added to today's total. Sixty days are kept, like the
- * minutes, and the popup sums the last seven. Each report is capped so a page
- * posting to its own window cannot write a headline into the popup.
- */
-const GHOST_KEEP_DAYS = 60;
-const GHOST_REPORT_CAP = 200;
+const BADGE_COLOR = '#D62976';
+const BADGE_OFF_COLOR = '#8A8A98';
 
-function ghostCount(raw: number): Promise<{ today: number }> {
+type BadgeApi = {
+  setBadgeText: (details: { tabId?: number; text: string }) => Promise<void>;
+  setBadgeBackgroundColor: (details: { tabId?: number; color: string }) => Promise<void>;
+  setBadgeTextColor?: (details: { tabId?: number; color: string }) => Promise<void>;
+};
+
+async function setBadge(tabId: number | undefined, raw: unknown) {
+  const api = (browser.action ?? browser.browserAction) as unknown as BadgeApi | undefined;
+  if (!api || tabId === undefined || tabId < 0) return;
+  const count = typeof raw === 'number' && Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
+  const [enabled, settings] = await Promise.all([
+    enabledItem.getValue(),
+    settingsItem.getValue().then(withDefaults),
+  ]);
+  const text = !enabled ? 'OFF' : settings.toolbarBadge === false || count === 0 ? '' : compactCount(count);
+  try {
+    await api.setBadgeBackgroundColor({ tabId, color: enabled ? BADGE_COLOR : BADGE_OFF_COLOR });
+    await api.setBadgeTextColor?.({ tabId, color: '#FFFFFF' });
+    await api.setBadgeText({ tabId, text });
+  } catch {
+  }
+}
+
+let lastEvaluated = 0;
+
+async function evaluate(now = Date.now()): Promise<AchievementId[]> {
+  lastEvaluated = now;
+  const [settings, daily, totals, focus, have] = await Promise.all([
+    settingsItem.getValue().then(withDefaults),
+    dailyItem.getValue(),
+    totalsItem.getValue(),
+    focusDaysItem.getValue(),
+    unlocksItem.getValue(),
+  ]);
+  const fresh = newlyUnlocked(snapshotOf(settings, daily, totals, focus, dayKey(now)), have);
+  if (fresh.length > 0) await unlocksItem.setValue(unlock(have, fresh, now));
+  return fresh;
+}
+
+function statsAdd(raw: unknown, tabId: number | undefined, tab: unknown): Promise<StatsReply> {
   return serialize(async () => {
-    const n = Number.isFinite(raw) ? Math.min(Math.max(0, Math.floor(raw)), GHOST_REPORT_CAP) : 0;
-    const today = dayKey(Date.now());
-    const days = await ghostBlockedItem.getValue();
-    if (n > 0) {
-      const next: Record<string, number> = {};
-      const keep = new Set(daysUpTo(today, GHOST_KEEP_DAYS));
-      for (const [day, count] of Object.entries(days)) {
-        if (keep.has(day)) next[day] = count;
-      }
-      next[today] = (next[today] ?? 0) + n;
-      await ghostBlockedItem.setValue(next);
-      return { today: next[today] };
+    const counts = cleanCounts(raw);
+    let unlocked: AchievementId[] = [];
+    if (!isEmpty(counts)) {
+      const today = dayKey(Date.now());
+      const [daily, totals] = await Promise.all([dailyItem.getValue(), totalsItem.getValue()]);
+      await Promise.all([
+        dailyItem.setValue(addDaily(daily, today, counts)),
+        totalsItem.setValue(addTotals(totals, counts)),
+      ]);
+      unlocked = await evaluate();
     }
-    return { today: days[today] ?? 0 };
+    if (tab !== undefined) await setBadge(tabId, tab);
+    return { unlocked };
   });
 }
 

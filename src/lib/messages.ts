@@ -1,5 +1,6 @@
 
 import type { AutoLikeStats, DenyReason } from '@/src/config/autolike';
+import type { AchievementId, Counts } from '@/src/config/stats';
 
 export const OPEN_POPUP = 'igfocus:open';
 export const AUTOLIKE_CLAIM = 'igfocus:autolike:claim';
@@ -8,7 +9,9 @@ export const AUTOLIKE_STATS = 'igfocus:autolike:stats';
 export const MEDIA_SAVE = 'igfocus:media:save';
 export const PARTNER_AVATAR = 'igfocus:partner:avatar';
 export const FOCUS_TICK = 'igfocus:focus:tick';
-export const GHOST_COUNT = 'igfocus:ghost:count';
+export const STATS_ADD = 'igfocus:stats:add';
+export const STATS_CHECK = 'igfocus:stats:check';
+export const OPEN_ONBOARDING = 'igfocus:onboarding';
 
 export interface ClaimMessage {
   type: typeof AUTOLIKE_CLAIM;
@@ -38,11 +41,13 @@ export interface FocusTickMessage {
   px: number;
 }
 
-/** Receipts Ghost Mode stopped in this tab since it last reported. */
-export interface GhostCountMessage {
-  type: typeof GHOST_COUNT;
-  n: number;
+export interface StatsAddMessage {
+  type: typeof STATS_ADD;
+  counts: Counts;
+  tab?: number;
 }
+
+export type StatsReply = { unlocked: AchievementId[] };
 
 /** Today's running totals, as the one place that keeps them sees it. */
 export type FocusTickReply = { day: string; ms: number; px: number };

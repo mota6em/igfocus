@@ -354,15 +354,27 @@ console.log('\nWhat it says out loud');
     'and never posts to a target origin of "*"',
   );
 
-  // Every receipt stopped above was reported as a count — and only a count.
+  // Every receipt stopped above was reported as a count and the switch that
+  // stopped it — nothing about the request itself.
+  const signals = ['blockStorySeen', 'blockDmSeen', 'blockTyping', 'blockLiveJoin'];
   const stopped = log.posted.filter((message) => message.data?.source === 'igfocus:ghost:blocked');
   check(stopped.length >= 8, 'each stopped receipt is reported', ` (${stopped.length})`);
   check(
-    stopped.every((message) => Object.keys(message.data).sort().join(',') === 'n,source' && message.data.n === 1),
-    'as a number and nothing else — no URL, no body',
+    stopped.every(
+      (message) =>
+        Object.keys(message.data).sort().join(',') === 'kind,n,source' &&
+        message.data.n === 1 &&
+        signals.includes(message.data.kind),
+    ),
+    'as a number and the switch that stopped it — no URL, no body',
+  );
+  check(
+    signals.filter((id) => id !== 'blockLiveJoin').every((id) => stopped.some((message) => message.data.kind === id)),
+    'and each kind is told apart',
   );
   const workerStops = workerPosted.filter((data) => data?.blocked === 1);
   check(workerStops.length === 1, 'the worker reports its one stopped receipt over the channel', ` (${workerStops.length})`);
+  check(workerStops[0]?.kind === 'blockDmSeen', 'naming the switch that stopped it', ` (${workerStops[0]?.kind})`);
 }
 
 console.log(failures === 0 ? '\nGhost Mode behaves.' : `\n${failures} failure(s).`);

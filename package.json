@@ -31,7 +31,8 @@
     "check:locales": "node tools/check-locales.mjs",
     "check:modes": "node tools/check-modes.mjs",
     "check:quiet": "node tools/check-quiet.mjs",
-    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:marks && npm run check:support && npm run check:autolike && npm run check:unsend && npm run check:unsend:ui && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:focus && npm run check:focus:ui && npm run check:modes && npm run check:quiet && npm run check:mp3 && npm run check:chat && npm run check:chat:ui && npm run check:archive && npm run check:locales",
+    "check:stats": "node tools/check-stats.mjs",
+    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:marks && npm run check:support && npm run check:autolike && npm run check:unsend && npm run check:unsend:ui && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:focus && npm run check:focus:ui && npm run check:modes && npm run check:quiet && npm run check:stats && npm run check:mp3 && npm run check:chat && npm run check:chat:ui && npm run check:archive && npm run check:locales",
     "locales": "node tools/gen-locales.mjs",
     "postinstall": "wxt prepare"
   },

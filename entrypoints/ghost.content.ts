@@ -70,14 +70,14 @@ function workerInterceptor(config: {
 
   var blocked = function (url: string, body: string) {
     for (var index = 0; index < signals.length; index += 1) {
-      if (active[signals[index].id] && matches(signals[index].urls, url)) return true;
+      if (active[signals[index].id] && matches(signals[index].urls, url)) return signals[index].id;
     }
-    if (!body || !shared.test(url)) return false;
-    if (matches(never, url + '\n' + body)) return false;
+    if (!body || !shared.test(url)) return '';
+    if (matches(never, url + '\n' + body)) return '';
     for (var scan = 0; scan < signals.length; scan += 1) {
-      if (active[signals[scan].id] && matches(signals[scan].bodies, body)) return true;
+      if (active[signals[scan].id] && matches(signals[scan].bodies, body)) return signals[scan].id;
     }
-    return false;
+    return '';
   };
 
   var readBody = function (value: unknown): string {
@@ -128,8 +128,9 @@ function workerInterceptor(config: {
             .text()
             .then(
               function (text: string) {
-                if (!blocked(url, text.slice(0, config.maxScan))) return nativeFetch(input, init);
-                stopped();
+                var late = blocked(url, text.slice(0, config.maxScan));
+                if (!late) return nativeFetch(input, init);
+                stopped(late);
                 return okResponse();
               },
               function () {
@@ -137,8 +138,9 @@ function workerInterceptor(config: {
               },
             );
         }
-        if (blocked(url, body)) {
-          stopped();
+        var hit = blocked(url, body);
+        if (hit) {
+          stopped(hit);
           return Promise.resolve(okResponse());
         }
       } catch (error) {
@@ -156,9 +158,9 @@ function workerInterceptor(config: {
   } catch (error) {
   }
   /* A worker has no window to tell; the page's half listens on the channel. */
-  function stopped() {
+  function stopped(kind: string) {
     try {
-      if (channel) channel.postMessage({ blocked: 1 });
+      if (channel) channel.postMessage({ blocked: 1, kind: kind });
     } catch (error) {
     }
   }
@@ -190,23 +192,23 @@ export default defineContentScript({
       announceConfigured();
     }, CONFIG_GRACE_MS);
 
-    function armedFor(test: (matcher: Matcher) => boolean): boolean {
-      if (active.size === 0) return false;
-      return MATCHERS.some((matcher) => active.has(matcher.id) && test(matcher));
+    function armedFor(test: (matcher: Matcher) => boolean): string {
+      if (active.size === 0) return '';
+      return MATCHERS.find((matcher) => active.has(matcher.id) && test(matcher))?.id ?? '';
     }
 
-    function blocksUrl(url: string): boolean {
+    function blocksUrl(url: string): string {
       return armedFor((matcher) => matcher.urls.some((pattern) => pattern.test(url)));
     }
 
-    function blocksBody(url: string, body: string): boolean {
-      if (!body || !SHARED_ENDPOINTS.test(url)) return false;
-      if (NEVER_BLOCK.some((pattern) => pattern.test(`${url}\n${body}`))) return false;
+    function blocksBody(url: string, body: string): string {
+      if (!body || !SHARED_ENDPOINTS.test(url)) return '';
+      if (NEVER_BLOCK.some((pattern) => pattern.test(`${url}\n${body}`))) return '';
       return armedFor((matcher) => matcher.bodies.some((pattern) => pattern.test(body)));
     }
 
-    function blocksFrame(frame: string): boolean {
-      if (!frame) return false;
+    function blocksFrame(frame: string): string {
+      if (!frame) return '';
       return armedFor((matcher) => matcher.sockets.some((pattern) => pattern.test(frame)));
     }
     /*
@@ -214,9 +216,11 @@ export default defineContentScript({
      * the count. The number is all that crosses: which endpoint, which
      * thread, which story stays in the page where it was.
      */
-    function stopped(n = 1) {
+    const KINDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
+
+    function stopped(kind: string, n = 1) {
       try {
-        window.postMessage({ source: GHOST_BLOCKED, n }, SAME_ORIGIN);
+        window.postMessage({ source: GHOST_BLOCKED, n, kind: KINDS.has(kind) ? kind : '' }, SAME_ORIGIN);
       } catch {
       }
     }
@@ -266,8 +270,9 @@ export default defineContentScript({
               : input.url;
         if (!configured && worthWaitingFor(url)) await awaitConfig();
 
-        if (blocksUrl(url)) {
-          stopped();
+        const byUrl = blocksUrl(url);
+        if (byUrl) {
+          stopped(byUrl);
           return blockedResponse();
         }
 
@@ -279,8 +284,9 @@ export default defineContentScript({
             .then((text) => text.slice(0, MAX_SCAN))
             .catch(() => '');
         }
-        if (blocksBody(url, body)) {
-          stopped();
+        const byBody = blocksBody(url, body);
+        if (byBody) {
+          stopped(byBody);
           return blockedResponse();
         }
       } catch {
@@ -320,8 +326,9 @@ export default defineContentScript({
       body?: Document | XMLHttpRequestBodyInit | null,
     ) {
       const url = this._igfUrl ?? '';
-      if (blocksUrl(url) || blocksBody(url, readSyncBody(body))) {
-        stopped();
+      const hit = blocksUrl(url) || blocksBody(url, readSyncBody(body));
+      if (hit) {
+        stopped(hit);
         resolveAsSuccess(this);
         return;
       }
@@ -358,8 +365,9 @@ export default defineContentScript({
     if (nativeSendBeacon) {
       navigator.sendBeacon = function patchedSendBeacon(url: string | URL, data?: BodyInit | null) {
         const href = typeof url === 'string' ? url : url.href;
-        if (blocksUrl(href) || blocksBody(href, readSyncBody(data))) {
-          stopped();
+        const hit = blocksUrl(href) || blocksBody(href, readSyncBody(data));
+        if (hit) {
+          stopped(hit);
           return true;
         }
         return nativeSendBeacon(url, data);
@@ -373,8 +381,9 @@ export default defineContentScript({
       data: string | ArrayBufferLike | Blob | ArrayBufferView,
     ) {
       try {
-        if (active.size > 0 && blocksFrame(frameText(data))) {
-          stopped();
+        const hit = active.size > 0 ? blocksFrame(frameText(data)) : '';
+        if (hit) {
+          stopped(hit);
           return;
         }
       } catch {
@@ -463,8 +472,9 @@ export default defineContentScript({
       channel = new BroadcastChannel(GHOST_CHANNEL);
       // The workers' receipts, forwarded so they are counted with the page's.
       channel.onmessage = (event: MessageEvent) => {
-        const blocked = (event.data as { blocked?: unknown } | null)?.blocked;
-        if (typeof blocked === 'number' && blocked > 0) stopped(blocked);
+        const data = event.data as { blocked?: unknown; kind?: unknown } | null;
+        const blocked = data?.blocked;
+        if (typeof blocked === 'number' && blocked > 0) stopped(String(data?.kind ?? ''), blocked);
       };
     } catch {
       channel = null;

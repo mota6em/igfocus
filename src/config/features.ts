@@ -18,7 +18,8 @@ export type CategoryId =
   | 'autolike'
   | 'social'
   | 'appearance'
-  | 'data';
+  | 'data'
+  | 'feedback';
 export type FeatureValue = boolean | string;
 
 interface BaseFeature {
@@ -73,6 +74,7 @@ export const CATEGORIES: Category[] = [
   { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark' },
   { id: 'social', label: 'Social Signals', icon: 'heart' },
   { id: 'appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'feedback', label: 'Notes & counters', icon: 'spark' },
 ];
 
 export const FEATURES: Feature[] = [
@@ -258,7 +260,8 @@ export const FEATURES: Feature[] = [
     category: 'privacy',
     label: 'Ghost Mode',
     description:
-      'Stops Instagram reporting your activity back: story views, DM read receipts, typing indicators and live-viewer joins. Everything below is part of it.',
+      'Stops Instagram reporting your activity back: story views, DM read receipts, typing indicators and live-viewer joins. Everything below is part of it. Instagram reloads once when you switch it on, so your inbox is covered from the first message.',
+    reloadOnEnable: true,
   },
   {
     id: 'blockStorySeen',
@@ -423,6 +426,24 @@ export const FEATURES: Feature[] = [
     label: 'Name the tab “IGFocus”',
     description:
       'The tab reads “IGFocus” instead of announcing Instagram every time you glance at the tab bar.',
+  },
+  {
+    id: 'toolbarBadge',
+    type: 'toggle',
+    default: true,
+    category: 'feedback',
+    label: 'Count on the toolbar icon',
+    description:
+      'The IGFocus icon shows how many distractions and “Seen” receipts it has stopped on the Instagram tab you are looking at.',
+  },
+  {
+    id: 'pageNotes',
+    type: 'toggle',
+    default: true,
+    category: 'feedback',
+    label: 'Notes on Instagram',
+    description:
+      'A small note in the corner when Ghost Mode stops a “Seen”, when you unlock an achievement, and once a week with your week in numbers.',
   },
   {
     id: 'blockVideos',

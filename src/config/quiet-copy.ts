@@ -18,18 +18,6 @@ import type { LangCode } from '@/src/lib/i18n';
 
 export type QuietPage = 'feed' | 'explore' | 'reels';
 
-/**
- * The card on the first visit after install, when nothing is on yet: the
- * shortest path to the product doing something. One tap, or "not now" —
- * either way it is never shown again.
- */
-export interface FirstRunCopy {
-  title: string;
-  body: string;
-  start: string;
-  later: string;
-}
-
 export interface QuietCopy {
   feedTitle: string;
   feedBody: string;
@@ -43,7 +31,6 @@ export interface QuietCopy {
   settings: string;
   /** Pauses every hiding switch for fifteen minutes. */
   pause: string;
-  first: FirstRunCopy;
 }
 
 const COPY: Record<LangCode, QuietCopy> = {
@@ -61,13 +48,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Messages',
     settings: 'Settings',
     pause: 'Show everything for 15 min',
-    first: {
-      title: 'IGFocus is installed.',
-      body:
-        'Nothing here has changed yet. Start with Quiet — suggestions, Reels, Explore and the Stories tray go away; messages and search stay. One tap, and it all comes back just as easily.',
-      start: 'Start with Quiet',
-      later: 'Not now',
-    },
   },
   es: {
     feedTitle: 'El feed está oculto.',
@@ -83,13 +63,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Mensajes',
     settings: 'Ajustes',
     pause: 'Mostrarlo todo 15 min',
-    first: {
-      title: 'IGFocus está instalado.',
-      body:
-        'Aquí todavía no ha cambiado nada. Empieza con Silencio: desaparecen las sugerencias, los Reels, Explorar y la barra de historias; los mensajes y la búsqueda se quedan. Un toque, y todo vuelve igual de fácil.',
-      start: 'Empezar con Silencio',
-      later: 'Ahora no',
-    },
   },
   pt: {
     feedTitle: 'O feed está oculto.',
@@ -105,13 +78,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Mensagens',
     settings: 'Configurações',
     pause: 'Mostrar tudo por 15 min',
-    first: {
-      title: 'O IGFocus está instalado.',
-      body:
-        'Nada aqui mudou ainda. Comece com Silêncio: sugestões, Reels, Explorar e a barra de stories somem; mensagens e busca ficam. Um toque, e tudo volta com a mesma facilidade.',
-      start: 'Começar com Silêncio',
-      later: 'Agora não',
-    },
   },
   fr: {
     feedTitle: 'Le fil est masqué.',
@@ -127,13 +93,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Messages',
     settings: 'Réglages',
     pause: 'Tout afficher pendant 15 min',
-    first: {
-      title: 'IGFocus est installé.',
-      body:
-        'Rien n’a encore changé ici. Commencez par Calme : les suggestions, les Reels, Explorer et la barre de stories disparaissent ; messages et recherche restent. Un geste, et tout revient aussi facilement.',
-      start: 'Commencer par Calme',
-      later: 'Pas maintenant',
-    },
   },
   de: {
     feedTitle: 'Der Feed ist ausgeblendet.',
@@ -149,13 +108,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Nachrichten',
     settings: 'Einstellungen',
     pause: 'Alles 15 Min. lang zeigen',
-    first: {
-      title: 'IGFocus ist installiert.',
-      body:
-        'Hier hat sich noch nichts geändert. Fang mit Ruhe an – Vorschläge, Reels, Entdecken und die Story-Leiste verschwinden; Nachrichten und Suche bleiben. Ein Tipp, und alles kommt genauso leicht zurück.',
-      start: 'Mit Ruhe anfangen',
-      later: 'Jetzt nicht',
-    },
   },
   it: {
     feedTitle: 'Il feed è nascosto.',
@@ -171,13 +123,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Messaggi',
     settings: 'Impostazioni',
     pause: 'Mostra tutto per 15 min',
-    first: {
-      title: 'IGFocus è installato.',
-      body:
-        'Qui non è ancora cambiato niente. Inizia con Silenzio: suggerimenti, Reel, Esplora e la barra delle storie spariscono; messaggi e ricerca restano. Un tocco, e tutto torna con la stessa facilità.',
-      start: 'Inizia con Silenzio',
-      later: 'Non ora',
-    },
   },
   tr: {
     feedTitle: 'Akış gizlendi.',
@@ -193,13 +138,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Mesajlar',
     settings: 'Ayarlar',
     pause: '15 dk boyunca her şeyi göster',
-    first: {
-      title: 'IGFocus kuruldu.',
-      body:
-        'Burada henüz hiçbir şey değişmedi. Sessiz ile başla: öneriler, Reels, Keşfet ve hikâye şeridi gider; mesajlar ve arama kalır. Tek dokunuş; hepsi aynı kolaylıkla geri gelir.',
-      start: 'Sessiz ile başla',
-      later: 'Şimdi değil',
-    },
   },
   ru: {
     feedTitle: 'Лента скрыта.',
@@ -215,13 +153,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Сообщения',
     settings: 'Настройки',
     pause: 'Показать всё на 15 минут',
-    first: {
-      title: 'IGFocus установлен.',
-      body:
-        'Здесь пока ничего не изменилось. Начните с режима «Тишина»: рекомендации, Reels, «Интересное» и лента историй исчезнут; сообщения и поиск останутся. Одно касание — и всё так же легко вернётся.',
-      start: 'Начать с «Тишины»',
-      later: 'Не сейчас',
-    },
   },
   ar: {
     feedTitle: 'الخلاصة مخفية.',
@@ -236,13 +167,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'الرسائل',
     settings: 'الإعدادات',
     pause: 'أظهر كل شيء لمدة 15 دقيقة',
-    first: {
-      title: 'تم تثبيت IGFocus.',
-      body:
-        'لم يتغيّر شيء هنا بعد. ابدأ بوضع الهدوء: تختفي المقترحات والريلز والاستكشاف وشريط القصص، وتبقى الرسائل والبحث. لمسة واحدة، ويعود كل شيء بالسهولة نفسها.',
-      start: 'ابدأ بالهدوء',
-      later: 'ليس الآن',
-    },
   },
   hi: {
     feedTitle: 'फ़ीड छिपी है।',
@@ -258,13 +182,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'मैसेज',
     settings: 'सेटिंग',
     pause: '15 मिनट के लिए सब दिखाएँ',
-    first: {
-      title: 'IGFocus इंस्टॉल हो गया है।',
-      body:
-        'यहाँ अभी कुछ नहीं बदला है। शांत से शुरू करें — सुझाव, रील्स, एक्सप्लोर और स्टोरी ट्रे हट जाते हैं; मैसेज और सर्च रहते हैं। एक टैप, और सब उतनी ही आसानी से वापस।',
-      start: 'शांत से शुरू करें',
-      later: 'अभी नहीं',
-    },
   },
   id: {
     feedTitle: 'Beranda disembunyikan.',
@@ -280,13 +197,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: 'Pesan',
     settings: 'Pengaturan',
     pause: 'Tampilkan semua selama 15 mnt',
-    first: {
-      title: 'IGFocus sudah terpasang.',
-      body:
-        'Belum ada yang berubah di sini. Mulai dengan Tenang — saran, Reels, Jelajahi, dan deretan cerita hilang; pesan dan pencarian tetap. Satu ketukan, dan semuanya kembali semudah itu.',
-      start: 'Mulai dengan Tenang',
-      later: 'Nanti saja',
-    },
   },
   zh: {
     feedTitle: '信息流已隐藏。',
@@ -299,13 +209,6 @@ const COPY: Record<LangCode, QuietCopy> = {
     messages: '私信',
     settings: '设置',
     pause: '显示全部 15 分钟',
-    first: {
-      title: 'IGFocus 已安装。',
-      body:
-        '这里还什么都没变。从“安静”开始——推荐、Reels、发现页和快拍栏会消失；私信和搜索保留。一下就好，恢复也同样简单。',
-      start: '从“安静”开始',
-      later: '暂不',
-    },
   },
 };
 

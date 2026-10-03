@@ -16,6 +16,7 @@ import {
   pausedUntilItem,
   settingsItem,
   themeItem,
+  unlocksItem,
   unsendLogItem,
   withDefaults,
   type ThemeName,
@@ -24,28 +25,30 @@ import { dirOf, t, type LangCode } from '@/src/lib/i18n';
 import { Header } from '@/src/components/Header';
 import { Footer } from '@/src/components/Footer';
 import { OffState } from '@/src/components/OffState';
-import { StatusCard } from '@/src/components/StatusCard';
+import { TodayCard } from '@/src/components/TodayCard';
 import { ReviewAsk } from '@/src/components/ReviewAsk';
-import { ModeList } from '@/src/components/ModeList';
+import { ModeTiles } from '@/src/components/ModeTiles';
+import { Achievements } from '@/src/components/Achievements';
 import { SettingsList } from '@/src/components/SettingsList';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
-import { FocusMeter } from '@/src/components/FocusMeter';
+import { FocusMeter, useFocusDays } from '@/src/components/FocusMeter';
 import { FoundersWall } from '@/src/components/FoundersWall';
 import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
+import { useStats } from '@/src/components/useStats';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
-import { FOCUS_MASTER } from '@/src/config/focus';
+import { FOCUS_MASTER, dayKey, usageOf } from '@/src/config/focus';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD, MEDIA_ORIGINS } from '@/src/config/media';
 import { PAUSE_MS } from '@/src/config/quiet-copy';
+import { snapshotOf, streakOn } from '@/src/config/stats';
+import { STATS_CHECK } from '@/src/lib/messages';
+import { confetti, confettiFrom } from '@/src/lib/confetti';
 
-/*
- * The popup, top to bottom: is it on, what is it doing, the three modes,
- * every switch under six headings, the founders' row, and the footer. One
- * column, because a control panel that needs two is a control panel with too
- * much in it — and the first question it has to answer is "what is happening
- * to my Instagram right now", which no grid of switches answers.
- */
+function checkAchievements() {
+  browser.runtime.sendMessage({ type: STATS_CHECK }).catch(() => undefined);
+}
+
 export default function App() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(true);
@@ -61,6 +64,9 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [needsDownloads, setNeedsDownloads] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const { daily, totals, unlocks, loaded } = useStats();
+  const { days: focusDays, now: clock } = useFocusDays();
+  const celebrated = useRef(false);
 
   useEffect(() => {
     Promise.all([
@@ -111,6 +117,32 @@ export default function App() {
   }, [ready, settings]);
 
   useEffect(() => {
+    if (ready) checkAchievements();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!loaded || celebrated.current) return;
+    const fresh = Object.entries(unlocks).filter(([, unlock]) => unlock && unlock.seen !== true);
+    if (fresh.length === 0) return;
+    celebrated.current = true;
+    const burst = setTimeout(() => confetti(window.innerWidth / 2, 150, 90, 1.4), 250);
+    const settle = setTimeout(() => {
+      void unlocksItem.getValue().then((current) => {
+        const next = { ...current };
+        for (const [id] of fresh) {
+          const unlock = next[id as keyof typeof next];
+          if (unlock) next[id as keyof typeof next] = { ...unlock, seen: true };
+        }
+        return unlocksItem.setValue(next);
+      });
+    }, 4000);
+    return () => {
+      clearTimeout(burst);
+      clearTimeout(settle);
+    };
+  }, [loaded, unlocks]);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
   useEffect(() => {
@@ -124,9 +156,13 @@ export default function App() {
       setNotice(t(lang, 'reloadsHint'));
     }
     setSettings(next);
-    void settingsItem.setValue(next);
-    // Anything chosen here answers the card Instagram offers on a first visit.
+    void settingsItem.setValue(next).then(checkAchievements);
     void firstRunDoneItem.setValue(true);
+  }
+
+  function changeMode(next: Settings, origin: HTMLElement | null) {
+    updateSettings(next);
+    if (origin) confettiFrom(origin);
   }
 
   // Every path that turns a save switch on — a mode, a section, the MP3
@@ -248,6 +284,8 @@ export default function App() {
   if (!ready) return <div className="h-[600px]" aria-busy="true" />;
 
   const paused = pausedUntil > now;
+  const today = dayKey(clock);
+  const snapshot = snapshotOf(settings, daily, totals, focusDays, today);
 
   return (
     <div className="relative flex h-[600px] flex-col bg-surface">
@@ -257,11 +295,15 @@ export default function App() {
         <OffState onTurnOn={toggleEnabled} lang={lang} />
       ) : (
         <div className="scroll-area min-h-0 flex-1 overflow-y-auto">
-          <StatusCard
+          <TodayCard
             settings={settings}
             lang={lang}
             pausedUntil={pausedUntil}
             now={now}
+            today={today}
+            daily={daily}
+            focus={focusDays}
+            streak={streakOn(daily, focusDays, today)}
             onPause={() => setPause(Date.now() + PAUSE_MS)}
             onResume={() => setPause(0)}
           />
@@ -305,7 +347,15 @@ export default function App() {
             </p>
           ) : null}
 
-          <ModeList settings={settings} onChange={updateSettings} lang={lang} />
+          <ModeTiles
+            settings={settings}
+            onChange={changeMode}
+            lang={lang}
+            today={daily[today] ?? {}}
+            focusMs={usageOf(focusDays, today).ms}
+          />
+
+          <Achievements lang={lang} snapshot={snapshot} unlocks={unlocks} />
 
           <SettingsList
             settings={settings}

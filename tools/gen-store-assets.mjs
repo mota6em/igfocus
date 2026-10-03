@@ -216,6 +216,19 @@ function standIn(js, css) {
             data.local.focusDays[key(minutes.length - 1 - i)] = { ms: m * 60000, px: Math.round((i === minutes.length - 1 ? 412 : 200) * 96 / 0.0254) };
           });
         };
+        // A week of what IGFocus did, by day, and the achievements it added up to.
+        var activity = function () {
+          data.local.daily = {};
+          [[9, 3, 38, 1], [4, 2, 51, 0], [7, 4, 44, 2], [6, 1, 63, 0], [8, 3, 47, 1], [5, 2, 58, 3], [6, 3, 128, 2]].forEach(function (d, i) {
+            data.local.daily[key(6 - i)] = { story: d[0], dm: d[1], hidden: d[2], saved: d[3], typing: 12, visits: 1 };
+          });
+          data.local.totals = { story: 214, dm: 96, live: 0, typing: 380, hidden: 1840, saved: 41, visits: 21 };
+          data.local.achievements = {
+            hide1: { at: 1, seen: true }, ghost1: { at: 2, seen: true }, save1: { at: 3, seen: true },
+            streak3: { at: 4, seen: true }, hide100: { at: 5, seen: true }, ghost50: { at: 6, seen: true },
+            save25: { at: 7, seen: true }, streak7: { at: 8, seen: true },
+          };
+        };
         if (preset === 'on' || preset === 'all') {
           data.sync.settings = Object.assign({}, quiet, {
             ghostMode: true, focusTimer: true, focusLimit: '30', focusCounter: true,
@@ -224,22 +237,21 @@ function standIn(js, css) {
           // Two weeks, so the panel has a last week to compare this one with,
           // and a week of receipts Ghost Mode has stopped.
           week([70, 55, 64, 48, 71, 39, 60, 52, 44, 18, 27, 61, 12, 12]);
-          data.local.ghostBlocked = {};
-          [9, 4, 7, 6, 8, 5, 2].forEach(function (n, i) { data.local.ghostBlocked[key(6 - i)] = n; });
+          activity();
         }
         if (preset === 'ghost') {
           data.sync.settings = {
             ghostMode: true, blockStorySeen: true, blockDmSeen: true, blockTyping: true, blockLiveJoin: true,
           };
           data.sync.collapsedSections = sections.filter(function (s) { return s !== 'privacy'; });
-          data.local.ghostBlocked = {};
-          [9, 4, 7, 6, 8, 5, 2].forEach(function (n, i) { data.local.ghostBlocked[key(6 - i)] = n; });
+          activity();
         }
         if (preset === 'quiet') {
           data.sync.settings = Object.assign({}, quiet, {
             disableCounts: true, disableNewMessages: true, hideThreads: true,
           });
           data.sync.collapsedSections = sections.filter(function (s) { return s !== 'hide'; });
+          activity();
         }
         if (preset === 'focus') {
           // A week that has a shape: four days over a 30-minute line, today among them.
@@ -248,6 +260,7 @@ function standIn(js, css) {
           });
           data.sync.collapsedSections = sections.filter(function (s) { return s !== 'focus'; });
           week([70, 55, 64, 48, 71, 39, 60, 52, 44, 18, 27, 61, 12, 31]);
+          activity();
         }
         if (preset === 'time') {
           data.sync.settings = { focusTimer: true, focusLimit: '30', focusAction: 'curtain', focusCounter: true };
@@ -1740,14 +1753,14 @@ function stage() {
   }
   const html = fs.readFileSync(builtPopup, 'utf8');
   const js = html.match(/chunks\/popup-[\w-]+\.js/)?.[0];
-  const css = html.match(/assets\/popup-[\w-]+\.css/)?.[0];
+  const css = html.match(/assets\/[\w-]+\.css/)?.[0];
   if (!js || !css) throw new Error('Could not find the popup chunk and stylesheet in the build.');
 
   fs.mkdirSync(SHOTS, { recursive: true });
   fs.mkdirSync(OUT, { recursive: true });
-  for (const file of [js, css]) {
-    fs.mkdirSync(path.join(SHOTS, path.dirname(file)), { recursive: true });
-    fs.copyFileSync(path.join(BUILD, file), path.join(SHOTS, file));
+  // The popup's chunk imports the code it shares with the onboarding page.
+  for (const dir of ['chunks', 'assets']) {
+    fs.cpSync(path.join(BUILD, dir), path.join(SHOTS, dir), { recursive: true });
   }
   // The popup loads its icon and the founders' pictures by runtime URL.
   for (const dir of ['icon', 'partners']) {

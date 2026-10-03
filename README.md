@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
   <img alt="Chrome &amp; Firefox" src="https://img.shields.io/badge/Chrome%20%26%20Firefox-supported-7C3AED">
-  <img alt="37 features" src="https://img.shields.io/badge/features-37-7C3AED">
+  <img alt="39 features" src="https://img.shields.io/badge/features-39-7C3AED">
   <img alt="12 languages" src="https://img.shields.io/badge/languages-12-7C3AED">
   <img alt="No tracking" src="https://img.shields.io/badge/telemetry-none-16A34A">
 </p>
@@ -19,22 +19,44 @@ them permanent, all of them yours.
 
 ### The popup, top to bottom
 
-One column, four hundred pixels wide, and the first two lines answer the two
-questions a person opens it with: is it on (one switch, the largest thing in
-the header), and what is it doing — one line per thing that is on, with the
-evidence under it: *5 hidden* with a **Pause 15 min** button beside it,
-*Ghost Mode — 41 receipts stopped this week*, *12m of 30m — 3h 46m this week,
-44% less than last week*. Most of what the product does is invisible by
-design; that card is where it shows. Under it, the four **modes**: Quiet,
-Ghost, Time and Save, one switch each, combinable. Under those, every setting in
-the product under six headings, shut until asked for — the locked features
-listed by name only, under "Coming soon". Then the founders' row, and the
-footer. A week after install, once something is on, the panel asks once for a
-store review, and never again whatever the answer.
+One column, four hundred pixels wide. Under the master switch, a slim **Today**
+bar: the streak (🔥, days in a row with IGFocus at work), the week in one line
+— *3h 46m this week · 44% less than last week*, or *214 hidden · 41 “Seen”
+blocked* without the timer — and **Pause 15 min**. Then the four **modes** as
+tiles — Quiet, Ghost, Time and Save — one tap each, combinable. A tile that is
+off says what it would do; a tile that is on lights up in Instagram's colours
+and shows what it did today, counting up as the popup opens: *128 hidden
+today*, *14 “Seen” blocked today*, *21m of 30m today*, *3 saved today*.
+Under them, **Achievements**: fifteen of them, from the first thing hidden to a
+thirty-day run, the next one with its progress bar, and confetti when one
+lands. Then every setting under six headings, shut until asked for, the
+founders' row, and the footer. A week after install, once something is on, the
+panel asks once for a store review, and never again whatever the answer.
 
-The first time Instagram is opened after installing, with nothing on yet, the
-home page carries a card offering Quiet in one tap — or "not now". Either
-answer is final, and switching anything on from the popup answers it too.
+### The first minute
+
+Installing opens IGFocus's own page — inside the extension, so it can switch
+things on — asking what you want from Instagram: watch stories unseen, save
+photos and stories, hide Reels and suggestions, track screen time. One click
+turns on every mode picked, asking for the downloads permission inside that
+same click when Save is one of them, and the next screen shows how to pin the
+icon and opens Instagram.
+
+Anyone who skipped that and opens Instagram with nothing on gets the same four
+goals in a card in the corner of the page — on any page but a chat, a story or
+a login. Turning something on, "not now" or the close button answers it for
+good, and switching anything on from the popup answers it too.
+
+### Making the invisible visible
+
+Most of what IGFocus does leaves nothing behind to see, so it says so:
+
+- **The toolbar icon** counts what was stopped on the Instagram tab in front of
+  you — things hidden plus “Seen” receipts — the way an ad blocker counts ads.
+- **Notes on the page**: a small note in the corner when Ghost Mode stops a
+  story view or a “Seen”, one when an achievement unlocks, and once a week your
+  week in numbers. Typing indicators are counted, never announced.
+- Both are switches under *Look & feel → Notes & counters*.
 
 A pause is a quarter of an hour of Instagram exactly as Instagram made it: the
 hiding comes off and goes back by itself. Ghost Mode and the timer carry on
@@ -113,6 +135,8 @@ the content-script selectors have only been written against Chrome.
 ```
 entrypoints/
   popup/            React popup — App.tsx is the only stateful component
+  onboarding/       the page installing opens: pick goals, pin, open Instagram
+  mp3-encoder.ts    LAME, loaded by the save bar only when audio is extracted
   content/          index.ts applies classes to <html>, honours the pause and
                     puts the card where a hidden page was; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
@@ -132,6 +156,10 @@ src/
     focus.ts        screen-time arithmetic: days, limits, streaks, the lease
     focus-copy.ts   the seven strings the timer puts on Instagram itself
     quiet-copy.ts   what a hidden page says instead of nothing, in twelve languages
+    page-copy.ts    the first-visit card and the notes on Instagram
+    media-copy.ts   the save bar's words, kept apart from the popup's dictionary
+    stats.ts        counters, streaks and the fifteen achievements, pure
+    achievement-copy.ts  their names, in twelve languages
     modes.ts        Quiet / Ghost / Time / Save, as layers over the settings
     sections.ts     the six headings the popup groups the categories under
     harvest.ts      the arm/disarm handshake for the page-world sniffer
@@ -174,7 +202,9 @@ tools/
                     and a limit already chosen survives Time being switched on
   check-quiet.mjs     boots the content script into a jsdom page: the card stands
                     on exactly the hidden pages, the pause takes the hiding down
-                    and nothing else, and everything comes back by itself
+                    and nothing else, and everything comes back by itself; the
+                    first-visit picker, the counts by kind, the notes
+  check-stats.mjs     counters, streaks, achievements and their words
   check-marks.mjs     boots the content script and proves a profile grid is
                     never mistaken for a post, the story tray is found without
                     its rings, and a badge is taken pill and all
@@ -362,6 +392,8 @@ Every other feature in IGFocus changes what you see. Ghost Mode changes what
 Instagram is told: story views, DM read receipts, typing indicators and live
 join notifications never leave the browser. It ships off, and the four signals
 under it are refinements — they do nothing until the master switch is on.
+Switching it on reloads Instagram once, so the inbox's SharedWorker starts
+inside the interceptor rather than before it.
 
 Instagram reports activity over four transports, so Ghost Mode has four
 blockers, all driven from one definition in `src/config/ghost.ts`:
@@ -439,14 +471,18 @@ between two word characters and the anchor can never match.
 ### What it counts
 
 Each receipt the interceptor stops — in the page or in a worker — is reported
-to the isolated world as a bare count (`GHOST_BLOCKED`: a number and nothing
-else; no URL, no body, no thread), batched, and handed to the background,
-which keeps a per-day total in `local:ghostBlocked` for sixty days. The popup
-sums the last seven. Reports are capped per message and per batch, so a page
+to the isolated world as a count and the switch that stopped it
+(`GHOST_BLOCKED`: `{ n, kind }`, where `kind` is one of the four signal ids;
+no URL, no body, no thread), batched, and handed to the background as
+`STATS_ADD`. The background is the only writer of `local:daily` (sixty days of
+counts per kind — hidden, story, dm, typing, live, saved, visits) and
+`local:totals` (all time), and decides achievements from them in
+`src/config/stats.ts`. Reports are capped per message and per batch, so a page
 script posting to its own window can inflate a number in the popup and nothing
-more. `npm run check:ghost:runtime` asserts that every stopped receipt is
-reported, that the report carries only the count, and that the worker's copy
-reports over the channel.
+more. Typing frames are counted but never make a headline number: a “Seen”
+receipt is a story view, a read or a live join. `npm run check:ghost:runtime`
+asserts that every stopped receipt is reported with its kind and nothing else,
+and that the worker's copy reports over the channel.
 
 ### Ghost Mode caveats
 

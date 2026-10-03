@@ -233,33 +233,52 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
 
 console.log('\nthe first visit');
 
+const pick = (p, goal) => p.card()?.querySelector(`button.igf-first-goal[data-goal="${goal}"]`)?.click();
+
 {
   const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
-  check(p.card() !== null, 'nothing on, first visit: the card offers Quiet');
+  check(p.card() !== null, 'nothing on, first visit: the card offers the four goals');
   check(
-    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'IGFocus is installed.',
-    'and says the extension is installed',
+    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'IGFocus is ready',
+    'and says IGFocus is ready',
   );
-  check(p.on(), 'with the hiding classes on, since nothing is hidden yet');
+  check(p.card()?.querySelectorAll('button.igf-first-goal').length === 4, 'one chip per goal');
+  check(p.card()?.querySelector('button.igf-quiet-primary')?.disabled === true, 'nothing to turn on until a goal is picked');
 
+  pick(p, 'ghost');
+  pick(p, 'quiet');
+  check(
+    p.card()?.querySelector('button.igf-first-goal[data-goal="ghost"]')?.getAttribute('aria-pressed') === 'true',
+    'a picked chip says so',
+  );
   p.card()?.querySelector('button.igf-quiet-primary')?.click();
   await p.settle();
   const after = p.storage.state.settings;
   check(
     after.disableRecommendations === true && after.disableReels === true && after.hideStoriesHome === true,
-    'one tap switches Quiet on',
+    'turning on switches Quiet on',
   );
-  check(after.disableFeed === false && after.ghostMode === false, 'and nothing else');
+  check(after.ghostMode === true, 'and Ghost Mode with it');
+  check(after.disableFeed === false && after.focusTimer === false, 'and nothing that was not picked');
   check(p.storage.state.firstRunDone === true, 'the card is answered for good');
-  check(
-    p.card() === null || p.card()?.querySelector('.igf-quiet-title')?.textContent !== 'IGFocus is installed.',
-    'and does not stand on the page any more',
-  );
+  check(p.card() === null, 'and does not stand on the page any more');
 }
 
 {
   const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
-  p.card()?.querySelectorAll('button.igf-quiet-button')[1]?.click();
+  pick(p, 'save');
+  p.card()?.querySelector('button.igf-quiet-primary')?.click();
+  await p.settle();
+  check(
+    p.sent.some((message) => message?.type === 'igfocus:onboarding' && message.pick === 'save'),
+    'picking Save opens the page that can ask for downloads',
+  );
+  check(p.storage.state.firstRunDone === true, 'and answers the card');
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
+  p.card()?.querySelector('button.igf-quiet-link')?.click();
   await p.settle();
   check(p.storage.state.firstRunDone === true, '"not now" answers it too');
   check(p.card() === null, 'and takes the card down');
@@ -267,6 +286,23 @@ console.log('\nthe first visit');
     Object.keys(p.storage.state.settings).every((key) => p.storage.state.settings[key] === DEFAULT_SETTINGS[key]),
     'without switching anything on',
   );
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
+  p.card()?.querySelector('button.igf-first-x')?.click();
+  await p.settle();
+  check(p.storage.state.firstRunDone === true && p.card() === null, 'the close button answers it as well');
+}
+
+{
+  const p = await page({
+    url: 'https://www.instagram.com/natgeo/',
+    settings: { ...DEFAULT_SETTINGS },
+    firstRunDone: false,
+    body: '<main>profile</main>',
+  });
+  check(p.card() !== null, 'a first visit that lands on a profile is offered it too');
 }
 
 {
@@ -289,24 +325,117 @@ console.log('\nthe first visit');
   check(p.card() === null, 'and it is never shown twice');
 }
 
-console.log('\nthe count of receipts stopped');
+console.log('\nwhat Ghost Mode stopped, counted by kind');
+
+const fromPage = (p, data) =>
+  p.window.dispatchEvent(new p.window.MessageEvent('message', { data, source: p.window }));
+const statsOf = (p) => p.sent.filter((message) => message?.type === 'igfocus:stats:add');
 
 {
   const p = await page({ settings: { ghostMode: true, blockDmSeen: true }, body: home });
-  // jsdom never fills in `event.source`, so the page world's message is
-  // dispatched by hand with the window as its source, as a browser would.
-  const fromPage = (data) =>
-    p.window.dispatchEvent(new p.window.MessageEvent('message', { data, source: p.window }));
-  fromPage({ source: 'igfocus:ghost:blocked', n: 1 });
-  fromPage({ source: 'igfocus:ghost:blocked', n: 2 });
-  fromPage({ source: 'igfocus:ghost:blocked', n: 9999 });
-  fromPage({ source: 'igfocus:ghost:blocked', n: 'lots' });
-  p.window.postMessage({ source: 'igfocus:ghost:blocked', n: 5 }, '*');
   await p.settle(1700);
-  const counts = p.sent.filter((message) => message?.type === 'igfocus:ghost:count');
-  check(counts.length === 1, 'the page-world reports are batched into one message');
-  check(counts[0]?.n === 1 + 2 + 20 + 1, 'each capped, a bad number counting as one', ` (${counts[0]?.n})`);
-  check(!counts.some((message) => message.n === 5), 'and a message from anywhere but the page itself is ignored');
+  p.sent.length = 0;
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 1, kind: 'blockDmSeen' });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 2, kind: 'blockStorySeen' });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 9999, kind: 'blockDmSeen' });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 'lots', kind: 'blockTyping' });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 3, kind: 'somethingElse' });
+  p.window.postMessage({ source: 'igfocus:ghost:blocked', n: 5, kind: 'blockDmSeen' }, '*');
+  await p.settle(1700);
+  const reports = statsOf(p);
+  check(reports.length === 1, 'the page-world reports are batched into one message');
+  const counts = reports[0]?.counts ?? {};
+  check(counts.dm === 1 + 20, 'each capped, and told apart by kind', ` (${JSON.stringify(counts)})`);
+  check(counts.story === 2 && counts.typing === 1, 'a bad number counting as one');
+  check(Object.keys(counts).length === 3, 'an unknown kind counts as nothing');
+  check(reports[0]?.tab === 1 + 20 + 2, 'the toolbar count leaves typing out', ` (${reports[0]?.tab})`);
+  check(!reports.some((message) => message.counts?.dm === 5), 'and a message from anywhere but the page itself is ignored');
+}
+
+console.log('\nnotes on the page');
+
+{
+  const p = await page({ settings: { ghostMode: true, blockDmSeen: true }, body: home });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 1, kind: 'blockDmSeen' });
+  await p.settle();
+  const notes = () => Array.from(p.document.querySelectorAll('#igf-notes .igf-note'));
+  check(notes().length === 1, 'a stopped “Seen” puts one note on the page');
+  check(notes()[0]?.textContent?.includes('“Seen” not sent') === true, 'saying what it stopped');
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 1, kind: 'blockDmSeen' });
+  await p.settle();
+  check(notes().length === 1, 'a second one straight after does not stack another');
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 1, kind: 'blockTyping' });
+  await p.settle();
+  check(notes().length === 1, 'typing is counted but never announced');
+}
+
+{
+  const p = await page({ settings: { ghostMode: true, blockDmSeen: true, pageNotes: false }, body: home });
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 1, kind: 'blockDmSeen' });
+  await p.settle();
+  check(p.document.querySelector('#igf-notes .igf-note') === null, 'with notes switched off, nothing is shown');
+}
+
+{
+  const p = await page({ settings: { ghostMode: true }, body: home });
+  p.document.hasFocus = () => true;
+  await p.settle(100);
+  await p.storage.unlocksItem.setValue({ ghost1: { at: Date.now() } });
+  await p.settle();
+  const note = p.document.querySelector('#igf-notes .igf-note-win');
+  check(note !== null, 'an achievement unlocked while Instagram is in front gets a note');
+  check(note?.textContent?.includes('Invisible') === true, 'naming it');
+  note?.querySelector('.igf-note-action')?.click();
+  await p.settle();
+  check(p.sent.some((message) => message?.type === 'igfocus:open'), 'and its button opens IGFocus');
+
+  p.document.hasFocus = () => false;
+  await p.storage.unlocksItem.setValue({ ghost1: { at: Date.now() }, save1: { at: Date.now() } });
+  await p.settle();
+  check(
+    p.document.querySelectorAll('#igf-notes .igf-note-win').length <= 1,
+    'and a tab in the background keeps quiet about the next one',
+  );
+}
+
+{
+  const day = (back) => {
+    const date = new Date();
+    date.setDate(date.getDate() - back);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  const p = await page({ settings: { ghostMode: true }, body: home });
+  await p.storage.recapWeekItem.setValue(day(8));
+  await p.storage.dailyItem.setValue({ [day(2)]: { dm: 4, story: 3, hidden: 12 }, [day(1)]: { saved: 2 } });
+  await p.storage.focusDaysItem.setValue({ [day(3)]: { ms: 45 * 60_000, px: 0 } });
+  await p.settle(2700);
+  const recap = p.document.querySelector('#igf-notes .igf-note-recap');
+  check(recap !== null, 'a week after the last one, the week gets a note of its own');
+  check(recap?.textContent?.includes('7 “Seen” receipts blocked') === true, 'with what Ghost Mode stopped');
+  check(recap?.textContent?.includes('12 distractions hidden') === true, 'what was hidden');
+  check(recap?.textContent?.includes('2 files saved') === true, 'and what was saved');
+  check(p.storage.state.recapWeek === day(0), 'and the week starts again from today');
+}
+
+console.log('\nwhat the hiding counts');
+
+{
+  const feed = `
+    <nav><a href="/">Home</a></nav>
+    <main>
+      <article><header>Suggested for you</header><a href="/p/AAA/">post</a></article>
+      <article><header><a href="/natgeo/">natgeo</a></header><a href="/reel/BBB/">reel</a></article>
+      <article><header><a href="/nasa/">nasa</a></header><a href="/p/CCC/">post</a></article>
+    </main>`;
+  const p = await page({ settings: { disableRecommendations: true, disableReels: true }, body: feed });
+  await p.settle(1700);
+  const hidden = statsOf(p).reduce((total, message) => total + (message.counts?.hidden ?? 0), 0);
+  check(hidden === 2, 'one suggested post and one Reel are two things hidden', ` (${hidden})`);
+  p.sent.length = 0;
+  p.document.querySelector('main').append(p.document.createElement('div'));
+  await p.settle(1700);
+  const again = statsOf(p).reduce((total, message) => total + (message.counts?.hidden ?? 0), 0);
+  check(again === 0, 'and are not counted again when the page changes around them', ` (${again})`);
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} check(s) failed`);

@@ -1,15 +1,25 @@
 import './style.css';
 import {
+  dailyItem,
   enabledItem,
   firstRunDoneItem,
+  focusDaysItem,
   langItem,
   pausedUntilItem,
+  recapWeekItem,
   settingsItem,
+  unlocksItem,
   withDefaults,
 } from '@/src/lib/storage';
 import { GHOST_BLOCKED, GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/src/config/ghost';
-import { DEFAULT_SETTINGS, FEATURES, RELOAD_ON_ENABLE, type Settings } from '@/src/config/features';
-import { MODE_BY_ID, setMode } from '@/src/config/modes';
+import {
+  DEFAULT_SETTINGS,
+  FEATURES,
+  RELOAD_ON_ENABLE,
+  isCounted,
+  type Settings,
+} from '@/src/config/features';
+import { MODE_BY_ID, setMode, type ModeId } from '@/src/config/modes';
 import {
   HARVEST_CONFIG,
   HARVEST_READY,
@@ -20,7 +30,19 @@ import {
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from '@/src/config/media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from '@/src/config/chat';
 import { PAUSE_MS, quietCopy, quietText, type QuietPage } from '@/src/config/quiet-copy';
-import { GHOST_COUNT, OPEN_POPUP } from '@/src/lib/messages';
+import { pageDirOf, say, type PageText } from '@/src/config/page-copy';
+import { achievementTitle } from '@/src/config/achievement-copy';
+import {
+  ACHIEVEMENT_BY_ID,
+  GHOST_KINDS,
+  receipts,
+  sumDays,
+  type AchievementId,
+  type Counter,
+  type Counts,
+} from '@/src/config/stats';
+import { dayKey, dayStart, daysUpTo, formatDuration } from '@/src/config/focus';
+import { OPEN_ONBOARDING, OPEN_POPUP, STATS_ADD } from '@/src/lib/messages';
 import type { LangCode } from '@/src/lib/i18n';
 
 const TAB_TITLE = 'IGFocus';
@@ -62,6 +84,7 @@ export default defineContentScript({
     let pauseTimer: ReturnType<typeof setTimeout> | null = null;
     let firstRunDone = true;
     let siteTitle = '';
+    const stats = statsReporter(true);
 
     /*
      * Whether the hiding half of the product is on right now. A pause is a
@@ -119,11 +142,39 @@ export default defineContentScript({
     const COMMENT_TEXT =
       /comment|comentario|comentário|commentaire|kommentar|commento|commenti|yorum|коммент|تعليق|टिप्पण|komentar|评论/i;
 
+    const COUNTED_MARKS = new Set(['igf-suggested-post', 'igf-suggested-rail', 'igf-reel', 'igf-story-tray']);
+    const counted = new WeakSet<Element>();
+
+    function countHidden(targets: Iterable<Element>) {
+      if (!active()) return;
+      let fresh = 0;
+      for (const el of targets) {
+        if (counted.has(el)) continue;
+        counted.add(el);
+        fresh += 1;
+      }
+      if (fresh > 0) stats.add('hidden', fresh);
+    }
+
     function setMarks(name: string, targets: Set<Element>) {
       for (const el of document.querySelectorAll(`.${name}`)) {
         if (!targets.has(el)) el.classList.remove(name);
       }
       for (const el of targets) el.classList.add(name);
+      if (COUNTED_MARKS.has(name) && targets.size > 0) countHidden(targets);
+    }
+
+    function countHiddenByCss() {
+      if (!active()) return;
+      if (settings.disableFeed === true && location.pathname === '/') {
+        countHidden(document.querySelectorAll('main article'));
+      }
+      if (settings.disableReels === true) {
+        const tiles = Array.from(document.querySelectorAll('main a[href*="/reel/"]')).filter(
+          (link) => link.closest('article') === null,
+        );
+        countHidden(tiles);
+      }
     }
 
     function setMark(name: string, target: Element | null) {
@@ -551,15 +602,10 @@ export default defineContentScript({
       return null;
     }
 
-    /*
-     * The first visit after install, before anything is on: the same card,
-     * offering Quiet. It stands on the home page only — somebody who landed
-     * in a DM did not come to be asked anything — and once answered either
-     * way it is never shown again. Switching anything on from the popup
-     * answers it too.
-     */
+    const FIRST_SKIP = /^\/(direct|stories|accounts|challenge)\//;
+
     function firstRunWanted(): boolean {
-      if (!enabled || firstRunDone || location.pathname !== '/') return false;
+      if (!enabled || firstRunDone || FIRST_SKIP.test(location.pathname)) return false;
       return FEATURES.every((feature) => settings[feature.id] === DEFAULT_SETTINGS[feature.id]);
     }
 
@@ -567,63 +613,99 @@ export default defineContentScript({
       return quietPage() ?? (firstRunWanted() ? 'first' : null);
     }
 
+    const GOALS: { id: ModeId; emoji: string; key: keyof PageText }[] = [
+      { id: 'ghost', emoji: '👻', key: 'goalGhost' },
+      { id: 'save', emoji: '📥', key: 'goalSave' },
+      { id: 'quiet', emoji: '🙈', key: 'goalQuiet' },
+      { id: 'time', emoji: '⏱️', key: 'goalTime' },
+    ];
+
     function buildFirstRun(): HTMLElement {
-      const copy = quietCopy(lang);
       const node = document.createElement('section');
       node.id = QUIET_ID;
-      node.className = 'igf-quiet';
-      node.dir = lang === 'ar' ? 'rtl' : 'ltr';
-      node.setAttribute('aria-label', copy.first.title);
+      node.className = 'igf-quiet igf-first';
+      node.dir = pageDirOf(lang);
+      node.setAttribute('aria-label', say(lang, 'firstTitle'));
 
+      const head = document.createElement('div');
+      head.className = 'igf-first-head';
       const mark = document.createElement('span');
       mark.className = 'igf-quiet-mark';
       mark.setAttribute('aria-hidden', 'true');
       mark.innerHTML = MARK_SVG;
-
-      const by = document.createElement('p');
-      by.className = 'igf-quiet-by';
-      by.textContent = 'IGFocus';
-
       const title = document.createElement('h2');
       title.className = 'igf-quiet-title';
-      title.textContent = copy.first.title;
+      title.textContent = say(lang, 'firstTitle');
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'igf-first-x';
+      close.setAttribute('aria-label', say(lang, 'dismiss'));
+      close.textContent = '×';
+      close.addEventListener('click', () => void firstRunDoneItem.setValue(true));
+      head.append(mark, title, close);
 
       const body = document.createElement('p');
       body.className = 'igf-quiet-body';
-      body.textContent = copy.first.body;
+      body.textContent = say(lang, 'firstBody');
 
-      const row = document.createElement('div');
-      row.className = 'igf-quiet-row';
+      const picked = new Set<ModeId>();
+      const grid = document.createElement('div');
+      grid.className = 'igf-first-goals';
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', say(lang, 'firstTitle'));
 
       const start = document.createElement('button');
       start.type = 'button';
       start.className = 'igf-quiet-button igf-quiet-primary';
-      start.textContent = copy.first.start;
+      start.textContent = say(lang, 'firstPick');
+      start.disabled = true;
+
+      for (const goal of GOALS) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'igf-first-goal';
+        chip.dataset.goal = goal.id;
+        chip.setAttribute('aria-pressed', 'false');
+        const emoji = document.createElement('span');
+        emoji.className = 'igf-first-emoji';
+        emoji.setAttribute('aria-hidden', 'true');
+        emoji.textContent = goal.emoji;
+        const label = document.createElement('span');
+        label.textContent = say(lang, goal.key);
+        chip.append(emoji, label);
+        chip.addEventListener('click', () => {
+          if (picked.has(goal.id)) picked.delete(goal.id);
+          else picked.add(goal.id);
+          chip.setAttribute('aria-pressed', String(picked.has(goal.id)));
+          start.disabled = picked.size === 0;
+          start.textContent = say(lang, picked.size === 0 ? 'firstPick' : 'firstGo');
+        });
+        grid.append(chip);
+      }
+
       start.addEventListener('click', () => {
-        void Promise.all([
-          settingsItem.setValue(setMode(settings, MODE_BY_ID.quiet, true)),
-          firstRunDoneItem.setValue(true),
-        ]);
+        if (picked.size === 0) return;
+        if (picked.has('save')) {
+          browser.runtime.sendMessage({ type: OPEN_ONBOARDING, pick: 'save' }).catch(() => undefined);
+        }
+        let next = settings;
+        for (const goal of GOALS) {
+          if (goal.id !== 'save' && picked.has(goal.id)) next = setMode(next, MODE_BY_ID[goal.id], true);
+        }
+        void firstRunDoneItem.setValue(true);
+        if (next !== settings) void settingsItem.setValue(next);
       });
 
       const later = document.createElement('button');
       later.type = 'button';
-      later.className = 'igf-quiet-button';
-      later.textContent = copy.first.later;
-      later.addEventListener('click', () => {
-        void firstRunDoneItem.setValue(true);
-      });
+      later.className = 'igf-quiet-link';
+      later.textContent = say(lang, 'firstLater');
+      later.addEventListener('click', () => void firstRunDoneItem.setValue(true));
 
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'igf-quiet-link';
-      open.textContent = copy.settings;
-      open.addEventListener('click', () => {
-        void browser.runtime.sendMessage({ type: OPEN_POPUP });
-      });
-
+      const row = document.createElement('div');
+      row.className = 'igf-quiet-row';
       row.append(start, later);
-      node.append(mark, by, title, body, row, open);
+      node.append(head, body, grid, row);
       return node;
     }
 
@@ -684,6 +766,11 @@ export default defineContentScript({
 
     function placeQuiet() {
       if (!quiet) return;
+      if (quietPageShown === 'first') {
+        quiet.style.width = '';
+        quiet.style.left = '';
+        return;
+      }
       const main = document.querySelector('main');
       const box = main?.getBoundingClientRect();
       const width = Math.min(400, window.innerWidth - 32);
@@ -707,6 +794,7 @@ export default defineContentScript({
         quiet?.remove();
         quiet = page === 'first' ? buildFirstRun() : buildQuiet(page);
         quietPageShown = page;
+        if (page !== 'first') stats.add('hidden', 1);
       }
       const host = document.body ?? document.documentElement;
       if (quiet.parentElement !== host) host.appendChild(quiet);
@@ -723,6 +811,7 @@ export default defineContentScript({
       markStoryRings();
       markUnreadBadges();
       markComments();
+      countHiddenByCss();
       applyMedia();
       mountNavButton();
       mountQuiet();
@@ -784,15 +873,102 @@ export default defineContentScript({
       );
     }
 
-    const countBlocked = ghostCounter();
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const data = event.data as { source?: string; n?: unknown } | null;
+      const data = event.data as { source?: string; n?: unknown; kind?: unknown } | null;
       const asked = data?.source;
       if (asked === GHOST_READY) broadcastGhost();
       if (asked === HARVEST_READY) broadcastHarvest();
-      if (asked === GHOST_BLOCKED) countBlocked(data?.n);
+      if (asked === GHOST_BLOCKED) {
+        const counter = countBlocked(stats, data);
+        if (counter) ghostNote(counter);
+      }
     });
+
+    function notesOn(): boolean {
+      return enabled && settings.pageNotes !== false;
+    }
+
+    const NOTE_GAP: Partial<Record<Counter, number>> = { story: 6000, dm: 6000, live: 30000 };
+    const NOTE_KEY: Partial<Record<Counter, keyof PageText>> = {
+      story: 'ghostStory',
+      dm: 'ghostDm',
+      live: 'ghostLive',
+    };
+    const lastNote: Partial<Record<Counter, number>> = {};
+
+    function ghostNote(counter: Counter) {
+      const key = NOTE_KEY[counter];
+      const gap = NOTE_GAP[counter];
+      if (!key || !gap || !notesOn() || document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - (lastNote[counter] ?? 0) < gap) return;
+      lastNote[counter] = now;
+      showNote({ kind: 'ghost', icon: '👻', text: say(lang, key), lang });
+    }
+
+    function openPopup() {
+      browser.runtime.sendMessage({ type: OPEN_POPUP }).catch(() => undefined);
+    }
+
+    let knownUnlocks: Set<string> | null = null;
+
+    function onUnlocks(ids: string[]) {
+      const fresh = knownUnlocks ? ids.filter((id) => !knownUnlocks!.has(id)) : [];
+      knownUnlocks = new Set(ids);
+      if (fresh.length === 0 || !notesOn()) return;
+      if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+      for (const id of fresh.slice(0, 2) as AchievementId[]) {
+        const achievement = ACHIEVEMENT_BY_ID[id];
+        if (!achievement) continue;
+        showNote({
+          kind: 'win',
+          icon: achievement.emoji,
+          kicker: say(lang, 'unlocked'),
+          text: achievementTitle(lang, id),
+          action: { label: say(lang, 'open'), run: openPopup },
+          dismiss: say(lang, 'dismiss'),
+          lang,
+        });
+      }
+    }
+
+    async function maybeRecap() {
+      if (!notesOn()) return;
+      const today = dayKey(Date.now());
+      const last = await recapWeekItem.getValue();
+      if (!last) {
+        await recapWeekItem.setValue(today);
+        return;
+      }
+      const gap = Math.round((dayStart(today).getTime() - dayStart(last).getTime()) / 86_400_000);
+      if (gap < 7) return;
+      if (document.visibilityState !== 'visible') {
+        document.addEventListener('visibilitychange', () => void maybeRecap(), { once: true });
+        return;
+      }
+      await recapWeekItem.setValue(today);
+      const [daily, focus] = await Promise.all([dailyItem.getValue(), focusDaysItem.getValue()]);
+      const week = daysUpTo(today, 8).slice(0, 7);
+      const sum = sumDays(daily ?? {}, week);
+      const ms = week.reduce((total, key) => total + (focus?.[key]?.ms ?? 0), 0);
+      const lines: string[] = [];
+      if (ms > 0) lines.push(say(lang, 'recapTime', { time: formatDuration(ms, lang) }));
+      if (receipts(sum) > 0) lines.push(say(lang, 'recapGhost', { n: receipts(sum) }));
+      if (sum.hidden > 0) lines.push(say(lang, 'recapHidden', { n: sum.hidden }));
+      if (sum.saved > 0) lines.push(say(lang, 'recapSaved', { n: sum.saved }));
+      if (lines.length === 0) return;
+      showNote({
+        kind: 'recap',
+        icon: '📊',
+        kicker: say(lang, 'recapTitle'),
+        text: lines.join(' · '),
+        action: { label: say(lang, 'open'), run: openPopup },
+        dismiss: say(lang, 'dismiss'),
+        lang,
+        stay: 14000,
+      });
+    }
 
     [enabled, settings, lang, pausedUntil, firstRunDone] = await Promise.all([
       enabledItem.getValue(),
@@ -803,6 +979,8 @@ export default defineContentScript({
     ]);
     settingsLoaded = true;
     armPauseTimer();
+    if (enabled && FEATURES.some((feature) => isCounted(feature, settings))) stats.add('visits', 1);
+    else stats.touch();
 
     applyClasses();
     broadcastGhost();
@@ -840,8 +1018,15 @@ export default defineContentScript({
       broadcastGhost();
       broadcastHarvest();
       runPasses();
+      stats.touch();
       if (videoNeedsReload) location.reload();
     }
+
+    void unlocksItem.getValue().then((value) => {
+      if (knownUnlocks === null) knownUnlocks = new Set(Object.keys(value ?? {}));
+    });
+    unlocksItem.watch((value) => onUnlocks(Object.keys(value ?? {})));
+    setTimeout(() => void maybeRecap(), 2500);
 
     enabledItem.watch((value) => {
       enabled = value;
@@ -888,35 +1073,145 @@ function hexToTriplet(hex: string): string {
   if (Number.isNaN(value) || full.length !== 6) return '';
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
 }
-/*
- * Receipts the page world stopped, handed to the background a batch at a
- * time. The background keeps the day's total; a tab only ever says "and
- * three more". Anything that is not a small positive number is ignored — the
- * page can post to its own window, and a count is the one thing it could
- * inflate, so it is capped per message.
- */
-function ghostCounter(): (n: unknown) => void {
-  let pending = 0;
+function statsReporter(top: boolean) {
+  let pending: Counts = {};
+  let total = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  return (raw) => {
-    const n = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(Math.max(0, Math.floor(raw)), 20) : 1;
-    if (n === 0) return;
-    pending += n;
-    if (timer !== null) return;
-    timer = setTimeout(() => {
-      const count = pending;
-      pending = 0;
-      timer = null;
-      browser.runtime.sendMessage({ type: GHOST_COUNT, n: count }).catch(() => undefined);
-    }, 1500);
+
+  function flush() {
+    timer = null;
+    const counts = pending;
+    pending = {};
+    browser.runtime
+      .sendMessage({ type: STATS_ADD, counts, tab: top ? total : undefined })
+      .catch(() => undefined);
+  }
+
+  return {
+    add(counter: Counter, n = 1) {
+      if (!(n > 0)) return;
+      pending[counter] = (pending[counter] ?? 0) + n;
+      if (counter === 'hidden' || counter === 'story' || counter === 'dm' || counter === 'live') total += n;
+      if (timer === null) timer = setTimeout(flush, 1500);
+    },
+    touch() {
+      if (timer === null) timer = setTimeout(flush, 300);
+    },
   };
+}
+
+type Reporter = ReturnType<typeof statsReporter>;
+
+function countBlocked(stats: Reporter, data: { n?: unknown; kind?: unknown } | null): Counter | null {
+  const raw = data?.n;
+  const n = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(Math.max(0, Math.floor(raw)), 20) : 1;
+  const counter = GHOST_KINDS[String(data?.kind ?? '')];
+  if (n === 0 || !counter) return null;
+  stats.add(counter, n);
+  return counter;
+}
+
+interface NoteOptions {
+  kind: 'ghost' | 'win' | 'recap';
+  icon: string;
+  text: string;
+  kicker?: string;
+  action?: { label: string; run: () => void };
+  dismiss?: string;
+  lang: LangCode;
+  stay?: number;
+}
+
+const NOTES_ID = 'igf-notes';
+
+function notesHost(): HTMLElement {
+  let host = document.getElementById(NOTES_ID);
+  if (!host) {
+    host = document.createElement('div');
+    host.id = NOTES_ID;
+    host.setAttribute('aria-live', 'polite');
+  }
+  const root = document.body ?? document.documentElement;
+  if (host.parentElement !== root) root.appendChild(host);
+  host.classList.toggle('igf-notes-lifted', document.getElementById('igf-focus-badge') !== null);
+  return host;
+}
+
+function showNote(options: NoteOptions) {
+  const host = notesHost();
+  while (host.childElementCount >= 2) host.firstElementChild?.remove();
+
+  const note = document.createElement('div');
+  note.className = `igf-note igf-note-${options.kind}`;
+  note.dir = pageDirOf(options.lang);
+  note.setAttribute('role', 'status');
+
+  const icon = document.createElement('span');
+  icon.className = 'igf-note-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = options.icon;
+
+  const body = document.createElement('span');
+  body.className = 'igf-note-body';
+  if (options.kicker) {
+    const kicker = document.createElement('span');
+    kicker.className = 'igf-note-kicker';
+    kicker.textContent = options.kicker;
+    body.append(kicker);
+  }
+  const text = document.createElement('span');
+  text.className = 'igf-note-text';
+  text.textContent = options.text;
+  body.append(text);
+  note.append(icon, body);
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const leave = () => {
+    if (timer !== null) clearTimeout(timer);
+    note.classList.remove('igf-note-in');
+    setTimeout(() => note.remove(), 220);
+  };
+
+  if (options.action) {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'igf-note-action';
+    action.textContent = options.action.label;
+    const run = options.action.run;
+    action.addEventListener('click', () => {
+      run();
+      leave();
+    });
+    note.append(action);
+  }
+  if (options.dismiss) {
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'igf-note-x';
+    close.setAttribute('aria-label', options.dismiss);
+    close.textContent = '×';
+    close.addEventListener('click', leave);
+    note.append(close);
+  }
+
+  host.append(note);
+  requestAnimationFrame(() => note.classList.add('igf-note-in'));
+  setTimeout(() => note.classList.add('igf-note-in'), 40);
+  const stay = options.stay ?? (options.kind === 'ghost' ? 3200 : 7000);
+  timer = setTimeout(leave, stay);
+  note.addEventListener('mouseenter', () => {
+    if (timer !== null) clearTimeout(timer);
+  });
+  note.addEventListener('mouseleave', () => {
+    timer = setTimeout(leave, 2000);
+  });
 }
 
 async function runGhostBridge() {
   let enabled = true;
   let settings: Settings = {};
   let loaded = false;
-  const countBlocked = ghostCounter();
+  const stats = statsReporter(false);
 
   function broadcast() {
     if (!loaded) return;
@@ -934,8 +1229,8 @@ async function runGhostBridge() {
     if (event.source !== window) return;
     // Ghost Mode only. A subframe has no downloader and no exporter to feed, so
     // its harvester is never armed and stays inert for the life of the frame.
-    const data = event.data as { source?: string; n?: unknown } | null;
-    if (data?.source === GHOST_BLOCKED) countBlocked(data.n);
+    const data = event.data as { source?: string; n?: unknown; kind?: unknown } | null;
+    if (data?.source === GHOST_BLOCKED) countBlocked(stats, data);
     if (data?.source !== GHOST_READY) return;
     broadcast();
   });

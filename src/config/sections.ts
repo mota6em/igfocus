@@ -57,7 +57,7 @@ export const SECTIONS: Section[] = [
     icon: 'palette',
     label: 'Look & feel',
     hint: 'How the page is drawn.',
-    categories: ['appearance', 'data'],
+    categories: ['appearance', 'data', 'feedback'],
   },
   {
     id: 'soon',

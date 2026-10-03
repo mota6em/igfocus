@@ -10,6 +10,9 @@ export default defineConfig({
     permissions: ['storage', 'declarativeNetRequestWithHostAccess'],
     host_permissions: ['*://*.instagram.com/*'],
     action: { default_title: '__MSG_extShortName__' },
+    web_accessible_resources: [
+      { resources: ['mp3-encoder.js'], matches: ['*://*.instagram.com/*'] },
+    ],
     /*
      * Saving files is asked for when a save switch is thrown, never at
      * install, so the install prompt names Instagram and nothing else.
