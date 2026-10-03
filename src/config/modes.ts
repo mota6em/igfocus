@@ -68,7 +68,7 @@ export const MODES: Mode[] = [
     icon: 'save',
     label: 'Save',
     hint: 'A save button on photos, videos and Reels, and a whole story in one click.',
-    // Not the MP3 extractor: it asks for a permission, and a mode should not.
+    // Not the MP3 extractor: its media-host prompt reads as more than a save button.
     values: { [MEDIA_DOWNLOAD]: true, [MEDIA_BATCH]: true },
   },
 ];

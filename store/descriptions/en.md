@@ -1,102 +1,43 @@
-IGFocus puts Instagram on your terms: a distraction-free Instagram for Chrome
-with Ghost Mode, an anonymous story viewer, a story saver and a screen-time
-limit. Four modes, one tap each — Quiet takes away the parts you did not come
-for, Ghost stops the parts that report back on you, Time tells you what the
-rest is costing you, Save keeps what you want to keep — and every switch
-behind them is yours to set. Everything is off until you turn it on, and all
-of it is reversible.
+IGFocus is a distraction-free way to use Instagram in your browser. It hides the parts built to keep you scrolling, stops the receipts that report on you, counts what your time there costs, and saves what you want to keep — all on your own device, with no account.
 
-Hide the Instagram feed, Reels and Stories. View Instagram stories anonymously,
-with the view receipt stopped before it leaves your browser. Read DMs without
-sending "Seen". Download a story, a Reel, a photo, a video or a whole highlight
-to your own machine at full resolution. See your Instagram screen time for the
-day, and set a daily time limit you can actually keep.
+Four modes, one tap each: Quiet, Ghost, Time and Save. Nothing is on until you choose it, the modes combine freely, and every change can be undone.
 
-GHOST MODE — anonymous story viewer, unseen DMs
-• Watch stories anonymously, without appearing in the viewer list
-• Read DMs without the "Seen" read receipt
-• Stop typing indicators and live-join notifications
-Ghost Mode blocks the requests that carry those receipts at the network,
-including the ones Instagram sends from inside a SharedWorker — where a
-page-level patch never sees them. Your own unread counts stay accurate.
+QUIET — hide the feed, Reels and suggestions
+• Hide Reels, Explore, suggested posts and the "Suggested for you" list
+• Hide the Stories tray, or the whole home feed
+• Hide like and follower counts, and quiet the red notification badges
+• Messages, search and profiles keep working as usual
+Where something is hidden, a short note says so — with a link to your messages and a button that shows everything for 15 minutes.
 
-HIDE THE FEED, REELS, STORIES AND EXPLORE
-• Hide the home feed, or just the suggested posts inside it
-• Remove the "Suggested for you" sidebar
-• Hide the Stories tray, hide Explore, hide Reels — the tab and the videos inline
-• Hide like counts and follower counts
-• Grey out or completely remove unread badges, including the red dot itself
-• Hide the Threads cross-promo, notes, and comment threads
-Where a whole page is hidden, a short note stands in its place saying so — with
-a link to your messages and a button that shows everything for fifteen minutes.
-Nothing ever looks broken, and nothing ever locks you out.
+GHOST — view stories anonymously, read without "Seen"
+• Watch stories without appearing in the viewer list
+• Read messages without sending the "Seen" receipt
+• Stop the typing indicator and live-join notices
+Ghost Mode blocks these receipts in your browser, before they are sent. Your own unread counts stay correct.
 
-PAUSE, DON'T UNINSTALL
-• One button pauses the hiding for fifteen minutes and puts it back by itself
-• Ghost Mode and the timer stay on through a pause — that is the point of a
-  pause rather than a switch-off
-• The first time you open Instagram after installing, a card offers Quiet mode
-  in one tap — or "not now", and it never asks again
-• The panel shows what it has done for you: receipts stopped this week, and
-  this week's minutes against last week's — counted on your machine only
+TIME — screen time and a daily limit
+• See your minutes for each day, drawn as a week
+• Counted only while the tab is in front of you and you are active
+• Choose what your limit does: a red clock, a greyed-out page, or a screen that stops the page
+• Five more minutes is always one click away
+Your minutes are kept on your own device for 60 days, never uploaded, and one button deletes them.
 
-SCREEN TIME AND A DAILY LIMIT — the number nobody shows you
-• See how long you actually spend on Instagram each day, drawn as a week
-• Only counts while the tab is in front of you and you are moving in it — two
-  open tabs cost one minute a minute, and a sleeping laptop costs nothing
-• Set a daily time limit and choose what reaching it does: turn the clock red,
-  drain the colour out of the page, or put a card over it
-• Five more minutes is always one click away, as many times as you want it —
-  this is a line you drew, not a lock somebody else fitted
-• A quiet clock in the corner of Instagram, if you want one
-• See how far you scrolled today, in metres
-Every figure is kept in your own browser, in local storage, for sixty days —
-never synced, never uploaded — and one button forgets all of it.
+SAVE — story saver and media downloader
+• Save any photo, video or Reel at the full resolution the page loaded
+• Save a whole story or highlight in one click
+• Open profile pictures at full size
+• Extract a soundtrack as MP3, converted inside your browser
+Saving asks for the browser's download permission the first time you turn it on.
 
-STORY SAVER, PHOTO AND VIDEO DOWNLOADER
-• Hover a photo, video or Reel and download the full-resolution file Instagram
-  itself fetched — not the copy resized for your screen
-• Save a whole story timeline or highlight in one click, in order
-• View a profile picture at full size, and save it uncropped
-• Extract a soundtrack as MP3, converted inside your own browser
+PRIVACY
+• No account, no server, no analytics, no ads
+• Runs only on instagram.com and never asks for your password
+• Your settings stay in your browser; nothing is collected, shared or sold
+• Open source: github.com/mota6em/igfocus
 
-APPEARANCE AND PERFORMANCE
-• Font override, accent colour, square corners, grayscale
-• Block images or video for the lightest possible page
-• Rename the tab, or open straight into your inbox
+GOOD TO KNOW
+• Works in Chrome, Edge, Brave, Opera and other Chromium browsers — not in the phone app
+• The panel speaks 12 languages
+• Pause the hiding for 15 minutes whenever you like; Ghost Mode and the timer stay on
 
-FOUR MODES, ONE TAP EACH
-Quiet · Ghost · Time · Save. They stack, they come off one at a time, and every
-switch behind them is still yours to set by hand.
-
-PRIVACY — the whole of it
-• No account, no server, no analytics, no ads, no third-party code
-• Nothing is uploaded, ever. Settings live in your browser's own storage, and
-  your screen-time figures never leave the machine they were counted on
-• The extension runs on instagram.com and nowhere else
-• Your password is never asked for, read, or stored — IGFocus works on the
-  session you already opened yourself
-• The source is public: github.com/mota6em/igfocus
-
-QUESTIONS PEOPLE ASK
-Can I view Instagram stories anonymously? Yes. Switch on Ghost Mode and the
-story-view receipt is blocked before it leaves your browser, so you never
-appear in the viewer list.
-Can I read Instagram DMs without "Seen"? Yes. Ghost Mode blocks the read
-receipt — you read, they see nothing.
-Does it download Instagram stories, Reels, photos and videos? Yes, at the full
-resolution Instagram itself fetched, and a whole highlight in one click.
-Is there an Instagram screen time tracker? Yes. IGFocus counts your minutes on
-your own machine, draws the week, and holds you to the daily limit you set.
-Can I hide Reels, or the whole feed? Yes — each is its own switch, and Quiet
-mode does the usual set in one tap.
-Does it work in the Instagram app? No. It is a browser extension for
-instagram.com, in Chrome and other Chromium browsers such as Edge, Brave and
-Opera.
-
-Free, open source, and in twelve languages. Built by one person who wanted
-Instagram to be quiet.
-
-Note: the Story Auto-Liker, the Anti-Unsend logger and the DM thread exporter
-appear in the panel as "Coming soon" and ship switched off while they are
-rebuilt.
+IGFocus is an independent project. It is not affiliated with, endorsed by or sponsored by Instagram or Meta.

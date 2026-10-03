@@ -149,6 +149,10 @@ src/
     i18n.ts         twelve languages, flat key/value per language
 tools/
   gen-icons.mjs     rasterizes the logo to public/icon/*.png
+  gen-store-assets.mjs
+                    the Web Store's screenshots (in twelve languages) and tiles,
+                    rendered from the built popup — see store/LISTING.md
+  cws-preview.mjs   the live store page with this repo's pictures swapped in
   check-ghost.mjs   asserts Ghost Mode's patterns against real request shapes
   check-ghost-runtime.mjs
                     boots the built interceptor and pushes a receipt down every
@@ -211,7 +215,11 @@ Adding a language means one dictionary plus one row in `LANGUAGES` — set
 `dir: 'rtl'` and the popup mirrors itself.
 
 The icon is generated, not drawn by hand: edit `src/components/Logo.tsx`, mirror
-the change in `tools/gen-icons.mjs`, and run `node tools/gen-icons.mjs`.
+the change in `tools/gen-icons.mjs`, and run `node tools/gen-icons.mjs`. The mark
+— the camera outline with an eye, on Instagram's gradient — is also drawn by
+`tools/gen-store-assets.mjs` (`MARK`, `MARK_STROKE`) and, as a stroke without its
+tile, by `entrypoints/content/index.ts` (`MARK_SVG`) on Instagram itself; the
+three move together.
 
 ## How the content script works
 

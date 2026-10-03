@@ -160,19 +160,28 @@ export default defineContentScript({
       return profile ? profile[1] : '';
     }
 
+    // Why the last save failed, when the background said. A missing downloads
+    // grant is worth naming: the panel asks for it in one click.
+    let refusal = '';
+
+    function failed(): string {
+      return t(lang, refusal === 'permission' ? 'downloadPermission' : 'mediaFailed');
+    }
+
     async function save(asset: MediaAsset, index = 0): Promise<boolean> {
       const reply = (await browser.runtime.sendMessage({
         type: MEDIA_SAVE,
         url: asset.url,
         filename: fileName(asset, index),
       })) as SaveReply | undefined;
+      refusal = reply && !reply.ok ? reply.error : '';
       return reply?.ok === true;
     }
 
     async function saveOne(asset: MediaAsset): Promise<boolean> {
       toast(t(lang, 'mediaSaving'));
       const done = await save(asset);
-      toast(done ? t(lang, 'mediaSaved') : t(lang, 'mediaFailed'));
+      toast(done ? t(lang, 'mediaSaved') : failed());
       return done;
     }
 
@@ -194,6 +203,10 @@ export default defineContentScript({
       }
       busy = false;
       syncBatch();
+      if (saved === 0 && refusal === 'permission') {
+        toast(failed());
+        return;
+      }
       toast(
         saved === items.length
           ? t(lang, 'mediaBatchDone', { n: saved })
@@ -453,7 +466,8 @@ export default defineContentScript({
         filename: avatarName(owner),
       })) as SaveReply | undefined;
       const ok = reply?.ok === true;
-      toast(ok ? t(lang, 'mediaSaved') : t(lang, 'mediaFailed'));
+      refusal = reply && !reply.ok ? reply.error : '';
+      toast(ok ? t(lang, 'mediaSaved') : failed());
       return ok;
     }
 

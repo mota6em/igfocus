@@ -1,102 +1,43 @@
-IGFocus menjadikan Instagram sesuai maumu: Instagram tanpa gangguan untuk
-Chrome, dengan Mode hantu, penonton story anonim, penyimpan story, dan batas
-waktu layar. Empat mode, satu ketukan tiap mode: Tenang menyingkirkan yang
-tidak kamu cari, Hantu menghentikan yang melapor tentangmu, Waktu memberi
-tahu berapa harga sisanya, Simpan menyimpan yang ingin kamu simpan. Semua
-mati sampai kamu nyalakan, dan semuanya bisa dibatalkan.
+IGFocus adalah cara memakai Instagram tanpa gangguan di browser. IGFocus menyembunyikan bagian yang dibuat agar kamu terus menggulir, menghentikan tanda yang melaporkan aktivitasmu, menghitung berapa banyak waktumu habis di sana, dan menyimpan apa yang ingin kamu simpan — semuanya di perangkatmu sendiri, tanpa akun.
 
-Sembunyikan beranda, Reels, dan Stories Instagram. Lihat story Instagram
-tanpa ketahuan — tanda terima tayangan dihentikan sebelum keluar dari
-browsermu. Baca DM tanpa mengirim "Dilihat". Unduh story, Reels, foto,
-video, atau satu sorotan utuh ke komputermu sendiri dalam resolusi penuh.
-Lihat waktu layar Instagram-mu hari ini dan pasang batas harian yang
-benar-benar bisa kamu patuhi.
+Empat mode, masing-masing satu ketukan: Tenang, Hantu, Waktu, dan Simpan. Tidak ada yang aktif sebelum kamu memilihnya, semua mode bisa digabung, dan setiap perubahan bisa dibatalkan.
 
-MODE HANTU — story anonim, DM tanpa "Dilihat"
-• Tonton story tanpa muncul di daftar penonton
-• Baca DM tanpa tanda terima "Dilihat"
-• Hentikan indikator "sedang mengetik…" dan notifikasi bergabung ke siaran
-  langsung
-Mode hantu memblokir di jaringan permintaan yang membawa tanda terima itu,
-termasuk yang dikirim Instagram dari dalam SharedWorker — tempat tambalan
-di halaman tidak pernah melihatnya. Hitungan belum dibaca milikmu tetap
-akurat.
+TENANG — sembunyikan feed, Reels, dan saran
+• Sembunyikan Reels, Jelajahi, postingan yang disarankan, dan daftar "Disarankan untuk Anda"
+• Sembunyikan baris Stories, atau seluruh feed beranda
+• Sembunyikan jumlah suka dan pengikut, dan redam lencana notifikasi merah
+• Pesan, pencarian, dan profil tetap berjalan seperti biasa
+Di tempat yang disembunyikan, catatan singkat memberitahumu — dengan tautan ke pesanmu dan tombol yang menampilkan semuanya selama 15 menit.
 
-SEMBUNYIKAN BERANDA, REELS, STORIES, DAN JELAJAHI
-• Sembunyikan beranda, atau hanya postingan yang disarankan di dalamnya
-• Hapus bilah "Saran untukmu"
-• Sembunyikan deretan story, Jelajahi, dan Reels — tab dan videonya
-• Sembunyikan jumlah suka dan pengikut
-• Pudarkan atau hapus lencana belum dibaca, termasuk titik merahnya
-• Sembunyikan promosi Threads, catatan, dan utas komentar
-Saat satu halaman utuh disembunyikan, sebuah catatan singkat berdiri di
-tempatnya dan mengatakannya — dengan tautan ke pesanmu dan tombol yang
-menampilkan semuanya selama lima belas menit. Tidak ada yang tampak rusak,
-dan tidak ada yang mengurungmu.
+HANTU — tonton Stories secara anonim, baca tanpa "Dilihat"
+• Tonton Stories tanpa muncul di daftar penonton
+• Baca pesan tanpa mengirim tanda "Dilihat"
+• Hentikan indikator "sedang mengetik…" dan pemberitahuan saat bergabung ke siaran langsung
+Mode hantu memblokir tanda-tanda ini di browser-mu sebelum terkirim. Hitungan pesan belum dibaca milikmu tetap akurat.
 
-JEDA, BUKAN COPOT
-• Satu tombol menjeda penyembunyian lima belas menit dan mengembalikannya
-  sendiri
-• Mode hantu dan penghitung tetap aktif selama jeda
-• Pertama kali membuka Instagram setelah memasang, sebuah kartu menawarkan
-  mode Tenang dalam satu ketukan — atau "nanti saja", dan tidak bertanya lagi
-• Panel menunjukkan apa yang sudah dilakukannya untukmu: tanda terima yang
-  dihentikan minggu ini, dan menit minggu ini dibanding minggu lalu — dihitung
-  hanya di mesinmu
+WAKTU — waktu layar dan batas harian
+• Lihat menitmu tiap hari, digambar sebagai satu minggu
+• Hanya dihitung saat tab berada di depan dan kamu aktif
+• Pilih apa yang terjadi di batasmu: jam merah, halaman abu-abu, atau layar yang menghentikan halaman
+• Lima menit lagi selalu tinggal satu klik
+Menitmu disimpan di perangkatmu sendiri selama 60 hari, tidak pernah diunggah, dan satu tombol menghapusnya.
 
-WAKTU LAYAR DAN BATAS HARIAN — angka yang tak pernah ditunjukkan siapa pun
-• Lihat berapa lama kamu benar-benar di Instagram tiap hari, digambar per
-  minggu
-• Hanya menghitung saat tab ada di depanmu dan kamu bergerak di dalamnya: dua
-  tab terbuka dihitung satu menit per menit, laptop tidur tidak dihitung
-• Pasang batas harian dan pilih apa yang terjadi saat tercapai: jam jadi
-  merah, warna halaman hilang, atau sebuah kartu menutupinya
-• Lima menit lagi selalu sejauh satu klik, sebanyak yang kamu mau — ini garis
-  yang kamu tarik sendiri, bukan gembok yang dipasang orang lain
-• Jam kecil di sudut Instagram, kalau kamu mau
-Setiap angka disimpan di browsermu sendiri selama enam puluh hari — tidak
-pernah disinkronkan, tidak pernah diunggah — dan satu tombol melupakan
-semuanya.
+SIMPAN — unduh Stories, foto, dan video
+• Simpan foto, video, atau Reels apa pun dalam resolusi penuh yang dimuat halaman
+• Simpan satu Stories atau sorotan utuh dengan satu klik
+• Buka foto profil dalam ukuran penuh
+• Ekstrak soundtrack sebagai MP3, dikonversi di dalam browser-mu
+Saat pertama kali dinyalakan, browser meminta izin unduhan.
 
-PENYIMPAN STORY, PENGUNDUH FOTO DAN VIDEO
-• Arahkan kursor ke foto, video, atau Reels dan unduh berkas resolusi penuh
-  yang diambil Instagram sendiri — bukan salinan yang dikecilkan untuk layarmu
-• Simpan satu linimasa story atau sorotan utuh dalam sekali klik, berurutan
-• Lihat foto profil ukuran penuh dan simpan tanpa dipotong
-• Ekstrak musik latar sebagai MP3, dikonversi di dalam browsermu
+PRIVASI
+• Tanpa akun, tanpa server, tanpa analitik, tanpa iklan
+• Hanya berjalan di instagram.com dan tidak pernah meminta kata sandimu
+• Pengaturanmu tetap di browser; tidak ada yang dikumpulkan, dibagikan, atau dijual
+• Sumber terbuka: github.com/mota6em/igfocus
 
-TAMPILAN DAN PERFORMA
-• Font, warna aksen, sudut kotak, skala abu-abu
-• Blokir gambar atau video untuk halaman seringan mungkin
-• Ganti nama tab, atau buka langsung di kotak masuk
+PERLU DIKETAHUI
+• Berjalan di Chrome, Edge, Brave, Opera, dan browser Chromium lain — tidak di aplikasi ponsel
+• Panelnya tersedia dalam 12 bahasa, termasuk Bahasa Indonesia
+• Jeda penyembunyian selama 15 menit kapan saja; Mode hantu dan pengatur waktu tetap aktif
 
-PRIVASI — seluruhnya
-• Tanpa akun, tanpa server, tanpa analitik, tanpa iklan, tanpa kode pihak ketiga
-• Tidak ada yang pernah diunggah. Pengaturan tersimpan di penyimpanan
-  browsermu, dan angka waktu layar tidak pernah meninggalkan mesin tempatnya
-  dihitung
-• Ekstensi ini berjalan di instagram.com dan tidak di tempat lain
-• Kata sandimu tidak pernah diminta, dibaca, atau disimpan — IGFocus bekerja
-  pada sesi yang kamu buka sendiri
-• Kode sumbernya terbuka: github.com/mota6em/igfocus
-
-PERTANYAAN YANG SERING DIAJUKAN
-Bisakah melihat story Instagram tanpa ketahuan? Bisa. Nyalakan Mode hantu dan
-tanda terima tayangan diblokir sebelum keluar dari browsermu.
-Bisakah membaca DM Instagram tanpa "Dilihat"? Bisa. Mode hantu memblokir tanda
-terima baca — kamu membaca, mereka tidak melihat apa-apa.
-Apakah bisa mengunduh story, Reels, foto, dan video Instagram? Bisa, dalam
-resolusi penuh, dan satu sorotan utuh dalam sekali klik.
-Adakah pelacak waktu layar Instagram? Ada. IGFocus menghitung menitmu di
-mesinmu, menggambar minggunya, dan menjagamu pada batas yang kamu pasang.
-Bisakah menyembunyikan Reels atau seluruh beranda? Bisa — masing-masing punya
-sakelar, dan mode Tenang melakukan set yang biasa dalam sekali ketuk.
-Apakah bekerja di aplikasi Instagram? Tidak. Ini ekstensi browser untuk
-instagram.com, di Chrome dan browser Chromium lain seperti Edge, Brave, dan
-Opera.
-
-Gratis, sumber terbuka, dan dalam dua belas bahasa. Dibuat oleh satu orang yang
-ingin Instagram yang tenang.
-
-Catatan: Suka otomatis story, log anti-unsend, dan pengekspor obrolan tampil
-di panel sebagai "Segera" dan mati selama dibangun ulang.
+IGFocus adalah proyek independen. IGFocus tidak berafiliasi dengan, didukung, atau disponsori oleh Instagram maupun Meta.

@@ -111,6 +111,8 @@ async function saveMedia(message: { url?: string; filename?: string }): Promise<
   const filename = message.filename ?? '';
   if (!isSavableUrl(url)) return { ok: false, error: 'refused' };
   if (!isSafeFilename(filename)) return { ok: false, error: 'name' };
+  // Optional since install; a switch turned on before that change has no grant.
+  if (!browser.downloads) return { ok: false, error: 'permission' };
 
   try {
     const id = await browser.downloads.download({

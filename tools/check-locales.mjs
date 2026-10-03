@@ -111,16 +111,25 @@ console.log('\nwhat the store will index');
   check(repeated.length === 0, 'no summary repeats a word like a keyword list', repeated.length > 0 ? ` → ${repeated.join(', ')}` : '');
 }
 
-console.log('\nthe long description, in every language the popup speaks');
+console.log('\nthe long description, in every language the popup speaks and eight more');
 
 {
-  // The dashboard's cap for the detailed description, and the twelve
-  // languages the extension's own UI ships in — a listing a person can read
-  // in their language for a product that then talks to them in it.
+  /*
+   * The dashboard's cap for the detailed description, the twelve languages
+   * the extension's own UI ships in — a listing a person can read in their
+   * language for a product that then talks to them in it — and eight more
+   * where a large share of the people who use Instagram in a browser search
+   * the store in their own language. The dashboard offers a description for
+   * every locale in `public/_locales`; one without a file falls back to
+   * English.
+   */
   const DESCRIPTION_LIMIT = 16_000;
   const UI_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it', 'tr', 'ru', 'ar', 'hi', 'id', 'zh'];
+  const MORE_LANGS = ['hu', 'ja', 'ko', 'pl', 'nl', 'vi', 'uk', 'zh_TW'];
+  // A character in these scripts carries a word, so the same text is shorter.
+  const DENSE = new Set(['ja', 'ko', 'zh', 'zh_TW']);
   const dir = path.join(process.cwd(), 'store', 'descriptions');
-  for (const lang of UI_LANGS) {
+  for (const lang of [...UI_LANGS, ...MORE_LANGS]) {
     const file = path.join(dir, `${lang}.md`);
     if (!fs.existsSync(file)) {
       check(false, `${lang}: store/descriptions/${lang}.md exists`);
@@ -128,12 +137,21 @@ console.log('\nthe long description, in every language the popup speaks');
     }
     const text = fs.readFileSync(file, 'utf8');
     const length = [...text].length;
+    const floor = DENSE.has(lang) ? 800 : 1200;
     const problems = [];
     if (length > DESCRIPTION_LIMIT) problems.push(`${length} characters`);
-    if (length < 1200) problems.push(`only ${length} characters`);
+    if (length < floor) problems.push(`only ${length} characters`);
     if (!text.includes('Instagram')) problems.push('does not say Instagram');
     if (!text.includes('IGFocus')) problems.push('does not say IGFocus');
     if (!text.includes('github.com/mota6em/igfocus')) problems.push('no link to the source');
+    // The store's own line on keyword spam: keep any one keyword under five
+    // mentions. The name of the site the extension is for is the one that
+    // creeps up first.
+    const brand = text.match(/instagram/gi)?.length ?? 0;
+    if (brand > 4) problems.push(`"Instagram" ×${brand}`);
+    // It works on Instagram and is not Instagram's: the last line says so.
+    const last = text.trim().split('\n').at(-1) ?? '';
+    if (!last.includes('IGFocus') || !/instagram/i.test(last)) problems.push('no line saying it is independent of Instagram and Meta');
     // The shape of keyword stuffing: one word carrying a fifth of the text.
     const counts = new Map();
     const words = text.toLowerCase().match(/[\p{L}]{5,}/gu) ?? [];

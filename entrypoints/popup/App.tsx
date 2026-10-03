@@ -36,7 +36,7 @@ import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
 import { FOCUS_MASTER } from '@/src/config/focus';
-import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
+import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD, MEDIA_ORIGINS } from '@/src/config/media';
 import { PAUSE_MS } from '@/src/config/quiet-copy';
 
 /*
@@ -59,6 +59,7 @@ export default function App() {
   const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [needsDownloads, setNeedsDownloads] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -91,6 +92,24 @@ export default function App() {
     return () => clearInterval(tick);
   }, [pausedUntil, now]);
 
+  // Settings sync between browsers; a permission granted on one does not
+  // follow them. A save switch that arrives here already on — from another
+  // machine, or from before downloads became optional — has no grant in this
+  // browser, and every save would fail until it is asked for here.
+  useEffect(() => {
+    if (!ready || !SAVE_FEATURES.some((id) => settings[id] === true)) {
+      setNeedsDownloads(false);
+      return undefined;
+    }
+    let live = true;
+    void hasDownloads().then((granted) => {
+      if (live) setNeedsDownloads(!granted);
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready, settings]);
+
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [theme]);
@@ -99,7 +118,7 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  function updateSettings(next: Settings) {
+  function commitSettings(next: Settings) {
     setNotice('');
     if (RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true)) {
       setNotice(t(lang, 'reloadsHint'));
@@ -110,12 +129,27 @@ export default function App() {
     void firstRunDoneItem.setValue(true);
   }
 
+  // Every path that turns a save switch on — a mode, a section, the MP3
+  // extractor — asks for downloads here, inside the click that threw it.
+  function updateSettings(next: Settings) {
+    if (!SAVE_FEATURES.some((id) => settings[id] !== true && next[id] === true)) {
+      commitSettings(next);
+      return;
+    }
+    void grantAccess({ permissions: ['downloads'] }).then((granted) => {
+      if (granted) commitSettings(next);
+      else setNotice(t(lang, 'downloadPermission'));
+    });
+  }
+
   function updateFeature(id: string, value: FeatureValue) {
     if (id === MEDIA_AUDIO && value === true) {
-      void grantMediaAccess().then((granted) => {
-        updateSettings({ ...settings, [id]: granted });
-        if (!granted) setNotice(t(lang, 'mediaPermission'));
-      });
+      void grantAccess({ permissions: ['downloads'], origins: [...MEDIA_ORIGINS] }).then(
+        (granted) => {
+          commitSettings({ ...settings, [id]: granted });
+          if (!granted) setNotice(t(lang, 'mediaPermission'));
+        },
+      );
       return;
     }
     updateSettings({ ...settings, [id]: value });
@@ -234,6 +268,26 @@ export default function App() {
 
           <ReviewAsk lang={lang} anythingOn={FEATURES.some((f) => isCounted(f, settings))} />
 
+          {needsDownloads ? (
+            <section className="mx-4 mt-2 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
+              <span className="shrink-0 text-accent">
+                <Icons.save className="h-[15px] w-[15px]" />
+              </span>
+              <p className="t-help min-w-0 flex-1 text-ink/80">{t(lang, 'downloadGrantHint')}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  void grantAccess({ permissions: ['downloads'] }).then((granted) =>
+                    setNeedsDownloads(!granted),
+                  );
+                }}
+                className="t-help shrink-0 whitespace-nowrap rounded-lg bg-accent px-2.5 py-1.5 font-medium text-accent-ink transition-opacity duration-150 ease-out hover:opacity-90"
+              >
+                {t(lang, 'downloadGrant')}
+              </button>
+            </section>
+          ) : null}
+
           {notice ? (
             <p className="t-help mx-4 mt-2 flex items-start gap-2 rounded-lg bg-accent/[0.07] px-3 py-2 text-ink/80">
               <span className="mt-[1px] shrink-0 text-accent">
@@ -287,10 +341,23 @@ export default function App() {
   );
 }
 
-async function grantMediaAccess(): Promise<boolean> {
+const SAVE_FEATURES = [MEDIA_DOWNLOAD, MEDIA_AUDIO, MEDIA_BATCH];
+
+/* Where the permissions API is missing, there is nothing to ask for — so say yes. */
+async function hasDownloads(): Promise<boolean> {
   try {
-    const permissions = { origins: [...MEDIA_ORIGINS] };
-    if (await browser.permissions.contains(permissions)) return true;
+    return await browser.permissions.contains({ permissions: ['downloads'] });
+  } catch {
+    return true;
+  }
+}
+
+async function grantAccess(
+  permissions: Parameters<typeof browser.permissions.request>[0],
+): Promise<boolean> {
+  try {
+    // Straight to request: it answers true without a prompt when already
+    // granted, and an await before it can cost Chrome the click it needs.
     return await browser.permissions.request(permissions);
   } catch {
     return false;

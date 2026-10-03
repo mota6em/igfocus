@@ -1,155 +1,143 @@
 # Chrome Web Store listing — IGFocus
 
-Everything the Developer Dashboard asks for, ready to paste. Assets are in
-`store/assets/`. Regenerate them with `node tools/gen-store-assets.mjs` (see
-"Rebuilding the assets" at the bottom).
+Everything the Developer Dashboard asks for, ready to paste or upload, and the
+order to do it in. Section 7 is the checklist for this release; the rest is
+the reference behind it.
+
+---
+
+## 0. What the 1.3.0 relaunch changes
+
+| | Before | Now |
+| --- | --- | --- |
+| Screenshots | One English set; body text 19–21 px, unreadable at the 593 px the listing shows them | A new set built on the mark's brackets, type sized for the store's display, in **12 languages** (60 pictures) |
+| Small tile (search results) | Tagline plus a panel crop whose text blurs at 275 px | The mark, the name, four words, and the panel's four mode rows with the words taken out — legible at search size, no language to localize |
+| Description | Live copy is an old generic text ("33 customizable switches"); repo copy repeated "Instagram" ~20× (store guidance: under 5) | Rewritten from scratch around the four modes; "Instagram" 3× per language; an "independent of Instagram and Meta" line; **20 languages** (12 + Hungarian, Japanese, Korean, Polish, Dutch, Vietnamese, Ukrainian, Traditional Chinese) |
+| Product | Save buttons on the page in English for 10 of 12 languages; a save switch synced from another browser failed silently | Save, MP3 and permission strings in all 12 languages; the panel offers "Allow downloads" when a save switch is on without the permission, and the page names the cause |
+| Install prompt | Asked for downloads at install | Downloads asked only when a save switch is turned on |
+
+The **name and the summary are unchanged on purpose**: they already rank
+IGFocus #1 for "instagram ohne ablenkung", #3 for "distraction free instagram"
+and #4 for "instagram ghost mode" (checked 2026-09-27), and each names only
+features that ship. They live in `public/_locales/` (34 languages), generated
+by `npm run locales` from `tools/gen-locales.mjs`.
 
 ---
 
 ## 1. Store listing tab
 
-### Extension name (75 char max)
+### Name (75 max) and summary (132 max)
+
+Come from the package — `__MSG_extName__` and `__MSG_extDescription__` — in
+the visitor's language. Nothing to paste. English:
 
 ```
 IGFocus — Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time
-```
-
-74 characters. The store's cap is 75 in every locale — it used to be 45 for
-English and unlimited elsewhere, which was abused, so the limit is now the same
-everywhere.
-
-The name is the strongest search signal the store has, so it says what the
-extension is and not only what it is called: the four things people type when
-they go looking for this — a quieter Instagram, ghost mode, saving a story,
-screen time. Each one is a feature that actually ships. Padding it with terms
-the extension does not have is keyword spam under the store's listing policy,
-and gets the listing pulled rather than ranked.
-
-The name shipped in the manifest is localized: Chrome shows the visitor's own
-language from `public/_locales/<lang>/messages.json` (34 languages), generated
-by `npm run locales` from the table in `tools/gen-locales.mjs`. Every one of
-them names Instagram in Latin script, because that is what people type into the
-store's search box in every alphabet — and where a language has its own
-everyday name for the site, that is in there too: インスタ for Japanese, 인스타
-for Korean, ins for Simplified Chinese, IG for Traditional. Every name is now
-within eight characters of the cap (`npm run check:locales` fails if one is
-not), and the room was spent on what each language actually searches for:
-"anonymous" where nobody would type "ghost mode" (Dutch, Czech, Romanian,
-Hebrew, Russian), screen time wherever it fits, and in the CJK names — which
-count a character per glyph and had a third of the budget unused — hiding the
-feed and Reels and reading DMs without "read" as well. The check also fails
-the build before an over-long name or a missing summary can reach a review
-queue.
-
-### Summary / short description (132 char max)
-
-```
 Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without "Seen", daily time limit, download photos & videos.
 ```
 
-(132 of 132 characters, and localized into all 34 store languages.)
-
-The summary is the second thing the store indexes, and the previous one said
-neither "Instagram" nor "anonymously" — the two words an "instagram anonymous
-story viewer" search is made of. It does now, along with feed, Reels, Stories,
-"Seen", time limit and download, and every localized summary that had room
-gained its language's word for anonymous and the site's name.
-
 ### Detailed description
 
-The dashboard does not index this field as strongly as the name and summary,
-but it does search it, and it is the only place with room for the phrases
-people actually type in full — "view instagram stories anonymously", "read
-instagram dms without seen", "instagram story downloader", "instagram screen
-time". Each of those appears once, in a sentence that is true.
+One file per language in `store/descriptions/`. `en.md` is the default; every
+other file is pasted after choosing its language in the dashboard's language
+menu (it lists every folder in `_locales`). A language with no file falls back
+to English.
 
-The text lives in `store/descriptions/`, one file per language the extension
-speaks: `en.md` is what goes in the listing's default description, and the
-other eleven are pasted under **Add a language** in the dashboard, so a
-shopper in Madrid or Jakarta reads the listing — and the store indexes it —
-in their own language. `npm run check:locales` fails if a file is missing,
-over the store's 16,000-character cap, or reads like a keyword list.
-
-| Language | File | Language | File |
+| File | Dashboard language(s) | File | Dashboard language(s) |
 | --- | --- | --- | --- |
-| English (default) | `en.md` | Turkish | `tr.md` |
-| Spanish | `es.md` | Russian | `ru.md` |
-| Portuguese | `pt.md` | Arabic | `ar.md` |
-| French | `fr.md` | Hindi | `hi.md` |
-| German | `de.md` | Indonesian | `id.md` |
-| Italian | `it.md` | Chinese (Simplified) | `zh.md` |
+| `en.md` | English (default) | `hi.md` | Hindi |
+| `es.md` | Spanish | `id.md` | Indonesian |
+| `pt.md` | Portuguese (Brazil) **and** Portuguese (Portugal) | `zh.md` | Chinese (China) |
+| `fr.md` | French | `zh_TW.md` | Chinese (Taiwan) |
+| `de.md` | German | `hu.md` | Hungarian |
+| `it.md` | Italian | `ja.md` | Japanese |
+| `tr.md` | Turkish | `ko.md` | Korean |
+| `ru.md` | Russian | `pl.md` | Polish |
+| `ar.md` | Arabic | `nl.md` | Dutch |
+| `uk.md` | Ukrainian | `vi.md` | Vietnamese |
+
+Every description has the same shape: what IGFocus is and why, the four modes
+(Quiet, Ghost, Time, Save) each as a heading and four bullets, privacy, a few
+facts, and a last line saying it is independent of Instagram and Meta. The
+eight languages the panel does not speak say so plainly ("the panel is
+available in 12 languages; Hungarian is not among them yet").
+
+`npm run check:locales` fails if a file is missing, over 16,000 characters,
+says "Instagram" more than four times (the store's keyword-spam guidance is
+"under 5" for any one keyword), lacks the source link or the independence
+line, or reads like a keyword list.
 
 ### Search coverage
 
-There is no keyword field; the words below are the search, and the table is
-where each one lives so that a rewrite does not quietly drop one. Every term
-names something that ships — that is the whole of the store's keyword-spam
-policy, and the reason none of these is padded.
+The store indexes the name and summary most, the description less. Every term
+names something that ships.
 
 | People type | Name | Summary | Description |
 | --- | --- | --- | --- |
-| instagram | ✓ (34 locales, Latin script) | ✓ | ✓ |
-| distraction-free / hide feed / no reels | ✓ | ✓ feed, Reels, Stories | ✓ |
+| instagram | ✓ (34 locales) | ✓ | ✓ (3×) |
+| distraction-free / hide feed / hide reels | ✓ | ✓ | ✓ |
 | ghost mode | ✓ | | ✓ |
-| anonymous story viewer / view stories anonymously | (nl, cs, ro, he, ru, vi, ja, ko, zh) | ✓ anonymously | ✓ |
-| story saver / story downloader / download stories | ✓ Story Saver | ✓ download | ✓ both |
-| read DMs without seen / read receipts | | ✓ "Seen" | ✓ |
-| screen time / time limit / daily limit | ✓ Screen Time | ✓ daily time limit | ✓ |
-| photo / video / Reels / highlight downloader | | ✓ photos & videos | ✓ |
-| MP3 extractor / profile picture full size | | | ✓ |
+| view stories anonymously / anonymous story viewer | (nl, cs, ro, he, ru, vi, ja, ko, zh) | ✓ | ✓ Ghost heading |
+| read DMs without seen | | ✓ | ✓ |
+| story saver / download stories, photos, videos | ✓ | ✓ | ✓ |
+| screen time / daily limit | ✓ | ✓ | ✓ |
 
 ### Category
 
-`Social & Communication` (alternate: `Productivity`)
-
-### Language
-
-English (the listing is English; the extension UI ships in 12 languages and the
-store name and summary in 34)
+**Productivity › Tools** — the store describes Tools as including "time
+trackers, tools to stay focused". (The old "Social & Communication" category
+no longer exists; the live listing is already in Tools.)
 
 ---
 
 ## 2. Graphic assets
 
-| Asset | Size | File |
-| --- | --- | --- |
-| Store icon | 128×128 | `public/icon/128.png` (built into the zip) |
-| Screenshot 1 | 1280×800 | `store/assets/screenshot-1-quiet.png` — hide the feed, before and after, with the note that stands in for it |
-| Screenshot 2 | 1280×800 | `store/assets/screenshot-2-ghost.png` — Ghost Mode |
-| Screenshot 3 | 1280×800 | `store/assets/screenshot-3-media.png` — story saver and downloader |
-| Screenshot 4 | 1280×800 | `store/assets/screenshot-4-focus.png` — screen time and the daily limit |
-| Screenshot 5 | 1280×800 | `store/assets/screenshot-5-panel.png` — the panel: the four modes, and what is on |
-| Small promo tile | 440×280 | `store/assets/promo-tile-440x280.png` |
-| Marquee promo tile | 1400×560 | `store/assets/promo-marquee-1400x560.png` |
+All 24-bit PNGs without alpha, at the store's exact sizes; the generator checks
+each file for that before it says it wrote it.
 
-Captions, if the dashboard asks (it sometimes does, per screenshot):
+| Asset | Size | File | Localized? |
+| --- | --- | --- | --- |
+| Store icon | 128×128 | `public/icon/128.png` — comes with the package | No |
+| Screenshots 1–5 | 1280×800 | `store/assets/chrome-screenshot-0N.png` (English, default) | **Yes** — `store/assets/<lang>/` |
+| Small promo tile | 440×280 | `store/assets/chrome-small-promo.png` | No (the store does not localize tiles) |
+| Marquee | 1400×560 | `store/assets/chrome-marquee.png` | No |
 
-1. Hide the feed, Reels, Stories and Explore — Quiet mode, one tap
-2. View stories anonymously. Read DMs without "Seen".
-3. Download stories, Reels, photos and videos at full resolution
-4. See what Instagram costs you, then draw a line
-5. Four modes, one panel — and a pause when you need Instagram back
+Localized screenshot folders and the dashboard language each goes under:
+`es` Spanish · `pt` Portuguese (Brazil) and Portuguese (Portugal) · `fr` French ·
+`de` German · `it` Italian · `tr` Turkish · `ru` Russian · `ar` Arabic ·
+`hi` Hindi · `id` Indonesian · `zh` Chinese (China). The eight description-only
+languages show the English set.
 
-All of them are 24-bit PNGs with no alpha channel, which is the only PNG the
-dashboard accepts; the generator checks each file for that before it says it
-wrote it. `promo-tile-1320x840.png` is the small tile at three times the
-pixels, for use outside the store.
+### The five pictures
 
-The screenshots follow the order of the store name — distraction-free, Ghost
-Mode, story saver, screen time — so a shopper who read the name gets the same
-story in pictures, and the first picture, which is the one the search results
-show, answers the search most people arrive from. The panel comes last, as
-the "and all of it in one place". Wherever the real panel can carry the point
-it is the real panel: the whole popup in the fifth shot and the marquee, the
-Ghost Mode section and the Screen time section lifted out of it at a size
-that reads in the second and fourth. Every picture carries the mark in its
-corner and the same six words of trust along the bottom, so the carousel
-reads as one product. The rest is the extension's own on-page
-controls — the save bar, the "Save all" pill, the daily-limit curtain, the
-corner clock — over neutral placeholder pages, never a captured Instagram
-page: no third-party branding, no private account's photos. Nothing that
-ships switched off is pictured; the chat exporter and the unsend logger are
-"coming soon" in the panel and so are absent here too.
+Every picture puts Instagram's noise out of focus — blurred into colour behind
+the words — and one thing IGFocus does sharp, inside the mark's four warm
+brackets. Headlines are 54–86 px so they read at the 593 px the listing shows a
+screenshot; labels replace paragraphs.
+
+| # | Shows | Headline (English) | Caption, if the dashboard asks |
+| --- | --- | --- | --- |
+| 1 | The real panel, all four modes on, beside the four promises | Instagram, on your terms. | Four modes, one tap each: hide the feed, watch unseen, set a limit, save in full size |
+| 2 | The note that stands where the feed was; what goes, what stays | Hide the feed. Keep your messages. | Hide the feed, Reels, Explore and suggestions. Messages stay. |
+| 3 | A story watched, a DM read, the panel's receipts-stopped line | Watch stories unseen. Read DMs without "Seen". | View stories anonymously and read DMs without "Seen" |
+| 4 | The save bar, "Save all", the profile picture's pair | Save any story, Reel or photo. Full size. | Save stories, Reels and photos at full resolution |
+| 5 | The panel's week chart, the curtain at the limit, the corner clock | See your minutes. Draw your own line. | See your screen time and set a daily limit |
+
+The panel is the real popup, rendered in each language; the note, the
+curtain and the save bar use the content scripts' own strings from
+`src/config/quiet-copy.ts`, `src/config/focus-copy.ts` and `src/lib/i18n.ts`.
+The Instagram pages are wireframes: no captured page, no Instagram logo, no
+real account, no invented figures. Nothing that ships switched off is shown.
+
+### The identity
+
+- **Mark** — the original IGFocus logo: a camera outline with an eye, white on
+  Instagram's gradient. `src/components/Logo.tsx`, rasterized by
+  `tools/gen-icons.mjs`; the stroke-only version is what the content scripts
+  draw on Instagram.
+- **Colour** — ink #0B0912, the panel's violet #7C3AED, and the dot's warm
+  #FFC98B, which is used only for focus: the brackets and the callouts.
+- **Type** — Inter (bundled in `store/fonts/`, OFL), the face the panel uses.
 
 ---
 
@@ -162,7 +150,7 @@ IGFocus lets a person control what Instagram's web interface shows them, what it
 reports about them, and how long they spend in it: hiding parts of the page they
 do not want to see, blocking the requests that send read and view receipts,
 counting their own time on the site and holding them to a limit they set, and
-saving media or conversations they are already able to view.
+saving media they are already able to view.
 ```
 
 ### Permission justifications
@@ -183,11 +171,13 @@ which the host permission already covers; the plain declarativeNetRequest
 permission is deliberately not used so the install prompt claims nothing broader.
 ```
 
-**downloads**
+**Optional permission — downloads**
 ```
-Saves a photo, video, MP3 or chat archive to the user's own machine when they
-click a save button. Downloads are performed by the browser; the extension only
-supplies the URL and file name, and both are validated first.
+Requested only when the user switches on a save feature (the Save mode, the
+media downloader, story batch save or the MP3 extractor), never at install.
+Saves a photo, video or MP3 to the user's own machine when they click a save
+button. Downloads are performed by the browser; the extension only supplies the
+URL and file name, and both are validated first.
 ```
 
 **Host permission — *://*.instagram.com/***
@@ -239,47 +229,31 @@ https://motasem.dev/igfocus/privacy
 
 The dashboard takes a YouTube link, so the video is recorded rather than
 generated — but the thing to record is: `node tools/gen-store-assets.mjs`
-writes `store/shots/video.html`, a thirty-second reel of the five screenshots
-as five scenes, six seconds each, with a bar along the bottom that fills as it
-plays.
+writes `store/shots/video.html`, a thirty-second reel of the five English
+screenshots, six seconds each, with a warm bar along the bottom that fills as
+it plays.
 
 ```bash
-npm run build && node tools/gen-store-assets.mjs
+SHOT_HOLD=1 node tools/gen-store-assets.mjs --lang=en
 "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe" \
   --app=http://localhost:8899/video.html --window-size=1280,800
 ```
 
-(Serve `store/shots/` on 8899 first — `npx serve store/shots -l 8899` does, or
-leave the generator's own server running by adding `SHOT_HOLD=1`.) Start a
-recording with the Xbox Game Bar (Win+G) or OBS at the window's own size,
-reload the page so the reel starts from the top, stop when the bar is full,
-trim to the thirty seconds, upload unlisted to YouTube, and paste the link into
-the listing's **Promo video** field. Silent is fine; a caption track of the
-five headlines below reads better than a voice-over.
+Record the window at its own size (Xbox Game Bar, Win+G, or OBS), reload so the
+reel starts from the top, stop when the bar is full, upload unlisted to
+YouTube, and paste the link into **Promo video**. Silent is fine.
 
-| Scene | Seconds | Headline on screen |
-| --- | --- | --- |
-| 1 — the feed | 0–6 | Hide the feed, Reels, Stories and Explore |
-| 2 — Ghost Mode | 6–12 | View stories anonymously. Read DMs without "Seen". |
-| 3 — the saver | 12–18 | Download stories, Reels, photos and videos |
-| 4 — screen time | 18–24 | See what Instagram costs you — then draw a line |
-| 5 — the panel | 24–30 | Instagram, on your terms |
+---
 
 ## 6. The other stores
-
-The same build ships to two more stores at almost no cost; both take the
-listing text above as it is.
 
 ### Microsoft Edge Add-ons
 
 `partner.microsoft.com/dashboard/microsoftedge` → **Create new extension** →
-upload the *same* `igfocus-<version>-chrome.zip`. Edge runs Chromium, so
-nothing is rebuilt. It asks for the same fields: name, summary, description,
-category (*Social & Communication*), the five screenshots, the small and
-marquee tiles, privacy policy URL, and the privacy disclosures — answer
-exactly as in section 3. Reviews take a few days. Once it is live, put the
-listing URL into `LINKS.reviewEdge` in `src/config/support.ts` so the popup's
-review request on Edge goes to the right place.
+upload the *same* `igfocus-<version>-chrome.zip`. It asks for the same fields:
+name, summary, description, category, screenshots, tiles, privacy policy URL,
+and the privacy disclosures — answer exactly as in section 3. Once it is live,
+put the listing URL into `LINKS.reviewEdge` in `src/config/support.ts`.
 
 ### Firefox (addons.mozilla.org)
 
@@ -288,68 +262,66 @@ npm run build:firefox   # → .output/firefox-mv2
 npm run zip:firefox     # → .output/igfocus-<version>-firefox.zip
 ```
 
-Firefox gets a Manifest V2 build: in Firefox's MV3, host permissions are not
-granted at install and the content scripts would sit dark until the person
-found the add-on's permission panel, which no first run survives. MV2 grants
-`instagram.com` at install the way Chrome does. The manifest carries
-`browser_specific_settings.gecko` with the id `igfocus@motasem.dev` and a floor
-of Firefox 128 — the first version with content scripts in the page's own
-world, which Ghost Mode's interceptor needs.
+Firefox gets a Manifest V2 build (MV3 there does not grant `instagram.com` at
+install). Upload the zip, and — since the bundle is minified — a zip of the
+repository without `node_modules` and `.output` as source, pointing the
+reviewer at the README. Category *Privacy & Security*, MIT licence. Once
+approved, point `LINKS.reviewFirefox` at the add-on's slug.
 
-At `addons.mozilla.org/developers/` → **Submit a New Add-on** → *On this
-site*: upload the zip. Because the bundle is minified, AMO asks for the source:
-upload a zip of the repository without `node_modules` and `.output`, and
-point the reviewer at the "Running it" section of the README — `npm ci` and
-`npm run build:firefox` reproduce the file byte for byte. Fill the listing
-with the name, the summary (AMO's cap is 250 characters, so the summary above
-fits), the description, the *Privacy & Security* category, the MIT licence,
-the privacy policy URL and the support URL from section 4. Once approved, the
-add-on's slug is what `LINKS.reviewFirefox` in `src/config/support.ts` should
-point at.
+---
 
-Two things are known not to work in Firefox and are honest to say so in the
-listing's notes: the fallback that opens the panel in its own window is what
-the sidebar row uses, since MV2 has no `action.openPopup`; and the selectors
-have only ever been exercised against Chrome.
+## 7. Submitting 1.3.0 — the checklist
 
-## 7. Uploading
+1. `npm run check` — every suite must pass.
+2. `npm run zip` → `.output/igfocus-1.3.0-chrome.zip` (version already bumped).
+3. Dashboard → **Package** → *Upload new package*.
+4. **Store listing**, English: paste `store/descriptions/en.md`; category
+   *Tools*; replace the five screenshots with `store/assets/chrome-screenshot-01…05.png`
+   in order; replace the small tile and the marquee.
+5. For each language in section 1's table: pick it in the language menu,
+   paste its description, and — for the eleven with a folder — upload the five
+   screenshots from `store/assets/<lang>/` in order.
+6. **Privacy** tab: the downloads justification now reads "Optional permission"
+   (section 3) — replace the old one.
+7. Submit for review.
 
-```bash
-npm run check      # every suite must pass
-npm run zip        # writes .output/igfocus-<version>-chrome.zip
-```
+After it is live:
 
-The store refuses a package whose version is not higher than the one it
-already has, so bump `version` in `package.json` before zipping — the manifest
-takes it from there. Then upload the zip under **Package → Upload new
-package**. The manifest is
-localized, so the dashboard shows `__MSG_extName__` until the package is
-processed — that is expected, and the store front-end resolves it per visitor.
+- **Established publisher badge** (it has its own filter in search): verify
+  the publisher's identity in the dashboard and verify `motasem.dev` in Google
+  Search Console, then set it as the listing's official URL.
+- **The portfolio** (`/mnt/c/MOTA6EM/motasem/motasem`): its `public/igfocus/`
+  pictures and any logo on `/igfocus` and `/igfocus/welcome` still show the old
+  Instagram-style icon and the old screenshots. Copy `public/icon/128.png`,
+  `chrome-screenshot-01/03/04.png` and `chrome-marquee.png` across.
+- **Preview before uploading**, any language:
+  `"/mnt/c/Program Files/nodejs/node.exe" tools/cws-preview.mjs de` renders the
+  live store with this repo's pictures and description swapped in, into
+  `store/shots/audit/`.
 
-For Firefox, `npm run zip:firefox` is the equivalent — see section 6 for why
-that build is MV2 and what AMO asks for alongside it.
+---
 
-### Rebuilding the assets
+## 8. Rebuilding the assets
 
 ```bash
 npm run build
-node tools/gen-store-assets.mjs            # everything
-node tools/gen-store-assets.mjs ghost tile # only the files whose names match
+node tools/gen-icons.mjs                      # the icon, after changing Logo.tsx
+node tools/gen-store-assets.mjs               # 60 screenshots, 3 tiles (~4 min)
+node tools/gen-store-assets.mjs --lang=en     # only English (and the tiles)
+node tools/gen-store-assets.mjs --lang=de 03  # only German screenshot 3
 ```
 
-`gen-store-assets.mjs` drives headless Chrome. It looks for Chrome at the path
-in `CHROME_PATH`, defaulting to the Windows install used on this machine, and
-serves `store/shots/` itself on port 8899 (`SHOT_PORT` to change it; a server
-already on the port is used instead). It stages that directory on every run:
-the built popup's chunk, stylesheet, icons and partner pictures are copied in
-from `.output/chrome-mv3`, and `popup-real.html` is written next to them —
-the built popup with a small in-memory stand-in for `chrome.storage`, so it
-renders outside an extension context. The stand-in takes `?preset=on`,
-`?preset=ghost`, `?preset=quiet` and `?preset=focus` (seeded settings, and a
-week of minutes), `?tall=1` (lets the panel grow past 600px so a whole section
-shows at once), `?only=privacy` (lifts one section's card out and makes it the
-whole page, writing its height into the title), `?lang=de` (any of the twelve
-UI languages) and `?claim=1` (opens the founders row's claim sheet). The two
-section crops are measured by the script itself before it draws anything —
-a `--dump-dom` pass reads the height back out of the title — so a change to
-the panel's layout moves the crop rather than breaking it.
+`gen-store-assets.mjs` drives the Windows Chrome headless (`CHROME_PATH` to
+change it) against `store/shots/`, which it stages and serves itself on port
+8899 (`SHOT_PORT`). The popup is the built one, given an in-memory
+`chrome.storage` by `popup-real.html`: `?preset=on|all|ghost|quiet|focus|time`,
+`?lang=`, `?theme=dark`, `?tall=1`, `?only=<section>|status` (one card, its
+height in the title), `?measure=modes` (where the modes list ends) and
+`?grant=0` (a browser without the downloads permission). Crops are measured per
+language before anything is drawn, so a longer German hint moves the crop
+instead of breaking it; headlines that run long shrink to fit their box.
+
+The store copy for the pictures is the `COPY` table at the top of the
+generator, one block per language; everything else on a picture is the
+product's own string. `store/shots/` is git-ignored; `store/assets/` is what
+the dashboard takes.
