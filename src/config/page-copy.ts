@@ -24,6 +24,8 @@ export interface PageText {
   goalQuiet: string;
   goalTime: string;
   dismiss: string;
+  streakKicker: string;
+  streakNote: string;
 }
 
 const COPY: Record<LangCode, PageText> = {
@@ -51,6 +53,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Hide Reels & suggestions',
     goalTime: 'Track my screen time',
     dismiss: 'Dismiss',
+    streakKicker: 'Streak',
+    streakNote: 'Day {n} with IGFocus — keep it going',
   },
   es: {
     ghostStory: 'Historia vista sin que lo sepan',
@@ -76,6 +80,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Ocultar Reels y sugerencias',
     goalTime: 'Medir mi tiempo de pantalla',
     dismiss: 'Cerrar',
+    streakKicker: 'Racha',
+    streakNote: 'Día {n} con IGFocus: sigue así',
   },
   pt: {
     ghostStory: 'Story visto sem aparecer',
@@ -101,6 +107,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Ocultar Reels e sugestões',
     goalTime: 'Medir meu tempo de tela',
     dismiss: 'Fechar',
+    streakKicker: 'Sequência',
+    streakNote: 'Dia {n} com o IGFocus — continue assim',
   },
   fr: {
     ghostStory: 'Story vue sans laisser de trace',
@@ -126,6 +134,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Masquer Reels et suggestions',
     goalTime: 'Mesurer mon temps d’écran',
     dismiss: 'Fermer',
+    streakKicker: 'Série',
+    streakNote: 'Jour {n} avec IGFocus — continuez',
   },
   de: {
     ghostStory: 'Story unbemerkt angesehen',
@@ -151,6 +161,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Reels & Vorschläge ausblenden',
     goalTime: 'Meine Bildschirmzeit messen',
     dismiss: 'Schließen',
+    streakKicker: 'Serie',
+    streakNote: 'Tag {n} mit IGFocus – weiter so',
   },
   it: {
     ghostStory: 'Storia vista senza farti vedere',
@@ -176,6 +188,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Nascondere Reel e suggerimenti',
     goalTime: 'Misurare il mio tempo',
     dismiss: 'Chiudi',
+    streakKicker: 'Serie',
+    streakNote: 'Giorno {n} con IGFocus: continua così',
   },
   tr: {
     ghostStory: 'Hikâye görünmeden izlendi',
@@ -201,6 +215,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Reels ve önerileri gizle',
     goalTime: 'Ekran süremi ölç',
     dismiss: 'Kapat',
+    streakKicker: 'Seri',
+    streakNote: 'IGFocus ile {n}. gün — devam et',
   },
   ru: {
     ghostStory: 'История просмотрена незаметно',
@@ -226,6 +242,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Скрыть Reels и рекомендации',
     goalTime: 'Считать экранное время',
     dismiss: 'Закрыть',
+    streakKicker: 'Серия',
+    streakNote: 'День {n} с IGFocus — так держать',
   },
   ar: {
     ghostStory: 'شاهدت القصة دون أن يُعرف',
@@ -251,6 +269,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'أخفِ الريلز والمقترحات',
     goalTime: 'تتبّع وقتي على الشاشة',
     dismiss: 'إغلاق',
+    streakKicker: 'سلسلة',
+    streakNote: 'اليوم {n} مع IGFocus — واصل',
   },
   hi: {
     ghostStory: 'स्टोरी बिना दिखे देखी गई',
@@ -276,6 +296,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'रील्स और सुझाव छिपाएँ',
     goalTime: 'मेरा स्क्रीन टाइम गिनें',
     dismiss: 'बंद करें',
+    streakKicker: 'स्ट्रीक',
+    streakNote: 'IGFocus के साथ दिन {n} — जारी रखें',
   },
   id: {
     ghostStory: 'Cerita ditonton tanpa ketahuan',
@@ -301,6 +323,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: 'Sembunyikan Reels & saran',
     goalTime: 'Lacak waktu layarku',
     dismiss: 'Tutup',
+    streakKicker: 'Beruntun',
+    streakNote: 'Hari ke-{n} bersama IGFocus — lanjutkan',
   },
   zh: {
     ghostStory: '已隐身看完快拍',
@@ -326,6 +350,8 @@ const COPY: Record<LangCode, PageText> = {
     goalQuiet: '隐藏 Reels 和推荐',
     goalTime: '记录我的屏幕时间',
     dismiss: '关闭',
+    streakKicker: '连续',
+    streakNote: '和 IGFocus 一起的第 {n} 天——继续保持',
   },
 };
 

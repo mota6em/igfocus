@@ -21,14 +21,17 @@ import {
   type AchievementId,
 } from '@/src/config/stats';
 import { detectLang } from '@/src/lib/i18n';
+import { DEFAULT_SETTINGS, FEATURES } from '@/src/config/features';
 import {
   autoLikeStatsItem,
   dailyItem,
   enabledItem,
+  firstRunDoneItem,
   focusDaysItem,
   installedAtItem,
   langItem,
   partnerAvatarsItem,
+  reofferedItem,
   settingsItem,
   totalsItem,
   unlocksItem,
@@ -86,12 +89,37 @@ export default defineBackground(() => {
       void installedAtItem.setValue(Date.now());
       void welcome();
     }
-    if (details.reason === 'update') void browser.storage.local.remove('ghostBlocked');
+    if (details.reason === 'update') {
+      void browser.storage.local.remove('ghostBlocked');
+      void reoffer();
+    }
   });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
   enabledItem.watch(() => void syncGhostRules());
   settingsItem.watch(() => void syncGhostRules());
+  browser.tabs.onUpdated.addListener((tabId, info) => {
+    if (info.status === 'loading') void clearBadge(tabId);
+  });
 });
+
+async function clearBadge(tabId: number) {
+  const api = (browser.action ?? browser.browserAction) as unknown as BadgeApi | undefined;
+  try {
+    await api?.setBadgeText({ tabId, text: '' });
+  } catch {
+  }
+}
+
+async function reoffer() {
+  const [settings, done] = await Promise.all([
+    settingsItem.getValue().then(withDefaults),
+    reofferedItem.getValue(),
+  ]);
+  if (done) return;
+  await reofferedItem.setValue(true);
+  const untouched = FEATURES.every((feature) => settings[feature.id] === DEFAULT_SETTINGS[feature.id]);
+  if (untouched) await firstRunDoneItem.setValue(false);
+}
 
 async function welcome() {
   const lang = detectLang(browser.i18n.getUILanguage());

@@ -12,13 +12,23 @@ export const LINKS = {
 
 export const IG_HANDLE = 'getigfocus';
 
-/** A week in is when the one request for a review is made, and never before. */
+/** A week in is when the one request for a review is made at the latest. */
 export const REVIEW_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+/** Sooner, right after a run of achievements: two days in and four unlocked. */
+export const REVIEW_EARLY_MS = 2 * 24 * 60 * 60 * 1000;
+export const REVIEW_EARLY_WINS = 4;
 
-/** Whether the popup should ask for a review: a week in, not yet asked, and something on. */
-export function reviewDue(installedAt: number, asked: boolean, anythingOn: boolean, now: number): boolean {
+/** Whether the popup should ask for a review: not yet asked, something on, and a week in or a good run. */
+export function reviewDue(
+  installedAt: number,
+  asked: boolean,
+  anythingOn: boolean,
+  now: number,
+  wins = 0,
+): boolean {
   if (asked || !anythingOn || installedAt <= 0) return false;
-  return now - installedAt >= REVIEW_AFTER_MS;
+  const age = now - installedAt;
+  return age >= REVIEW_AFTER_MS || (age >= REVIEW_EARLY_MS && wins >= REVIEW_EARLY_WINS);
 }
 
 /** The store this build was made for decides where the review link goes. */

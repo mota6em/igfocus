@@ -89,6 +89,7 @@ const PRODUCT = await (async () => {
         export { pageCopy, fill } from '@/src/config/focus-copy';
         export { formatDuration } from '@/src/config/focus';
         export { t, tr, LANGUAGES } from '@/src/lib/i18n';
+        export { mediaSay } from '@/src/config/media-copy';
       `,
       resolveDir: ROOT,
       loader: 'ts',
@@ -219,7 +220,7 @@ function standIn(js, css) {
         // A week of what IGFocus did, by day, and the achievements it added up to.
         var activity = function () {
           data.local.daily = {};
-          [[9, 3, 38, 1], [4, 2, 51, 0], [7, 4, 44, 2], [6, 1, 63, 0], [8, 3, 47, 1], [5, 2, 58, 3], [6, 3, 128, 2]].forEach(function (d, i) {
+          [[9, 3, 38, 1], [4, 2, 51, 0], [7, 4, 44, 2], [6, 1, 63, 0], [8, 3, 47, 1], [5, 2, 58, 3], [18, 9, 128, 4]].forEach(function (d, i) {
             data.local.daily[key(6 - i)] = { story: d[0], dm: d[1], hidden: d[2], saved: d[3], typing: 12, visits: 1 };
           });
           data.local.totals = { story: 214, dm: 96, live: 0, typing: 380, hidden: 1840, saved: 41, visits: 21 };
@@ -363,6 +364,10 @@ function standIn(js, css) {
               if (only === 'status') {
                 card = document.querySelector('.scroll-area > section');
                 if (card) card.style.margin = '0';
+              }
+              // "tile-ghost" is one mode's tile, with what it did today.
+              if (only.indexOf('tile-') === 0) {
+                card = document.querySelector('[data-mode="' + only.slice(5) + '"]');
               }
               if (!card) { document.title = 'missing'; return; }
               var style = document.createElement('style');
@@ -1494,7 +1499,7 @@ const curtain = ({ w, h, lang, L }) => {
 const reelCard = (lang, L) => `
   <div class="card reel">
     <div class="p-head"><span class="ava"></span><span class="line" style="width:96px;height:9px"></span><span class="line time" style="width:22px"></span></div>
-    <div class="p-img">${art('sea')}${saveBar(PRODUCT.t(lang, 'mediaSave'))}</div>
+    <div class="p-img">${art('sea')}${saveBar(PRODUCT.mediaSay(lang, 'mediaSave'))}</div>
     <div class="p-acts">${I.heart}${I.comment}${I.send}${I.bookmark}</div>
     <div class="p-text" style="padding-top:2px"><span class="line" style="width:74px;background:#262626;opacity:.8"></span><span class="line" style="width:70%"></span></div>
   </div>`;
@@ -1503,7 +1508,7 @@ const profileCard = (lang) => `
   <div class="card profile">
     <div class="big"><span class="fill">${art('dawn')}</span>
       <div class="bar" style="left:50%;bottom:-22px;transform:translateX(-50%)">
-        <span class="btn wide"><i>${I.eye}</i><span>${PRODUCT.t(lang, 'mediaAvatarView')}</span></span>
+        <span class="btn wide"><i>${I.eye}</i><span>${PRODUCT.mediaSay(lang, 'mediaAvatarView')}</span></span>
         <span class="btn"><i>${I.save}</i></span>
       </div>
     </div>
@@ -1589,7 +1594,7 @@ function shotsFor(lang) {
           <h1 style="font-size:54px" data-fit="124">${L.ghost.title}</h1>
           <p class="sub" style="max-width:500px" data-fit="112">${fmt(L.ghost.sub, { ghost: ghostName })}</p>
         </div>
-        <div class="abs" style="${at(80, 486)}">${sectionCrop({ lang, preset: 'ghost', section: 'status', scale: 1.2 })}</div>
+        <div class="abs" style="${at(80, 470)}">${sectionCrop({ lang, preset: 'ghost', section: 'tile-ghost', scale: 1.1 })}</div>
         <div class="abs" style="${at(530, 470)}">${dm(400, L)}${note(L.ghost.seen, `${at(-18, -26)}max-width:350px;white-space:normal`, 'warn')}</div>
         <div class="abs" style="${at(904, 136)}">
           ${focus(story({ w: 290, h: 540, segs: 6, on: 2, name: 'studio.vale', ago: '2h', L }))}
@@ -1614,7 +1619,7 @@ function shotsFor(lang) {
           <h1 style="font-size:56px" data-fit="118">${L.save.title}</h1>
         </div>
         <p class="abs sub" style="${at(790, 176)}width:420px;margin:0;font-size:22px" data-fit="120">${L.save.sub}</p>
-        <div class="abs" style="${at(96, 352)}">${story({ w: 236, h: 420, segs: 12, on: 4, name: 'studio.vale', ago: '5h', pill: PRODUCT.t(lang, 'mediaBatchAll', { n: 12 }), L })}</div>
+        <div class="abs" style="${at(96, 352)}">${story({ w: 236, h: 420, segs: 12, on: 4, name: 'studio.vale', ago: '5h', pill: PRODUCT.mediaSay(lang, 'mediaBatchAll', { n: 12 }), L })}</div>
         <div class="abs" style="${at(396, 334)}">
           ${focus(reelCard(lang, L), { gap: 18 })}
           ${note(L.save.note, `${at(96, 136)}max-width:400px;white-space:normal`)}
@@ -1813,6 +1818,7 @@ async function measure(query, width = CARD_W) {
       '--headless=new',
       '--disable-gpu',
       '--virtual-time-budget=6000',
+      '--force-prefers-reduced-motion',
       '--dump-dom',
       `--window-size=${width},2000`,
       `http://localhost:${PORT}/popup-real.html${query}`,
@@ -1841,6 +1847,7 @@ async function render(shot) {
     '--hide-scrollbars',
     `--force-device-scale-factor=${shot.dpr ?? 1}`,
     '--virtual-time-budget=12000',
+    '--force-prefers-reduced-motion',
     `--screenshot=${windowsPath(shot.out)}`,
     `--window-size=${width},${height}`,
     `http://localhost:${PORT}/${shot.page}`,
@@ -1892,7 +1899,7 @@ stage();
 const measuring = await serve();
 try {
   for (const lang of LANGS) {
-    for (const [preset, section] of [['ghost', 'status'], ['focus', 'focus']]) {
+    for (const [preset, section] of [['ghost', 'tile-ghost'], ['focus', 'focus']]) {
       MEASURED[`${lang}/${preset}/${section}`] = await measure(`?lang=${lang}&preset=${preset}&only=${section}`);
     }
     MEASURED[`${lang}/modes`] = await measure(`?lang=${lang}&preset=all&tall=1&measure=modes`, POPUP_W);

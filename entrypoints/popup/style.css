@@ -204,3 +204,27 @@
     transform: translateY(-3px) rotate(8deg);
   }
 }
+
+.igf-live {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d62976;
+}
+
+.igf-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: igf-live 1.8s ease-out infinite;
+}
+
+@keyframes igf-live {
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}

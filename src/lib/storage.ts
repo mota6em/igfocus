@@ -67,6 +67,15 @@ export const unlocksItem = storage.defineItem<Unlocks>('local:achievements', {
 export const recapWeekItem = storage.defineItem<string>('local:recapWeek', {
   fallback: '',
 });
+export const streakNotedItem = storage.defineItem<string>('local:streakNoted', {
+  fallback: '',
+});
+export const pinHintDismissedItem = storage.defineItem<boolean>('local:pinHintDismissed', {
+  fallback: false,
+});
+export const reofferedItem = storage.defineItem<boolean>('local:reoffered', {
+  fallback: false,
+});
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,
 });

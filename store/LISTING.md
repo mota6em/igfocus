@@ -119,7 +119,7 @@ screenshot; labels replace paragraphs.
 | --- | --- | --- | --- |
 | 1 | The real panel, all four modes on, beside the four promises | Instagram, on your terms. | Four modes, one tap each: hide the feed, watch unseen, set a limit, save in full size |
 | 2 | The note that stands where the feed was; what goes, what stays | Hide the feed. Keep your messages. | Hide the feed, Reels, Explore and suggestions. Messages stay. |
-| 3 | A story watched, a DM read, the panel's receipts-stopped line | Watch stories unseen. Read DMs without "Seen". | View stories anonymously and read DMs without "Seen" |
+| 3 | A story watched, a DM read, the panel's Ghost tile with today's count | Watch stories unseen. Read DMs without "Seen". | View stories anonymously and read DMs without "Seen" |
 | 4 | The save bar, "Save all", the profile picture's pair | Save any story, Reel or photo. Full size. | Save stories, Reels and photos at full resolution |
 | 5 | The panel's week chart, the curtain at the limit, the corner clock | See your minutes. Draw your own line. | See your screen time and set a daily limit |
 
@@ -315,7 +315,7 @@ node tools/gen-store-assets.mjs --lang=de 03  # only German screenshot 3
 change it) against `store/shots/`, which it stages and serves itself on port
 8899 (`SHOT_PORT`). The popup is the built one, given an in-memory
 `chrome.storage` by `popup-real.html`: `?preset=on|all|ghost|quiet|focus|time`,
-`?lang=`, `?theme=dark`, `?tall=1`, `?only=<section>|status` (one card, its
+`?lang=`, `?theme=dark`, `?tall=1`, `?only=<section>|status|tile-<mode>` (one card, its
 height in the title), `?measure=modes` (where the modes list ends) and
 `?grant=0` (a browser without the downloads permission). Crops are measured per
 language before anything is drawn, so a longer German hint moves the crop

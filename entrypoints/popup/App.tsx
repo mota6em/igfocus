@@ -14,6 +14,7 @@ import {
   firstRunDoneItem,
   langItem,
   pausedUntilItem,
+  pinHintDismissedItem,
   settingsItem,
   themeItem,
   unlocksItem,
@@ -67,6 +68,7 @@ export default function App() {
   const { daily, totals, unlocks, loaded } = useStats();
   const { days: focusDays, now: clock } = useFocusDays();
   const celebrated = useRef(false);
+  const [pinHint, setPinHint] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -121,6 +123,16 @@ export default function App() {
   }, [ready]);
 
   useEffect(() => {
+    const action = browser.action as unknown as
+      | { getUserSettings?: () => Promise<{ isOnToolbar?: boolean }> }
+      | undefined;
+    if (!action?.getUserSettings) return;
+    void Promise.all([action.getUserSettings(), pinHintDismissedItem.getValue()])
+      .then(([user, dismissed]) => setPinHint(user?.isOnToolbar === false && !dismissed))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (!loaded || celebrated.current) return;
     const fresh = Object.entries(unlocks).filter(([, unlock]) => unlock && unlock.seen !== true);
     if (fresh.length === 0) return;
@@ -161,20 +173,22 @@ export default function App() {
   }
 
   function changeMode(next: Settings, origin: HTMLElement | null) {
-    updateSettings(next);
-    if (origin) confettiFrom(origin);
+    void updateSettings(next).then((done) => {
+      if (done && origin) confettiFrom(origin);
+    });
   }
 
   // Every path that turns a save switch on — a mode, a section, the MP3
   // extractor — asks for downloads here, inside the click that threw it.
-  function updateSettings(next: Settings) {
+  function updateSettings(next: Settings): Promise<boolean> {
     if (!SAVE_FEATURES.some((id) => settings[id] !== true && next[id] === true)) {
       commitSettings(next);
-      return;
+      return Promise.resolve(true);
     }
-    void grantAccess({ permissions: ['downloads'] }).then((granted) => {
+    return grantAccess({ permissions: ['downloads'] }).then((granted) => {
       if (granted) commitSettings(next);
       else setNotice(t(lang, 'downloadPermission'));
+      return granted;
     });
   }
 
@@ -308,7 +322,31 @@ export default function App() {
             onResume={() => setPause(0)}
           />
 
-          <ReviewAsk lang={lang} anythingOn={FEATURES.some((f) => isCounted(f, settings))} />
+          <ReviewAsk
+            lang={lang}
+            anythingOn={FEATURES.some((f) => isCounted(f, settings))}
+            wins={Object.keys(unlocks).length}
+          />
+
+          {pinHint && FEATURES.some((f) => isCounted(f, settings)) ? (
+            <section className="mx-4 mt-2 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
+              <span aria-hidden="true" className="shrink-0 text-[15px] leading-none">
+                📌
+              </span>
+              <p className="t-help min-w-0 flex-1 text-ink/80">{t(lang, 'pinHint')}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPinHint(false);
+                  void pinHintDismissedItem.setValue(true);
+                }}
+                aria-label={t(lang, 'close')}
+                className="shrink-0 rounded p-0.5 text-faint transition-colors duration-150 ease-out hover:text-ink"
+              >
+                <Icons.close className="h-[13px] w-[13px]" />
+              </button>
+            </section>
+          ) : null}
 
           {needsDownloads ? (
             <section className="mx-4 mt-2 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
@@ -360,7 +398,7 @@ export default function App() {
           <SettingsList
             settings={settings}
             onChange={updateFeature}
-            onReset={() => updateSettings({ ...DEFAULT_SETTINGS })}
+            onReset={() => void updateSettings({ ...DEFAULT_SETTINGS })}
             lang={lang}
             collapsed={collapsed}
             onToggleSection={toggleSection}

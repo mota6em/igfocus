@@ -8,6 +8,7 @@ import {
   pausedUntilItem,
   recapWeekItem,
   settingsItem,
+  streakNotedItem,
   unlocksItem,
   withDefaults,
 } from '@/src/lib/storage';
@@ -35,7 +36,9 @@ import { achievementTitle } from '@/src/config/achievement-copy';
 import {
   ACHIEVEMENT_BY_ID,
   GHOST_KINDS,
+  compactCount,
   receipts,
+  streakOn,
   sumDays,
   type AchievementId,
   type Counter,
@@ -84,7 +87,7 @@ export default defineContentScript({
     let pauseTimer: ReturnType<typeof setTimeout> | null = null;
     let firstRunDone = true;
     let siteTitle = '';
-    const stats = statsReporter(true);
+    const stats = statsReporter(true, syncNavCount);
 
     /*
      * Whether the hiding half of the product is on right now. A pause is a
@@ -518,6 +521,7 @@ export default defineContentScript({
           </svg>
         </span>
         <span class="igf-nav-label">${TAB_TITLE}</span>
+        <span class="igf-nav-count" hidden></span>
       `;
       button.addEventListener('click', () => {
         void browser.runtime.sendMessage({ type: 'igfocus:open' });
@@ -525,6 +529,25 @@ export default defineContentScript({
 
       list.appendChild(button);
       syncNavWidth(list);
+      syncNavCount(navTotal);
+    }
+
+    let navTotal = 0;
+
+    function syncNavCount(total: number) {
+      const bumped = total > navTotal;
+      navTotal = total;
+      const count = document.querySelector<HTMLElement>('.igf-nav-item .igf-nav-count');
+      if (!count) return;
+      const shown = enabled && settings.toolbarBadge !== false && total > 0;
+      count.hidden = !shown;
+      if (!shown) return;
+      count.textContent = compactCount(total);
+      if (bumped) {
+        count.classList.remove('igf-bump');
+        void count.offsetWidth;
+        count.classList.add('igf-bump');
+      }
     }
     function syncNavWidth(list: Element) {
       const compact = list.getBoundingClientRect().width < 140;
@@ -562,13 +585,17 @@ export default defineContentScript({
     }
 
     let scanTimer: ReturnType<typeof setTimeout> | null = null;
+    let passCost = 0;
 
     function scan() {
       if (scanTimer !== null) return;
+      const delay = Math.min(250, Math.max(16, Math.round(passCost * 6)));
       scanTimer = setTimeout(() => {
         scanTimer = null;
+        const started = performance.now();
         runPasses();
-      }, 16);
+        passCost = passCost * 0.6 + (performance.now() - started) * 0.4;
+      }, delay);
     }
 
     /*
@@ -769,6 +796,8 @@ export default defineContentScript({
       if (quietPageShown === 'first') {
         quiet.style.width = '';
         quiet.style.left = '';
+        const bar = bottomBarHeight();
+        quiet.style.bottom = bar > 0 ? `${bar + 12}px` : '';
         return;
       }
       const main = document.querySelector('main');
@@ -822,6 +851,7 @@ export default defineContentScript({
       applyPageClass();
       redirectIfNeeded(true);
       runPasses();
+      stats.touch();
     }
 
     function patchHistory() {
@@ -889,21 +919,20 @@ export default defineContentScript({
       return enabled && settings.pageNotes !== false;
     }
 
-    const NOTE_GAP: Partial<Record<Counter, number>> = { story: 6000, dm: 6000, live: 30000 };
+    const NOTE_QUIET_MS = 45_000;
     const NOTE_KEY: Partial<Record<Counter, keyof PageText>> = {
       story: 'ghostStory',
       dm: 'ghostDm',
       live: 'ghostLive',
     };
-    const lastNote: Partial<Record<Counter, number>> = {};
+    const lastBlock: Partial<Record<Counter, number>> = {};
 
     function ghostNote(counter: Counter) {
       const key = NOTE_KEY[counter];
-      const gap = NOTE_GAP[counter];
-      if (!key || !gap || !notesOn() || document.visibilityState !== 'visible') return;
       const now = Date.now();
-      if (now - (lastNote[counter] ?? 0) < gap) return;
-      lastNote[counter] = now;
+      const since = now - (lastBlock[counter] ?? 0);
+      lastBlock[counter] = now;
+      if (!key || since < NOTE_QUIET_MS || !notesOn() || document.visibilityState !== 'visible') return;
       showNote({ kind: 'ghost', icon: '👻', text: say(lang, key), lang });
     }
 
@@ -931,6 +960,28 @@ export default defineContentScript({
           lang,
         });
       }
+    }
+
+    async function maybeStreakNote() {
+      if (!notesOn() || !FEATURES.some((feature) => isCounted(feature, settings))) return;
+      if (document.visibilityState !== 'visible') return;
+      const today = dayKey(Date.now());
+      if ((await streakNotedItem.getValue()) === today) return;
+      await streakNotedItem.setValue(today);
+      const [daily, focus] = await Promise.all([dailyItem.getValue(), focusDaysItem.getValue()]);
+      const days = { ...(daily ?? {}), [today]: { ...(daily?.[today] ?? {}), visits: 1 } };
+      const streak = streakOn(days, focus ?? {}, today);
+      if (streak < 2) return;
+      showNote({
+        kind: 'win',
+        icon: '🔥',
+        kicker: say(lang, 'streakKicker'),
+        text: say(lang, 'streakNote', { n: streak }),
+        action: { label: say(lang, 'open'), run: openPopup },
+        dismiss: say(lang, 'dismiss'),
+        lang,
+        stay: 5000,
+      });
     }
 
     async function maybeRecap() {
@@ -1027,6 +1078,7 @@ export default defineContentScript({
     });
     unlocksItem.watch((value) => onUnlocks(Object.keys(value ?? {})));
     setTimeout(() => void maybeRecap(), 2500);
+    setTimeout(() => void maybeStreakNote(), 4000);
 
     enabledItem.watch((value) => {
       enabled = value;
@@ -1073,7 +1125,7 @@ function hexToTriplet(hex: string): string {
   if (Number.isNaN(value) || full.length !== 6) return '';
   return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
 }
-function statsReporter(top: boolean) {
+function statsReporter(top: boolean, onTotal: (total: number) => void = () => {}) {
   let pending: Counts = {};
   let total = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -1091,10 +1143,14 @@ function statsReporter(top: boolean) {
     add(counter: Counter, n = 1) {
       if (!(n > 0)) return;
       pending[counter] = (pending[counter] ?? 0) + n;
-      if (counter === 'hidden' || counter === 'story' || counter === 'dm' || counter === 'live') total += n;
+      if (counter === 'hidden' || counter === 'story' || counter === 'dm' || counter === 'live') {
+        total += n;
+        onTotal(total);
+      }
       if (timer === null) timer = setTimeout(flush, 1500);
     },
     touch() {
+      onTotal(total);
       if (timer === null) timer = setTimeout(flush, 300);
     },
   };
@@ -1124,6 +1180,16 @@ interface NoteOptions {
 
 const NOTES_ID = 'igf-notes';
 
+function bottomBarHeight(): number {
+  for (const bar of document.querySelectorAll('nav, [role="navigation"]')) {
+    const box = bar.getBoundingClientRect();
+    if (box.width > window.innerWidth * 0.6 && box.height > 0 && box.height < 120 && box.bottom >= window.innerHeight - 2) {
+      return Math.round(window.innerHeight - box.top);
+    }
+  }
+  return 0;
+}
+
 function notesHost(): HTMLElement {
   let host = document.getElementById(NOTES_ID);
   if (!host) {
@@ -1134,6 +1200,8 @@ function notesHost(): HTMLElement {
   const root = document.body ?? document.documentElement;
   if (host.parentElement !== root) root.appendChild(host);
   host.classList.toggle('igf-notes-lifted', document.getElementById('igf-focus-badge') !== null);
+  const bar = bottomBarHeight();
+  host.style.bottom = bar > 0 ? `${bar + 12}px` : '';
   return host;
 }
 

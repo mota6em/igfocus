@@ -432,9 +432,9 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: true,
     category: 'feedback',
-    label: 'Count on the toolbar icon',
+    label: 'Live counter',
     description:
-      'The IGFocus icon shows how many distractions and “Seen” receipts it has stopped on the Instagram tab you are looking at.',
+      'The IGFocus icon in your toolbar, and its row in Instagram’s menu, show how many distractions and “Seen” receipts it has stopped on that tab.',
   },
   {
     id: 'pageNotes',

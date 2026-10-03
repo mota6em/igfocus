@@ -90,7 +90,7 @@ function Tile({
   const on = state === 'on';
 
   return (
-    <li className="flex">
+    <li className="flex" data-mode={mode.id}>
       <button
         ref={ref}
         type="button"
@@ -138,8 +138,9 @@ function Tile({
             <span className="block text-[24px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink">
               <CountUp value={stat.value} format={stat.format} />
             </span>
-            <span id={descId} className="t-help mt-1 block truncate">
-              {stat.label}
+            <span id={descId} className="t-help mt-1 flex items-center gap-1.5">
+              <span aria-hidden="true" className="igf-live shrink-0" />
+              <span className="truncate">{stat.label}</span>
             </span>
             {stat.progress ? (
               <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-track">

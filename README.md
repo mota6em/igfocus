@@ -30,8 +30,7 @@ today*, *14 “Seen” blocked today*, *21m of 30m today*, *3 saved today*.
 Under them, **Achievements**: fifteen of them, from the first thing hidden to a
 thirty-day run, the next one with its progress bar, and confetti when one
 lands. Then every setting under six headings, shut until asked for, the
-founders' row, and the footer. A week after install, once something is on, the
-panel asks once for a store review, and never again whatever the answer.
+founders' row, and the footer.
 
 ### The first minute
 
@@ -51,12 +50,22 @@ good, and switching anything on from the popup answers it too.
 
 Most of what IGFocus does leaves nothing behind to see, so it says so:
 
-- **The toolbar icon** counts what was stopped on the Instagram tab in front of
-  you — things hidden plus “Seen” receipts — the way an ad blocker counts ads.
+- **A live counter** on the toolbar icon and beside IGFocus's row in
+  Instagram's own menu: what was stopped on that tab — things hidden plus
+  “Seen” receipts — the way an ad blocker counts ads. The menu's copy works
+  even when the icon is not pinned, and the popup says how to pin it when it
+  is not.
 - **Notes on the page**: a small note in the corner when Ghost Mode stops a
-  story view or a “Seen”, one when an achievement unlocks, and once a week your
-  week in numbers. Typing indicators are counted, never announced.
+  story view or a “Seen” — once per stretch of watching or chatting, not once
+  per receipt — one when an achievement unlocks, the streak on the first visit
+  of a day, and once a week your week in numbers. Typing indicators are
+  counted, never announced. Notes and the first-visit card sit above
+  Instagram's bottom bar in its narrow layout.
 - Both are switches under *Look & feel → Notes & counters*.
+
+The one request for a store review comes at a high point — two days in and
+four achievements unlocked — or a week in, whichever is first, and never
+twice.
 
 A pause is a quarter of an hour of Instagram exactly as Instagram made it: the
 hiding comes off and goes back by itself. Ghost Mode and the timer carry on
@@ -305,7 +314,10 @@ Two details make toggles apply instantly and reversibly:
 
 - The mutation pass is debounced with `setTimeout`, not `requestAnimationFrame`.
   rAF is throttled to a standstill in a background tab, which is exactly where
-  the Instagram tab sits while you're changing settings in the popup.
+  the Instagram tab sits while you're changing settings in the popup. The
+  delay starts at 16ms and stretches to six times what the last passes cost,
+  up to a quarter of a second, so a page that mutates nonstop never spends
+  more than a sixth of its time being re-marked.
 - Media blocking parks the original `src`/`srcset` on the element instead of
   discarding it, so turning the toggle back off restores the media in place. The
   one exception is video: Instagram streams through MSE, and a `blob:` URL dies

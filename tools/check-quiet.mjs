@@ -417,6 +417,33 @@ console.log('\nnotes on the page');
   check(p.storage.state.recapWeek === day(0), 'and the week starts again from today');
 }
 
+{
+  const day = (back) => {
+    const date = new Date();
+    date.setDate(date.getDate() - back);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  };
+  const p = await page({ settings: { ghostMode: true }, body: home });
+  await p.storage.streakNotedItem.setValue('');
+  await p.storage.dailyItem.setValue({ [day(1)]: { visits: 1 }, [day(2)]: { visits: 1 } });
+  await p.settle(4200);
+  const note = p.document.querySelector('#igf-notes .igf-note-win');
+  check(note?.textContent?.includes('Day 3 with IGFocus') === true, 'the first visit of a day names the streak', ` (${note?.textContent})`);
+  check(p.storage.state.streakNoted === day(0), 'once a day');
+}
+
+{
+  const p = await page({ settings: { ghostMode: true, blockDmSeen: true }, body: home });
+  await p.settle();
+  fromPage(p, { source: 'igfocus:ghost:blocked', n: 2, kind: 'blockDmSeen' });
+  await p.settle();
+  const count = p.document.querySelector('.igf-nav-item .igf-nav-count');
+  check(count !== null && !count.hidden && count.textContent === '2', 'Instagram’s menu shows the tab’s count beside IGFocus', ` (${count?.textContent})`);
+  await p.storage.settingsItem.setValue({ ghostMode: true, blockDmSeen: true, toolbarBadge: false });
+  await p.settle();
+  check(count?.hidden === true, 'and hides it when the counter is switched off');
+}
+
 console.log('\nwhat the hiding counts');
 
 {

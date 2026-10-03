@@ -59,6 +59,7 @@ export const dailyItem = item('daily', {});
 export const totalsItem = item('totals', {});
 export const unlocksItem = item('achievements', {});
 export const recapWeekItem = item('recapWeek', '');
+export const streakNotedItem = item('streakNoted', '');
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {
@@ -76,6 +77,7 @@ globalThis.__igfStorage = {
   totalsItem,
   unlocksItem,
   recapWeekItem,
+  streakNotedItem,
   state,
 };
 

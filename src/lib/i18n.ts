@@ -59,7 +59,7 @@ const en: Dict = {
   'ui.weekLess': '{time} this week · {pct}% less than last week',
   'ui.weekMore': '{time} this week · {pct}% more than last week',
   'ui.weekSame': '{time} this week · same as last week',
-  'ui.reviewAsk': 'A week in. If IGFocus has earned its place, a review helps the next person find it.',
+  'ui.reviewAsk': 'If IGFocus has earned its place, a review helps the next person find it.',
   'ui.reviewCta': 'Write a review',
   'ui.notNow': 'Not now',
   'ui.on': 'On',
@@ -288,8 +288,9 @@ const en: Dict = {
   'ui.obOpen': 'Open Instagram',
   'ui.obChange': 'Change what’s on',
   'category.feedback': 'Notes & counters',
-  'feature.toolbarBadge': 'Count on the toolbar icon',
+  'feature.toolbarBadge': 'Live counter',
   'feature.pageNotes': 'Notes on Instagram',
+  'ui.pinHint': 'Pin IGFocus to the toolbar to see your live count: 🧩 → 📌',
 };
 
 const es: Dict = {
@@ -301,7 +302,7 @@ const es: Dict = {
   'ui.weekLess': '{time} esta semana · {pct}% menos que la anterior',
   'ui.weekMore': '{time} esta semana · {pct}% más que la anterior',
   'ui.weekSame': '{time} esta semana · igual que la anterior',
-  'ui.reviewAsk': 'Ya llevas una semana. Si IGFocus se ha ganado su sitio, una reseña ayuda a que otros lo encuentren.',
+  'ui.reviewAsk': 'Si IGFocus se ha ganado su sitio, una reseña ayuda a que otros lo encuentren.',
   'ui.reviewCta': 'Escribir reseña',
   'ui.notNow': 'Ahora no',
   'ui.on': 'Activado',
@@ -497,8 +498,9 @@ const es: Dict = {
   'ui.obOpen': 'Abrir Instagram',
   'ui.obChange': 'Cambiar lo activado',
   'category.feedback': 'Avisos y contadores',
-  'feature.toolbarBadge': 'Contador en el icono de la barra',
+  'feature.toolbarBadge': 'Contador en vivo',
   'feature.pageNotes': 'Avisos en Instagram',
+  'ui.pinHint': 'Fija IGFocus en la barra para ver tu contador en vivo: 🧩 → 📌',
 };
 
 const pt: Dict = {
@@ -510,7 +512,7 @@ const pt: Dict = {
   'ui.weekLess': '{time} esta semana · {pct}% menos que a anterior',
   'ui.weekMore': '{time} esta semana · {pct}% mais que a anterior',
   'ui.weekSame': '{time} esta semana · igual à anterior',
-  'ui.reviewAsk': 'Uma semana já. Se o IGFocus mereceu o lugar, uma avaliação ajuda a próxima pessoa a encontrá-lo.',
+  'ui.reviewAsk': 'Se o IGFocus mereceu o lugar, uma avaliação ajuda a próxima pessoa a encontrá-lo.',
   'ui.reviewCta': 'Escrever avaliação',
   'ui.notNow': 'Agora não',
   'ui.on': 'Ligado',
@@ -705,8 +707,9 @@ const pt: Dict = {
   'ui.obOpen': 'Abrir o Instagram',
   'ui.obChange': 'Mudar o que está ativo',
   'category.feedback': 'Avisos e contadores',
-  'feature.toolbarBadge': 'Contador no ícone da barra',
+  'feature.toolbarBadge': 'Contador ao vivo',
   'feature.pageNotes': 'Avisos no Instagram',
+  'ui.pinHint': 'Fixe o IGFocus na barra para ver sua contagem ao vivo: 🧩 → 📌',
 };
 
 const fr: Dict = {
@@ -718,7 +721,7 @@ const fr: Dict = {
   'ui.weekLess': '{time} cette semaine · {pct}% de moins que la dernière',
   'ui.weekMore': '{time} cette semaine · {pct}% de plus que la dernière',
   'ui.weekSame': '{time} cette semaine · comme la dernière',
-  'ui.reviewAsk': 'Une semaine déjà. Si IGFocus a mérité sa place, un avis aide la prochaine personne à le trouver.',
+  'ui.reviewAsk': 'Si IGFocus a mérité sa place, un avis aide la prochaine personne à le trouver.',
   'ui.reviewCta': 'Écrire un avis',
   'ui.notNow': 'Pas maintenant',
   'ui.on': 'Activé',
@@ -913,8 +916,9 @@ const fr: Dict = {
   'ui.obOpen': 'Ouvrir Instagram',
   'ui.obChange': 'Changer ce qui est actif',
   'category.feedback': 'Notes et compteurs',
-  'feature.toolbarBadge': 'Compteur sur l’icône de la barre',
+  'feature.toolbarBadge': 'Compteur en direct',
   'feature.pageNotes': 'Notes sur Instagram',
+  'ui.pinHint': 'Épinglez IGFocus à la barre pour voir votre compteur en direct : 🧩 → 📌',
 };
 
 const de: Dict = {
@@ -926,7 +930,7 @@ const de: Dict = {
   'ui.weekLess': '{time} diese Woche · {pct} % weniger als letzte',
   'ui.weekMore': '{time} diese Woche · {pct} % mehr als letzte',
   'ui.weekSame': '{time} diese Woche · wie letzte Woche',
-  'ui.reviewAsk': 'Eine Woche ist um. Wenn IGFocus seinen Platz verdient hat, hilft eine Bewertung der nächsten Person, es zu finden.',
+  'ui.reviewAsk': 'Wenn IGFocus seinen Platz verdient hat, hilft eine Bewertung der nächsten Person, es zu finden.',
   'ui.reviewCta': 'Bewertung schreiben',
   'ui.notNow': 'Jetzt nicht',
   'ui.on': 'An',
@@ -1122,8 +1126,9 @@ const de: Dict = {
   'ui.obOpen': 'Instagram öffnen',
   'ui.obChange': 'Auswahl ändern',
   'category.feedback': 'Hinweise & Zähler',
-  'feature.toolbarBadge': 'Zähler am Symbol in der Leiste',
+  'feature.toolbarBadge': 'Live-Zähler',
   'feature.pageNotes': 'Hinweise auf Instagram',
+  'ui.pinHint': 'Hefte IGFocus an die Leiste, um deinen Live-Zähler zu sehen: 🧩 → 📌',
 };
 
 const it: Dict = {
@@ -1135,7 +1140,7 @@ const it: Dict = {
   'ui.weekLess': '{time} questa settimana · {pct}% in meno della scorsa',
   'ui.weekMore': '{time} questa settimana · {pct}% in più della scorsa',
   'ui.weekSame': '{time} questa settimana · come la scorsa',
-  'ui.reviewAsk': 'È passata una settimana. Se IGFocus si è meritato il suo posto, una recensione aiuta la prossima persona a trovarlo.',
+  'ui.reviewAsk': 'Se IGFocus si è meritato il suo posto, una recensione aiuta la prossima persona a trovarlo.',
   'ui.reviewCta': 'Scrivi una recensione',
   'ui.notNow': 'Non ora',
   'ui.on': 'Attivo',
@@ -1329,8 +1334,9 @@ const it: Dict = {
   'ui.obOpen': 'Apri Instagram',
   'ui.obChange': 'Cambia cosa è attivo',
   'category.feedback': 'Avvisi e contatori',
-  'feature.toolbarBadge': 'Contatore sull’icona della barra',
+  'feature.toolbarBadge': 'Contatore dal vivo',
   'feature.pageNotes': 'Avvisi su Instagram',
+  'ui.pinHint': 'Fissa IGFocus alla barra per vedere il contatore dal vivo: 🧩 → 📌',
 };
 
 const tr: Dict = {
@@ -1342,7 +1348,7 @@ const tr: Dict = {
   'ui.weekLess': 'Bu hafta {time} · geçen haftadan %{pct} az',
   'ui.weekMore': 'Bu hafta {time} · geçen haftadan %{pct} fazla',
   'ui.weekSame': 'Bu hafta {time} · geçen haftayla aynı',
-  'ui.reviewAsk': 'Bir hafta oldu. IGFocus yerini hak ettiyse, bir yorum bir sonraki kişinin onu bulmasına yardım eder.',
+  'ui.reviewAsk': 'IGFocus yerini hak ettiyse, bir yorum bir sonraki kişinin onu bulmasına yardım eder.',
   'ui.reviewCta': 'Yorum yaz',
   'ui.notNow': 'Şimdi değil',
   'ui.on': 'Açık',
@@ -1539,8 +1545,9 @@ const tr: Dict = {
   'ui.obOpen': 'Instagram’ı aç',
   'ui.obChange': 'Açık olanları değiştir',
   'category.feedback': 'Bildirimler ve sayaçlar',
-  'feature.toolbarBadge': 'Araç çubuğu simgesinde sayaç',
+  'feature.toolbarBadge': 'Canlı sayaç',
   'feature.pageNotes': 'Instagram’da bildirimler',
+  'ui.pinHint': 'Canlı sayacını görmek için IGFocus’u araç çubuğuna sabitle: 🧩 → 📌',
 };
 
 const ru: Dict = {
@@ -1552,7 +1559,7 @@ const ru: Dict = {
   'ui.weekLess': '{time} за эту неделю · на {pct}% меньше, чем за прошлую',
   'ui.weekMore': '{time} за эту неделю · на {pct}% больше, чем за прошлую',
   'ui.weekSame': '{time} за эту неделю · как и за прошлую',
-  'ui.reviewAsk': 'Прошла неделя. Если IGFocus заслужил своё место, отзыв поможет следующему человеку его найти.',
+  'ui.reviewAsk': 'Если IGFocus заслужил своё место, отзыв поможет следующему человеку его найти.',
   'ui.reviewCta': 'Написать отзыв',
   'ui.notNow': 'Не сейчас',
   'ui.on': 'Включено',
@@ -1747,8 +1754,9 @@ const ru: Dict = {
   'ui.obOpen': 'Открыть Instagram',
   'ui.obChange': 'Изменить выбор',
   'category.feedback': 'Уведомления и счётчики',
-  'feature.toolbarBadge': 'Счётчик на значке панели',
+  'feature.toolbarBadge': 'Живой счётчик',
   'feature.pageNotes': 'Уведомления в Instagram',
+  'ui.pinHint': 'Закрепите IGFocus на панели, чтобы видеть живой счётчик: 🧩 → 📌',
 };
 
 const ar: Dict = {
@@ -1760,7 +1768,7 @@ const ar: Dict = {
   'ui.weekLess': '{time} هذا الأسبوع · أقل بنسبة {pct}٪ من الأسبوع الماضي',
   'ui.weekMore': '{time} هذا الأسبوع · أكثر بنسبة {pct}٪ من الأسبوع الماضي',
   'ui.weekSame': '{time} هذا الأسبوع · مثل الأسبوع الماضي',
-  'ui.reviewAsk': 'مضى أسبوع. إن كان IGFocus قد استحق مكانه، فمراجعة منك تساعد الشخص التالي على إيجاده.',
+  'ui.reviewAsk': 'إن كان IGFocus قد استحق مكانه، فمراجعة منك تساعد الشخص التالي على إيجاده.',
   'ui.reviewCta': 'اكتب مراجعة',
   'ui.notNow': 'ليس الآن',
   'ui.on': 'يعمل',
@@ -1981,8 +1989,9 @@ const ar: Dict = {
   'ui.obOpen': 'افتح إنستغرام',
   'ui.obChange': 'غيّر ما هو مفعّل',
   'category.feedback': 'التنبيهات والعدّادات',
-  'feature.toolbarBadge': 'عدّاد على أيقونة الشريط',
+  'feature.toolbarBadge': 'عدّاد مباشر',
   'feature.pageNotes': 'تنبيهات على إنستغرام',
+  'ui.pinHint': 'ثبّت IGFocus في الشريط لترى عدّادك المباشر: 🧩 ← 📌',
 };
 
 const hi: Dict = {
@@ -1994,7 +2003,7 @@ const hi: Dict = {
   'ui.weekLess': 'इस हफ़्ते {time} · पिछले हफ़्ते से {pct}% कम',
   'ui.weekMore': 'इस हफ़्ते {time} · पिछले हफ़्ते से {pct}% ज़्यादा',
   'ui.weekSame': 'इस हफ़्ते {time} · पिछले हफ़्ते जितना',
-  'ui.reviewAsk': 'एक हफ़्ता हो गया। अगर IGFocus ने अपनी जगह कमाई है, तो एक समीक्षा अगले व्यक्ति को इसे ढूँढने में मदद करती है।',
+  'ui.reviewAsk': 'अगर IGFocus ने अपनी जगह कमाई है, तो एक समीक्षा अगले व्यक्ति को इसे ढूँढने में मदद करती है।',
   'ui.reviewCta': 'समीक्षा लिखें',
   'ui.notNow': 'अभी नहीं',
   'ui.on': 'चालू',
@@ -2188,8 +2197,9 @@ const hi: Dict = {
   'ui.obOpen': 'Instagram खोलें',
   'ui.obChange': 'चालू चीज़ें बदलें',
   'category.feedback': 'नोट्स और काउंटर',
-  'feature.toolbarBadge': 'टूलबार आइकन पर गिनती',
+  'feature.toolbarBadge': 'लाइव काउंटर',
   'feature.pageNotes': 'Instagram पर नोट्स',
+  'ui.pinHint': 'लाइव गिनती देखने के लिए IGFocus को टूलबार पर पिन करें: 🧩 → 📌',
 };
 
 const id: Dict = {
@@ -2201,7 +2211,7 @@ const id: Dict = {
   'ui.weekLess': '{time} minggu ini · {pct}% lebih sedikit dari minggu lalu',
   'ui.weekMore': '{time} minggu ini · {pct}% lebih banyak dari minggu lalu',
   'ui.weekSame': '{time} minggu ini · sama seperti minggu lalu',
-  'ui.reviewAsk': 'Sudah seminggu. Kalau IGFocus layak dipakai, satu ulasan membantu orang berikutnya menemukannya.',
+  'ui.reviewAsk': 'Kalau IGFocus layak dipakai, satu ulasan membantu orang berikutnya menemukannya.',
   'ui.reviewCta': 'Tulis ulasan',
   'ui.notNow': 'Nanti saja',
   'ui.on': 'Aktif',
@@ -2397,8 +2407,9 @@ const id: Dict = {
   'ui.obOpen': 'Buka Instagram',
   'ui.obChange': 'Ubah yang aktif',
   'category.feedback': 'Catatan & penghitung',
-  'feature.toolbarBadge': 'Hitungan di ikon toolbar',
+  'feature.toolbarBadge': 'Penghitung langsung',
   'feature.pageNotes': 'Catatan di Instagram',
+  'ui.pinHint': 'Sematkan IGFocus di toolbar untuk melihat hitungan langsung: 🧩 → 📌',
 };
 
 const zh: Dict = {
@@ -2410,7 +2421,7 @@ const zh: Dict = {
   'ui.weekLess': '本周 {time} · 比上周少 {pct}%',
   'ui.weekMore': '本周 {time} · 比上周多 {pct}%',
   'ui.weekSame': '本周 {time} · 与上周持平',
-  'ui.reviewAsk': '一周了。如果 IGFocus 值得留下，一条评价能帮下一个人找到它。',
+  'ui.reviewAsk': '如果 IGFocus 值得留下，一条评价能帮下一个人找到它。',
   'ui.reviewCta': '写评价',
   'ui.notNow': '暂不',
   'ui.on': '开启',
@@ -2601,8 +2612,9 @@ const zh: Dict = {
   'ui.obOpen': '打开 Instagram',
   'ui.obChange': '更改开启项',
   'category.feedback': '提示与计数',
-  'feature.toolbarBadge': '工具栏图标上的计数',
+  'feature.toolbarBadge': '实时计数',
   'feature.pageNotes': 'Instagram 上的提示',
+  'ui.pinHint': '把 IGFocus 固定到工具栏，随时看实时计数：🧩 → 📌',
 };
 
 const DICTS: Record<LangCode, Dict> = {

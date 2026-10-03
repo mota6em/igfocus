@@ -13,7 +13,7 @@ import { Icons } from './Icons';
  * something switched on. Either answer puts it away for good, and the whole
  * of what it remembers is a date and a yes.
  */
-export function ReviewAsk({ lang, anythingOn }: { lang: LangCode; anythingOn: boolean }) {
+export function ReviewAsk({ lang, anythingOn, wins }: { lang: LangCode; anythingOn: boolean; wins: number }) {
   const [installedAt, setInstalledAt] = useState(0);
   const [asked, setAsked] = useState(true);
 
@@ -26,7 +26,7 @@ export function ReviewAsk({ lang, anythingOn }: { lang: LangCode; anythingOn: bo
     );
   }, []);
 
-  if (!reviewDue(installedAt, asked, anythingOn, Date.now())) return null;
+  if (!reviewDue(installedAt, asked, anythingOn, Date.now(), wins)) return null;
 
   function settle() {
     setAsked(true);

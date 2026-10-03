@@ -120,7 +120,6 @@ export default function Onboarding() {
   }
 
   async function skip() {
-    await firstRunDoneItem.setValue(true);
     await openInstagram();
   }
 
@@ -336,7 +335,8 @@ function requestDownloads(): Promise<boolean> {
 
 async function openInstagram() {
   try {
-    const [tab] = await browser.tabs.query({ url: '*://*.instagram.com/*' });
+    const tabs = await browser.tabs.query({ url: '*://*.instagram.com/*' });
+    const tab = tabs.find((candidate) => /^https?:\/\/([\w-]+\.)*instagram\.com\//.test(candidate.url ?? ''));
     if (tab?.id !== undefined) {
       await browser.tabs.update(tab.id, { active: true });
       if (tab.windowId !== undefined) await browser.windows.update(tab.windowId, { focused: true });
