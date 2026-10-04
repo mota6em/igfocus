@@ -141,7 +141,7 @@ export default defineContentScript({
     }
 
     const SUGGESTED_TEXT =
-      /suggested for you|suggestions for you|sugerencias para ti|sugestões para você|vorschläge für dich|suggestions pour vous/i;
+      /suggested for you|suggestions for you|suggested posts|sugerencias para ti|sugerido para ti|sugestões para você|sugerido para você|vorschläge für dich|empfohlen für dich|suggestions pour vous|suggéré pour vous|suggeriti per te|consigliati per te|senin için öneriler|önerilen|рекомендации для вас|рекомендуем|مقترح(?:ة)? لك|اقتراحات لك|आपके लिए सुझाव|disarankan untuk anda|saran untuk anda|为你推荐|推荐给你|neked javasoltak|javasolt|voorgesteld voor jou|propozycje dla ciebie|おすすめ/i;
     const COMMENT_TEXT =
       /comment|comentario|comentário|commentaire|kommentar|commento|commenti|yorum|коммент|تعليق|टिप्पण|komentar|评论/i;
 
@@ -180,20 +180,17 @@ export default defineContentScript({
       }
     }
 
-    function setMark(name: string, target: Element | null) {
-      setMarks(name, target ? new Set([target]) : new Set());
-    }
     function holdsFeed(el: Element): boolean {
       return el.querySelector('article, [role="feed"]') !== null;
     }
     function holdsPage(el: Element): boolean {
       return el.querySelector('main, [role="navigation"]') !== null;
     }
-    const PERMALINK = /\/(?:p|reel|tv)\/([^/?#]+)/;
+    const PERMALINK = /\/(?:p|reels?|tv)\/(?!audio\/)([^/?#]+)/;
 
     function postCodes(el: Element): Set<string> {
       const codes = new Set<string>();
-      for (const link of el.querySelectorAll('a[href*="/p/"], a[href*="/reel/"], a[href*="/tv/"]')) {
+      for (const link of el.querySelectorAll('a[href*="/p/"], a[href*="/reel"], a[href*="/tv/"]')) {
         const code = link.getAttribute('href')?.match(PERMALINK)?.[1];
         if (code) codes.add(code);
       }
@@ -214,71 +211,166 @@ export default defineContentScript({
       setMarks('igf-post', marks);
     }
 
+    // On Home every <article> is a post (often with no <header>); elsewhere it has to prove it.
     function feedPosts(): HTMLElement[] {
-      return Array.from(document.querySelectorAll<HTMLElement>('main article')).filter(
-        isSinglePost,
-      );
+      const articles = Array.from(document.querySelectorAll<HTMLElement>('main article'));
+      if (location.pathname === '/') return articles.filter((article) => postCodes(article).size <= 1);
+      return articles.filter(isSinglePost);
     }
+
+    function postHead(article: Element): string {
+      const head = article.querySelector('header') ?? article.firstElementChild?.firstElementChild;
+      return head?.textContent ?? '';
+    }
+
+    const REEL_LINK = 'a[href*="/reel/"], a[href^="/reels/"]:not([href="/reels/"]):not([href^="/reels/audio/"])';
 
     function markSuggestedPosts() {
       const marks = new Set<Element>();
       if (active() && settings.disableRecommendations === true) {
         for (const article of feedPosts()) {
-          const header = article.querySelector('header')?.textContent ?? '';
-          if (SUGGESTED_TEXT.test(header)) marks.add(article);
+          if (SUGGESTED_TEXT.test(postHead(article))) marks.add(article);
         }
       }
       setMarks('igf-suggested-post', marks);
     }
+    // Found by the language-proof "See all" link to /explore/people/.
+    function suggestionBlocks(): Element[] {
+      const blocks = new Set<Element>();
+      for (const link of document.querySelectorAll('a[href^="/explore/people"]')) {
+        if (link.closest('article, nav, [role="navigation"], [role="dialog"]')) continue;
+        let node: Element = link;
+        for (let depth = 0; depth < 8 && node.parentElement; depth += 1) {
+          const parent: Element = node.parentElement;
+          if (parent === document.body || parent.tagName === 'MAIN') break;
+          if (parent.querySelector('nav, [role="navigation"], main, article, [data-pagelet="story_tray"], [role="tablist"]')) break;
+          node = parent;
+        }
+        if (node !== link) blocks.add(node);
+      }
+      return Array.from(blocks);
+    }
+
     function markSuggestedRail() {
       const marks = new Set<Element>();
-      if (!active() || settings.hideSuggestedRail !== true) {
+      const forRail = active() && settings.hideSuggestedRail === true;
+      const forFeed = active() && settings.disableFeed === true && location.pathname === '/';
+      if (!forRail && !forFeed) {
         setMarks('igf-suggested-rail', marks);
         return;
       }
+      for (const block of suggestionBlocks()) marks.add(block);
 
+      // Builds without the link: the heading's own words, outside <main>.
       const main = document.querySelector('main');
-      for (const span of document.querySelectorAll<HTMLElement>('span, h1, h2, h3, div')) {
-        if (span.childElementCount > 0) continue;
-        if (!SUGGESTED_TEXT.test(span.textContent ?? '')) continue;
-        if (main?.contains(span)) continue;
-        let node: HTMLElement | null = span;
-        for (let depth = 0; node?.parentElement && depth < 6; depth += 1) {
-          if (node.querySelector('a[href^="/"] img') && node.querySelectorAll('a').length > 2) break;
-          node = node.parentElement;
+      if (forRail && marks.size === 0) {
+        for (const span of document.querySelectorAll<HTMLElement>('span, h1, h2, h3, div')) {
+          if (span.childElementCount > 0) continue;
+          if (!SUGGESTED_TEXT.test(span.textContent ?? '')) continue;
+          if (main?.contains(span)) continue;
+          let node: HTMLElement | null = span;
+          for (let depth = 0; node?.parentElement && depth < 6; depth += 1) {
+            if (node.querySelector('a[href^="/"] img') && node.querySelectorAll('a').length > 2) break;
+            node = node.parentElement;
+          }
+          if (node && !holdsPage(node) && !holdsFeed(node)) marks.add(node);
         }
-        if (node && !holdsPage(node) && !holdsFeed(node)) marks.add(node);
       }
       setMarks('igf-suggested-rail', marks);
     }
+    // The blocks holding the posts, never one that also holds the stories tray.
+    function feedBranches(main: Element): Element[] {
+      const articles = Array.from(main.querySelectorAll('article'));
+      if (articles.length === 0) return [];
+      let column: Element | null = articles[0].parentElement;
+      while (column && !articles.every((article) => column!.contains(article))) {
+        column = column.parentElement;
+      }
+      if (!column || column === main || holdsPage(column)) return [];
+
+      const tray = trayParts(main);
+      const holdsTray = (el: Element) => tray.some((part) => el.contains(part));
+
+      if (!holdsTray(column)) {
+        const width = column.getBoundingClientRect().width;
+        while (
+          column.parentElement &&
+          column.parentElement !== main &&
+          !holdsPage(column.parentElement) &&
+          !holdsTray(column.parentElement)
+        ) {
+          const outer = column.parentElement.getBoundingClientRect().width;
+          if (width > 0 && outer > width * 1.3) break;
+          // No tray: stop below the block that also holds the rail.
+          if (tray.length === 0 && holdsOther(column.parentElement, column)) break;
+          column = column.parentElement;
+        }
+        return [column, ...feedTabs(column)];
+      }
+
+      const hidden: Element[] = [];
+      let level: Element = column;
+      for (let depth = 0; depth < 12; depth += 1) {
+        const holder: Element | undefined = Array.from(level.children).find(holdsTray);
+        if (!holder) break;
+        for (const child of level.children) {
+          if (child === holder || child.id === QUIET_ID) continue;
+          if (holder.compareDocumentPosition(child) & Node.DOCUMENT_POSITION_FOLLOWING) hidden.push(child);
+          else if (child.querySelector('[role="tablist"]')) hidden.push(child);
+        }
+        if (!holder.querySelector('article')) break;
+        level = holder;
+      }
+      return hidden;
+    }
+
+    function holdsOther(parent: Element, column: Element): boolean {
+      return Array.from(parent.children).some(
+        (child) =>
+          child !== column &&
+          child.id !== QUIET_ID &&
+          child.querySelector('article') === null &&
+          child.querySelector('a[href]') !== null,
+      );
+    }
+
+    function feedTabs(column: Element): Element[] {
+      const parent = column.parentElement;
+      if (!parent) return [];
+      return Array.from(parent.children).filter(
+        (child) =>
+          child !== column &&
+          child.querySelector('[role="tablist"]') !== null &&
+          child.querySelector('article, a[href], canvas, [data-pagelet="story_tray"]') === null,
+      );
+    }
+
     function markFeedColumn() {
       if (!active() || settings.disableFeed !== true || location.pathname !== '/') {
-        setMark('igf-feed-column', null);
+        setMarks('igf-feed-column', new Set());
         return;
       }
       const main = document.querySelector('main');
       if (!main) return;
-      const articles = Array.from(main.querySelectorAll('article'));
-      if (articles.length === 0) return;
-
-      let node: HTMLElement | null = articles[0].parentElement;
-      while (node && !articles.every((article) => node!.contains(article))) {
-        node = node.parentElement;
-      }
-      if (!node || node === main || holdsPage(node) || node.querySelector('canvas')) return;
-      setMark('igf-feed-column', node);
+      const branches = feedBranches(main);
+      if (branches.length > 0) setMarks('igf-feed-column', new Set(branches));
     }
 
     function markReels() {
       const marks = new Set<Element>();
       if (active() && settings.disableReels === true) {
         for (const article of feedPosts()) {
-          if (article.querySelector('a[href*="/reel/"]')) marks.add(article);
+          // Every feed video is a Reel since 2022.
+          if (article.querySelector(REEL_LINK) || article.querySelector('video')) marks.add(article);
         }
       }
       setMarks('igf-reel', marks);
     }
+    // Fallbacks are for builds without `data-pagelet="story_tray"`.
     function trayParts(main: Element): Element[] {
+      const named = Array.from(main.querySelectorAll('[data-pagelet="story_tray"]'));
+      if (named.length > 0) return named;
+
       const feed = main.querySelector('article');
       const early = (el: Element) =>
         el.closest('article') === null &&
@@ -593,7 +685,8 @@ export default defineContentScript({
       scanTimer = setTimeout(() => {
         scanTimer = null;
         const started = performance.now();
-        runPasses();
+        if (location.pathname !== navigatedPath) onNavigate();
+        else runPasses();
         passCost = passCost * 0.6 + (performance.now() - started) * 0.4;
       }, delay);
     }
@@ -601,10 +694,9 @@ export default defineContentScript({
     /*
      * The card that stands where a hidden page was.
      *
-     * Three switches take a whole page away — the feed on the home page,
-     * Explore, Reels — and each used to leave nothing behind, which looks
-     * exactly like Instagram failing to load. This says what is hidden, that
-     * they chose it, what still works, and offers the one thing a person
+     * Two switches take a whole page away — Explore and Reels — and each
+     * used to leave nothing behind, which looks exactly like Instagram
+     * failing to load. This says what is hidden, that they chose it, what still works, and offers the one thing a person
      * standing in front of a blank page might want: everything back, for a
      * quarter of an hour, without touching a setting.
      *
@@ -623,7 +715,6 @@ export default defineContentScript({
     function quietPage(): QuietPage | null {
       if (!active()) return null;
       const path = location.pathname;
-      if (path === '/' && settings.disableFeed === true) return 'feed';
       if (path.startsWith('/explore') && settings.disableExplore === true) return 'explore';
       if (path.startsWith('/reels') && settings.disableReels === true) return 'reels';
       return null;
@@ -847,7 +938,11 @@ export default defineContentScript({
       applyTitle();
     }
 
+    // Instagram's pushState runs in the page's world, unseen by the patch below.
+    let navigatedPath = location.pathname;
+
     function onNavigate() {
+      navigatedPath = location.pathname;
       applyPageClass();
       redirectIfNeeded(true);
       runPasses();
@@ -865,6 +960,10 @@ export default defineContentScript({
       }
       window.addEventListener('popstate', onNavigate);
       window.addEventListener('igf:navigate', onNavigate);
+      const navigation = (window as { navigation?: EventTarget }).navigation;
+      navigation?.addEventListener('currententrychange', () => {
+        if (location.pathname !== navigatedPath) onNavigate();
+      });
     }
     let settingsLoaded = false;
 

@@ -54,7 +54,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [theme, setTheme] = useState<ThemeName>('light');
+  const [theme, setTheme] = useState<ThemeName>('dark');
   const [lang, setLang] = useState<LangCode>('en');
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [pausedUntil, setPausedUntil] = useState(0);

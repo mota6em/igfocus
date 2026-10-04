@@ -1,12 +1,6 @@
-html.igf-on.igf-disableFeed.igf-page-home main article,
-html.igf-on.igf-disableFeed.igf-page-home main [role='feed'],
+/* Nothing broader: role="feed" and loading wrappers also hold the stories. */
+html.igf-on.igf-disableFeed.igf-page-home main article:not(:has([data-pagelet='story_tray'])),
 html.igf-on.igf-disableFeed.igf-page-home .igf-feed-column {
-  display: none !important;
-}
-
-html.igf-on.igf-disableFeed.igf-page-home main [role='progressbar'],
-html.igf-on.igf-disableFeed.igf-page-home main [aria-busy='true'],
-html.igf-on.igf-disableFeed.igf-page-home main svg[aria-label*='loading' i] {
   display: none !important;
 }
 
@@ -14,7 +8,8 @@ html.igf-on.igf-disableRecommendations .igf-suggested-post {
   display: none !important;
 }
 
-html.igf-on.igf-hideSuggestedRail .igf-suggested-rail {
+html.igf-on.igf-hideSuggestedRail .igf-suggested-rail,
+html.igf-on.igf-disableFeed.igf-page-home .igf-suggested-rail {
   display: none !important;
 }
 
@@ -24,6 +19,19 @@ html.igf-on.igf-disableExplore a[href^='/explore/tags/'] {
 }
 html.igf-on.igf-disableExplore.igf-page-explore main {
   visibility: hidden !important;
+}
+/* Search on Explore stays usable. */
+html.igf-on.igf-disableExplore.igf-page-explore main div:has(> input),
+html.igf-on.igf-disableExplore.igf-page-explore main:has(input:not(:placeholder-shown)) {
+  visibility: visible !important;
+}
+html.igf-on.igf-disableExplore.igf-page-explore main [role='tablist'],
+html.igf-on.igf-disableExplore.igf-page-explore main a[href^='/p/'],
+html.igf-on.igf-disableExplore.igf-page-explore main a[href^='/reel'] {
+  display: none !important;
+}
+html.igf-on.igf-disableExplore.igf-page-explore:has(main input:not(:placeholder-shown)) #igf-quiet {
+  display: none !important;
 }
 
 html.igf-on.igf-disableReels a[href='/reels/'],

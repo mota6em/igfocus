@@ -35,13 +35,13 @@ export const MODES: Mode[] = [
     id: 'quiet',
     icon: 'eyeOff',
     label: 'Quiet',
-    hint: 'Hide suggestions, Reels, Explore and the Stories tray. Your DMs and search stay.',
+    hint: 'Hide the feed, suggestions, Reels and Explore. Stories, DMs and search stay.',
     values: {
+      disableFeed: true,
       disableRecommendations: true,
       hideSuggestedRail: true,
       disableReels: true,
       disableExplore: true,
-      hideStoriesHome: true,
     },
   },
   {

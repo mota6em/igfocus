@@ -22,7 +22,9 @@ import {
 } from '@/src/config/stats';
 import { detectLang } from '@/src/lib/i18n';
 import { DEFAULT_SETTINGS, FEATURES } from '@/src/config/features';
+import { updatePage } from '@/src/config/update';
 import {
+  announcedItem,
   autoLikeStatsItem,
   dailyItem,
   enabledItem,
@@ -92,6 +94,7 @@ export default defineBackground(() => {
     if (details.reason === 'update') {
       void browser.storage.local.remove('ghostBlocked');
       void reoffer();
+      void announce(details.previousVersion);
     }
   });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
@@ -119,6 +122,22 @@ async function reoffer() {
   await reofferedItem.setValue(true);
   const untouched = FEATURES.every((feature) => settings[feature.id] === DEFAULT_SETTINGS[feature.id]);
   if (untouched) await firstRunDoneItem.setValue(false);
+}
+
+async function announce(previous: string | undefined) {
+  const current = browser.runtime.getManifest().version;
+  const [announced, lang, development] = await Promise.all([
+    announcedItem.getValue(),
+    langItem.getValue(),
+    browser.management
+      ?.getSelf?.()
+      .then((self) => self.installType === 'development')
+      .catch(() => false) ?? Promise.resolve(false),
+  ]);
+  const url = updatePage({ previous, current, announced, lang, development });
+  if (!url) return;
+  await announcedItem.setValue(current);
+  await browser.tabs.create({ url, active: true });
 }
 
 async function welcome() {

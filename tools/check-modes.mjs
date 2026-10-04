@@ -62,9 +62,10 @@ for (const mode of MODES) {
     }
   }
 }
+check(quiet.values.disableFeed === true, 'Quiet hides the home feed');
 check(
-  !Object.keys(quiet.values).includes('disableFeed'),
-  'Quiet keeps the posts of people you follow',
+  !('hideStoriesHome' in quiet.values) && !('disableStoriesEverywhere' in quiet.values),
+  'and keeps the stories of people you follow',
 );
 
 console.log('\nSave asks for nothing');

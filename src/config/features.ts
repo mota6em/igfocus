@@ -135,7 +135,7 @@ export const FEATURES: Feature[] = [
     category: 'feed',
     label: 'Hide the home feed',
     description:
-      'Hides the whole home timeline, and leaves a short note where it was. Messages, search and profiles keep working.',
+      'Hides the posts on the home page and keeps the stories above them. Messages, search and profiles keep working.',
     experimental: true,
   },
   {

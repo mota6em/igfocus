@@ -18,7 +18,7 @@ export const settingsItem = storage.defineItem<Settings>('sync:settings', {
 });
 
 export const themeItem = storage.defineItem<ThemeName>('sync:theme', {
-  fallback: 'light',
+  fallback: 'dark',
 });
 
 export const langItem = storage.defineItem<LangCode>('sync:lang', {
@@ -75,6 +75,10 @@ export const pinHintDismissedItem = storage.defineItem<boolean>('local:pinHintDi
 });
 export const reofferedItem = storage.defineItem<boolean>('local:reoffered', {
   fallback: false,
+});
+/** The last release whose what's-new page was opened (src/config/update.ts). */
+export const announcedItem = storage.defineItem<string>('local:announced', {
+  fallback: '',
 });
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,

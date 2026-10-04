@@ -202,8 +202,8 @@ function standIn(js, css) {
         data.sync.collapsedSections = sections;
 
         var quiet = {
-          disableRecommendations: true, hideSuggestedRail: true, disableReels: true, disableExplore: true,
-          hideStoriesHome: true,
+          disableFeed: true, disableRecommendations: true, hideSuggestedRail: true, disableReels: true,
+          disableExplore: true,
         };
         var pad = function (n) { return String(n).padStart(2, '0'); };
         var key = function (back) {
@@ -305,7 +305,7 @@ function standIn(js, css) {
         var lang = params.get('lang');
         if (lang) data.sync.lang = lang;
         var theme = params.get('theme');
-        if (theme) data.sync.theme = theme;
+        data.sync.theme = theme || 'light';
         window.__igfPreview = data;
 
         if (preset === 'tracker') {

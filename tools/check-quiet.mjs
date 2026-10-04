@@ -107,17 +107,19 @@ const home = `
   <main>
     <article><header><a href="/natgeo/">natgeo</a></header><a href="/p/AAA/">post</a></article>
   </main>`;
+const EXPLORE = 'https://www.instagram.com/explore/';
+const grid = '<nav><a href="/">Home</a></nav><main><div>grid</div></main>';
 
 console.log('\nthe card stands on exactly the pages a switch has hidden');
 
 {
   const p = await page({ settings: { disableFeed: true }, body: home });
   check(p.on(), 'the hiding classes are on');
-  check(p.card() !== null, 'hiding the feed puts a card on the home page');
-  check(
-    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'The feed is hidden.',
-    'and it says the feed is hidden',
-  );
+  check(p.card() === null, 'hiding the feed puts no card on the home page: the stories stay, so it is not blank');
+}
+
+{
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, body: grid });
   check(p.card()?.parentElement === p.document.body, 'the card sits on <body>, outside Instagram’s tree');
   check(
     p.card()?.querySelector('a.igf-quiet-primary')?.getAttribute('href') === '/direct/inbox/',
@@ -164,10 +166,10 @@ console.log('\nthe card stands on exactly the pages a switch has hidden');
 }
 
 {
-  const p = await page({ settings: { disableFeed: true }, lang: 'ar', body: home });
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, lang: 'ar', body: grid });
   check(p.card()?.dir === 'rtl', 'Arabic reads right to left');
   check(
-    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'الخلاصة مخفية.',
+    p.card()?.querySelector('.igf-quiet-title')?.textContent === 'الاستكشاف مخفي.',
     'and in Arabic',
   );
 }
@@ -176,8 +178,9 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
 
 {
   const p = await page({
-    settings: { disableFeed: true, ghostMode: true, blockDmSeen: true },
-    body: home,
+    url: EXPLORE,
+    settings: { disableExplore: true, ghostMode: true, blockDmSeen: true },
+    body: grid,
   });
 
   const ghostReplies = [];
@@ -206,7 +209,7 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
 }
 
 {
-  const p = await page({ settings: { disableFeed: true }, body: home });
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, body: grid });
   await p.storage.pausedUntilItem.setValue(Date.now() + 120);
   await p.settle();
   check(!p.on(), 'a pause set from the popup reaches the page');
@@ -215,7 +218,7 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
 }
 
 {
-  const p = await page({ settings: { disableFeed: true }, body: home });
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, body: grid });
   p.card()?.querySelector('button.igf-quiet-link')?.click();
   await p.settle();
   check(
@@ -225,7 +228,7 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
 }
 
 {
-  const p = await page({ settings: { disableFeed: true }, body: home });
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, body: grid });
   await p.storage.enabledItem.setValue(false);
   await p.settle();
   check(p.card() === null, 'switching IGFocus off removes the card');
@@ -255,11 +258,12 @@ const pick = (p, goal) => p.card()?.querySelector(`button.igf-first-goal[data-go
   await p.settle();
   const after = p.storage.state.settings;
   check(
-    after.disableRecommendations === true && after.disableReels === true && after.hideStoriesHome === true,
-    'turning on switches Quiet on',
+    after.disableRecommendations === true && after.disableReels === true && after.disableFeed === true,
+    'turning on switches Quiet on, the feed with it',
   );
+  check(after.hideStoriesHome === false, 'and leaves the stories');
   check(after.ghostMode === true, 'and Ghost Mode with it');
-  check(after.disableFeed === false && after.focusTimer === false, 'and nothing that was not picked');
+  check(after.focusTimer === false, 'and nothing that was not picked');
   check(p.storage.state.firstRunDone === true, 'the card is answered for good');
   check(p.card() === null, 'and does not stand on the page any more');
 }
