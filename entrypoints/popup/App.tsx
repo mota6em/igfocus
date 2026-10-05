@@ -28,6 +28,7 @@ import { Footer } from '@/src/components/Footer';
 import { OffState } from '@/src/components/OffState';
 import { TodayCard } from '@/src/components/TodayCard';
 import { ReviewAsk } from '@/src/components/ReviewAsk';
+import { HealthNote } from '@/src/components/HealthNote';
 import { ModeTiles } from '@/src/components/ModeTiles';
 import { Achievements } from '@/src/components/Achievements';
 import { SettingsList } from '@/src/components/SettingsList';
@@ -321,6 +322,8 @@ export default function App() {
             onPause={() => setPause(Date.now() + PAUSE_MS)}
             onResume={() => setPause(0)}
           />
+
+          <HealthNote lang={lang} />
 
           <ReviewAsk
             lang={lang}

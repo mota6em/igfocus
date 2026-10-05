@@ -22,6 +22,10 @@ export interface MediaText {
   mp3Done: string;
   mp3Failed: string;
   downloadPermission: string;
+  videoSeek: string;
+  videoSpeed: string;
+  videoPlay: string;
+  videoPause: string;
 }
 
 const COPY: Record<LangCode, MediaText> = {
@@ -47,6 +51,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 ready.',
     mp3Failed: 'Could not read that audio. Check the MP3 extractor is on and its permission granted.',
     downloadPermission: 'IGFocus needs permission to manage downloads to save files.',
+    videoSeek: 'Seek',
+    videoSpeed: 'Playback speed',
+    videoPlay: 'Play',
+    videoPause: 'Pause',
   },
   es: {
     saveReload: 'Recarga para guardar',
@@ -70,6 +78,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 listo.',
     mp3Failed: 'No se pudo leer ese audio. Comprueba que el extractor de MP3 esté activado y con permiso.',
     downloadPermission: 'IGFocus necesita permiso para gestionar descargas y poder guardar archivos.',
+    videoSeek: 'Avanzar o retroceder',
+    videoSpeed: 'Velocidad de reproducción',
+    videoPlay: 'Reproducir',
+    videoPause: 'Pausar',
   },
   pt: {
     saveReload: 'Recarregue para salvar',
@@ -93,6 +105,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 pronto.',
     mp3Failed: 'Não foi possível ler esse áudio. Verifique se o extrator de MP3 está ligado e com permissão.',
     downloadPermission: 'O IGFocus precisa de permissão para gerenciar downloads e salvar arquivos.',
+    videoSeek: 'Avançar ou voltar',
+    videoSpeed: 'Velocidade de reprodução',
+    videoPlay: 'Reproduzir',
+    videoPause: 'Pausar',
   },
   fr: {
     saveReload: 'Rechargez pour enregistrer',
@@ -116,6 +132,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 prêt.',
     mp3Failed: 'Impossible de lire ce son. Vérifiez que l’extracteur MP3 est activé et autorisé.',
     downloadPermission: 'IGFocus a besoin de l’autorisation de gérer les téléchargements pour enregistrer des fichiers.',
+    videoSeek: 'Avancer ou reculer',
+    videoSpeed: 'Vitesse de lecture',
+    videoPlay: 'Lire',
+    videoPause: 'Pause',
   },
   de: {
     saveReload: 'Neu laden zum Speichern',
@@ -139,6 +159,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 fertig.',
     mp3Failed: 'Der Ton ließ sich nicht lesen. Prüfe, ob der MP3-Extraktor an ist und seine Berechtigung hat.',
     downloadPermission: 'IGFocus braucht die Berechtigung, Downloads zu verwalten, um Dateien zu speichern.',
+    videoSeek: 'Spulen',
+    videoSpeed: 'Wiedergabegeschwindigkeit',
+    videoPlay: 'Abspielen',
+    videoPause: 'Pausieren',
   },
   it: {
     saveReload: 'Ricarica per salvare',
@@ -162,6 +186,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 pronto.',
     mp3Failed: 'Impossibile leggere l’audio. Controlla che l’estrattore MP3 sia attivo e autorizzato.',
     downloadPermission: 'IGFocus ha bisogno del permesso di gestire i download per salvare i file.',
+    videoSeek: 'Scorri',
+    videoSpeed: 'Velocità di riproduzione',
+    videoPlay: 'Riproduci',
+    videoPause: 'Pausa',
   },
   tr: {
     saveReload: 'Kaydetmek için yenile',
@@ -185,6 +213,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 hazır.',
     mp3Failed: 'Ses okunamadı. MP3 çıkarıcının açık olduğunu ve iznin verildiğini kontrol et.',
     downloadPermission: 'IGFocus’un dosya kaydetmek için indirmeleri yönetme iznine ihtiyacı var.',
+    videoSeek: 'İleri veya geri sar',
+    videoSpeed: 'Oynatma hızı',
+    videoPlay: 'Oynat',
+    videoPause: 'Duraklat',
   },
   ru: {
     saveReload: 'Обновите, чтобы сохранить',
@@ -208,6 +240,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 готов.',
     mp3Failed: 'Не удалось прочитать звук. Проверьте, что извлечение MP3 включено и разрешение выдано.',
     downloadPermission: 'IGFocus нужно разрешение на управление загрузками, чтобы сохранять файлы.',
+    videoSeek: 'Перемотка',
+    videoSpeed: 'Скорость воспроизведения',
+    videoPlay: 'Воспроизвести',
+    videoPause: 'Пауза',
   },
   ar: {
     saveReload: 'أعد التحميل للحفظ',
@@ -231,6 +267,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'ملف MP3 جاهز.',
     mp3Failed: 'تعذّرت قراءة الصوت. تأكد من تفعيل مستخرج MP3 ومنح الإذن.',
     downloadPermission: 'يحتاج IGFocus إلى إذن إدارة التنزيلات لحفظ الملفات.',
+    videoSeek: 'التقديم أو الإرجاع',
+    videoSpeed: 'سرعة التشغيل',
+    videoPlay: 'تشغيل',
+    videoPause: 'إيقاف مؤقت',
   },
   hi: {
     saveReload: 'सेव करने के लिए रीलोड करें',
@@ -254,6 +294,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 तैयार है।',
     mp3Failed: 'यह ऑडियो पढ़ा नहीं जा सका। जाँचें कि MP3 एक्सट्रैक्टर चालू है और उसे अनुमति मिली है।',
     downloadPermission: 'फ़ाइलें सेव करने के लिए IGFocus को डाउनलोड मैनेज करने की अनुमति चाहिए।',
+    videoSeek: 'आगे-पीछे करें',
+    videoSpeed: 'प्लेबैक स्पीड',
+    videoPlay: 'चलाएँ',
+    videoPause: 'रोकें',
   },
   id: {
     saveReload: 'Muat ulang untuk menyimpan',
@@ -277,6 +321,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 siap.',
     mp3Failed: 'Audio itu tidak bisa dibaca. Pastikan ekstraktor MP3 aktif dan izinnya sudah diberikan.',
     downloadPermission: 'IGFocus perlu izin mengelola unduhan untuk menyimpan file.',
+    videoSeek: 'Geser posisi',
+    videoSpeed: 'Kecepatan putar',
+    videoPlay: 'Putar',
+    videoPause: 'Jeda',
   },
   zh: {
     saveReload: '刷新后即可保存',
@@ -300,6 +348,10 @@ const COPY: Record<LangCode, MediaText> = {
     mp3Done: 'MP3 已就绪。',
     mp3Failed: '无法读取该音频。请确认 MP3 提取器已开启并已授权。',
     downloadPermission: 'IGFocus 需要管理下载的权限才能保存文件。',
+    videoSeek: '拖动进度',
+    videoSpeed: '播放速度',
+    videoPlay: '播放',
+    videoPause: '暂停',
   },
 };
 

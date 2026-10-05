@@ -234,6 +234,23 @@ console.log('\nthe pause takes the hiding down, and only the hiding');
   check(p.card() === null, 'switching IGFocus off removes the card');
 }
 
+{
+  const p = await page({ url: EXPLORE, settings: { disableExplore: true }, body: grid });
+  const note = () => [...p.window.document.querySelectorAll('#igf-notes .igf-note-text')].at(-1)?.textContent ?? '';
+  p.window.document.hasFocus = () => true;
+  await p.storage.pausedUntilItem.setValue(Date.now() + 15 * 60_000);
+  await p.settle();
+  check(note() === 'IGFocus paused for 15 minutes', 'the keyboard shortcut’s pause says so on the page', ` (${note()})`);
+  await p.storage.pausedUntilItem.setValue(0);
+  await p.settle();
+  check(note() === 'IGFocus is back on', 'and so does resuming');
+  p.window.document.querySelectorAll('#igf-notes .igf-note').forEach((n) => n.remove());
+  p.window.document.hasFocus = () => false;
+  await p.storage.pausedUntilItem.setValue(Date.now() + 15 * 60_000);
+  await p.settle();
+  check(note() === '', 'a pause from the popup, which has the focus, adds no note');
+}
+
 console.log('\nthe first visit');
 
 const pick = (p, goal) => p.card()?.querySelector(`button.igf-first-goal[data-goal="${goal}"]`)?.click();

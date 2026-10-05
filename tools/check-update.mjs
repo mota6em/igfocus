@@ -9,7 +9,7 @@ const bundle = await build({
   format: 'esm',
   platform: 'node',
 });
-const { UPDATE_PAGE, isNewRelease, updatePage } = await import(
+const { BYE_PAGE, UPDATE_PAGE, byePage, isNewRelease, updatePage } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
 );
 
@@ -56,6 +56,17 @@ check(isNewRelease('1.9.0', '1.10.0') === true, '1.10 comes after 1.9, not befor
     updatePage({ ...base, current: pkg.version, previous: `${major}.${Number(minor) - 1}.0` }) !== null,
     `this build (${pkg.version}) announces itself to people on the release before it`,
   );
+}
+
+console.log('\nthe page removal opens');
+{
+  const url = new URL(byePage('de', '1.5.0', false));
+  check(url.origin + url.pathname === BYE_PAGE && BYE_PAGE.startsWith('https://motasem.dev/'), 'removing IGFocus opens motasem.dev/igfocus/bye');
+  check(url.searchParams.get('lang') === 'de' && url.searchParams.get('v') === '1.5.0', 'with the language and the version, and nothing else', ` (${url.search})`);
+  check([...url.searchParams.keys()].length === 2, '(two parameters)');
+  check(new URL(byePage('<x>', '1.5.0', false)).searchParams.get('lang') === 'en', 'a language that is not one falls back to English');
+  check(byePage('en', '1.5.0', true) === '', 'an unpacked copy opens nothing when removed');
+  check(byePage('en', '1.5.0', false).length < 1023, 'short enough for Chrome (1023 characters)');
 }
 
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} check(s) failed`);

@@ -23,6 +23,9 @@ const state = (globalThis.__igfState ??= {
   daily: {},
   recapWeek: '',
   achievements: {},
+  videoRate: 1,
+  health: {},
+  healthDismissed: {},
 });
 
 function item(key, empty) {
@@ -60,10 +63,16 @@ export const totalsItem = item('totals', {});
 export const unlocksItem = item('achievements', {});
 export const recapWeekItem = item('recapWeek', '');
 export const streakNotedItem = item('streakNoted', '');
+export const videoRateItem = item('videoRate', 1);
+export const healthItem = item('health', {});
+export const healthDismissedItem = item('healthDismissed', {});
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {
   enabledItem,
+  videoRateItem,
+  healthItem,
+  healthDismissedItem,
   settingsItem,
   langItem,
   dmDraftItem,

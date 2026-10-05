@@ -22,9 +22,11 @@ import {
 } from '@/src/config/stats';
 import { detectLang } from '@/src/lib/i18n';
 import { DEFAULT_SETTINGS, FEATURES } from '@/src/config/features';
-import { updatePage } from '@/src/config/update';
+import { byePage, updatePage } from '@/src/config/update';
+import { PAUSE_MS } from '@/src/config/quiet-copy';
 import {
   announcedItem,
+  pausedUntilItem,
   autoLikeStatsItem,
   dailyItem,
   enabledItem,
@@ -46,6 +48,7 @@ import {
   FOCUS_TICK,
   MEDIA_SAVE,
   OPEN_ONBOARDING,
+  TOGGLE_PAUSE,
   OPEN_POPUP,
   PARTNER_AVATAR,
   STATS_ADD,
@@ -98,6 +101,11 @@ export default defineBackground(() => {
     }
   });
   browser.runtime.onStartup.addListener(() => void syncGhostRules());
+  void syncBye();
+  browser.commands?.onCommand.addListener((command) => {
+    if (command === TOGGLE_PAUSE) void togglePause();
+  });
+  langItem.watch(() => void syncBye());
   enabledItem.watch(() => void syncGhostRules());
   settingsItem.watch(() => void syncGhostRules());
   browser.tabs.onUpdated.addListener((tabId, info) => {
@@ -124,15 +132,31 @@ async function reoffer() {
   if (untouched) await firstRunDoneItem.setValue(false);
 }
 
+function isDevelopment(): Promise<boolean> {
+  return (
+    browser.management
+      ?.getSelf?.()
+      .then((self) => self.installType === 'development')
+      .catch(() => false) ?? Promise.resolve(false)
+  );
+}
+
+async function togglePause() {
+  const until = await pausedUntilItem.getValue();
+  await pausedUntilItem.setValue(until > Date.now() ? 0 : Date.now() + PAUSE_MS);
+}
+
+async function syncBye() {
+  const [lang, development] = await Promise.all([langItem.getValue(), isDevelopment()]);
+  await browser.runtime.setUninstallURL?.(byePage(lang, browser.runtime.getManifest().version, development)).catch(() => undefined);
+}
+
 async function announce(previous: string | undefined) {
   const current = browser.runtime.getManifest().version;
   const [announced, lang, development] = await Promise.all([
     announcedItem.getValue(),
     langItem.getValue(),
-    browser.management
-      ?.getSelf?.()
-      .then((self) => self.installType === 'development')
-      .catch(() => false) ?? Promise.resolve(false),
+    isDevelopment(),
   ]);
   const url = updatePage({ previous, current, announced, lang, development });
   if (!url) return;

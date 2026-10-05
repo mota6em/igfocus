@@ -34,7 +34,9 @@
     "check:stats": "node tools/check-stats.mjs",
     "check:feed": "node tools/check-feed.mjs",
     "check:update": "node tools/check-update.mjs",
-    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:marks && npm run check:support && npm run check:autolike && npm run check:unsend && npm run check:unsend:ui && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:focus && npm run check:focus:ui && npm run check:modes && npm run check:quiet && npm run check:feed && npm run check:update && npm run check:stats && npm run check:mp3 && npm run check:chat && npm run check:chat:ui && npm run check:archive && npm run check:locales",
+    "check:video": "node tools/check-video.mjs",
+    "check:health": "node tools/check-health.mjs",
+    "check": "npm run compile && npm run check:ghost && npm run check:ghost:runtime && npm run check:marks && npm run check:support && npm run check:autolike && npm run check:unsend && npm run check:unsend:ui && npm run check:media && npm run check:media:runtime && npm run check:media:ui && npm run check:focus && npm run check:focus:ui && npm run check:modes && npm run check:quiet && npm run check:feed && npm run check:update && npm run check:video && npm run check:health && npm run check:stats && npm run check:mp3 && npm run check:chat && npm run check:chat:ui && npm run check:archive && npm run check:locales",
     "locales": "node tools/gen-locales.mjs",
     "postinstall": "wxt prepare"
   },

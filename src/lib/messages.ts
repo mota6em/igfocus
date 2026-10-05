@@ -12,6 +12,7 @@ export const FOCUS_TICK = 'igfocus:focus:tick';
 export const STATS_ADD = 'igfocus:stats:add';
 export const STATS_CHECK = 'igfocus:stats:check';
 export const OPEN_ONBOARDING = 'igfocus:onboarding';
+export const TOGGLE_PAUSE = 'toggle-pause';
 
 export interface ClaimMessage {
   type: typeof AUTOLIKE_CLAIM;

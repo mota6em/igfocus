@@ -1,6 +1,9 @@
 // Opens motasem.dev/igfocus/new-update once per new major.minor release.
 
 export const UPDATE_PAGE = 'https://motasem.dev/igfocus/new-update';
+export const BYE_PAGE = 'https://motasem.dev/igfocus/bye';
+
+const langOf = (lang: string) => (/^[a-z]{2}$/.test(lang) ? lang : 'en');
 
 /** "1.5.2" → [1, 5]; anything else → null. */
 function release(version: string | undefined): [number, number] | null {
@@ -34,6 +37,12 @@ export function updatePage({
   if (!isNewRelease(previous, current)) return null;
   const now = release(current)!;
   if (release(announced)?.join('.') === now.join('.')) return null;
-  const params = new URLSearchParams({ lang: /^[a-z]{2}$/.test(lang) ? lang : 'en', v: current });
+  const params = new URLSearchParams({ lang: langOf(lang), v: current });
   return `${UPDATE_PAGE}?${params.toString()}`;
+}
+
+/** The page Chrome opens when IGFocus is removed; empty (none) for an unpacked copy. */
+export function byePage(lang: string, version: string, development: boolean): string {
+  if (development) return '';
+  return `${BYE_PAGE}?${new URLSearchParams({ lang: langOf(lang), v: version }).toString()}`;
 }

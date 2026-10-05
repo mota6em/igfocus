@@ -5,6 +5,7 @@ import { UNSEND_AVAILABLE, UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from './chat';
 import { FOCUS_ACTION, FOCUS_COUNTER, FOCUS_LIMIT, FOCUS_MASTER } from './focus';
+import { VIDEO_CONTROLS } from './video';
 
 export type CategoryId =
   | 'focus'
@@ -320,6 +321,15 @@ export const FEATURES: Feature[] = [
       'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded. Currently under patch: the reader is being rebuilt against Instagram’s current Direct payloads, and the switch is locked until it is reliable.',
     experimental: true,
     comingSoon: !EXPORT_AVAILABLE,
+  },
+  {
+    id: VIDEO_CONTROLS,
+    type: 'toggle',
+    default: true,
+    category: 'media',
+    label: 'Video controls',
+    description:
+      'Hover a video or Reel for a seek bar, its length and a speed button. ← and → skip 5 seconds, and the speed you pick stays for the next video.',
   },
   {
     id: MEDIA_DOWNLOAD,

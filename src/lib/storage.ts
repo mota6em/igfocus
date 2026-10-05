@@ -1,3 +1,4 @@
+import type { Health } from '@/src/config/health';
 import { storage } from 'wxt/storage';
 import { DEFAULT_SETTINGS, type Settings } from '@/src/config/features';
 import { SECTIONS } from '@/src/config/sections';
@@ -79,6 +80,18 @@ export const reofferedItem = storage.defineItem<boolean>('local:reoffered', {
 /** The last release whose what's-new page was opened (src/config/update.ts). */
 export const announcedItem = storage.defineItem<string>('local:announced', {
   fallback: '',
+});
+
+/** The speed the video bar was last set to, kept for every video after it. */
+export const videoRateItem = storage.defineItem<number>('local:videoRate', {
+  fallback: 1,
+});
+
+/** Switches whose page no longer matches them (src/config/health.ts). */
+export const healthItem = storage.defineItem<Health>('local:health', { fallback: {} });
+/** Health warnings waved away, as feature → the version it was waved away on. */
+export const healthDismissedItem = storage.defineItem<Record<string, string>>('local:healthDismissed', {
+  fallback: {},
 });
 export const autoLikeStatsItem = storage.defineItem<AutoLikeStats>('local:autoLikeStats', {
   fallback: EMPTY_STATS,

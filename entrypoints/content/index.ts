@@ -4,6 +4,7 @@ import {
   enabledItem,
   firstRunDoneItem,
   focusDaysItem,
+  healthItem,
   langItem,
   pausedUntilItem,
   recapWeekItem,
@@ -33,6 +34,7 @@ import { EXPORT_AVAILABLE, EXPORT_MASTER } from '@/src/config/chat';
 import { PAUSE_MS, quietCopy, quietText, type QuietPage } from '@/src/config/quiet-copy';
 import { pageDirOf, say, type PageText } from '@/src/config/page-copy';
 import { achievementTitle } from '@/src/config/achievement-copy';
+import { HEALTH_DELAY_MS, homeVerdict, nextHealth } from '@/src/config/health';
 import {
   ACHIEVEMENT_BY_ID,
   GHOST_KINDS,
@@ -947,6 +949,41 @@ export default defineContentScript({
       redirectIfNeeded(true);
       runPasses();
       stats.touch();
+      scheduleHealth();
+    }
+
+    let healthTimer = 0;
+    function scheduleHealth() {
+      clearTimeout(healthTimer);
+      if (location.pathname === '/') healthTimer = window.setTimeout(lookAtHome, HEALTH_DELAY_MS);
+    }
+
+    /* Once Home has settled: did the feed switch find the feed, and leave the stories? */
+    function lookAtHome() {
+      const main = document.querySelector('main');
+      if (!main || location.pathname !== '/' || !active() || document.visibilityState !== 'visible') return;
+      const shown = (el: Element) => el.getBoundingClientRect().height > 0;
+      const articles = Array.from(main.querySelectorAll('article'));
+      const tray = trayParts(main);
+      const verdict = homeVerdict({
+        feedOn: settings.disableFeed === true,
+        storiesOn: settings.hideStoriesHome === true || settings.disableStoriesEverywhere === true,
+        articles: articles.length,
+        shownArticles: articles.filter(shown).length,
+        mainHeight: main.scrollHeight,
+        viewport: window.innerHeight,
+        trayFound: tray.length > 0,
+        trayShown: tray.some(shown),
+      });
+      if (verdict === null) return;
+      const version = browser.runtime?.getManifest?.().version ?? '';
+      void healthItem
+        .getValue()
+        .then((health) => {
+          const next = nextHealth(health ?? {}, 'disableFeed', verdict, version);
+          if (JSON.stringify(next) !== JSON.stringify(health)) return healthItem.setValue(next);
+        })
+        .catch(() => undefined);
     }
 
     function patchHistory() {
@@ -1138,6 +1175,7 @@ export default defineContentScript({
     redirectIfNeeded(false);
     patchHistory();
     blockStoryOpeners();
+    scheduleHealth();
 
     new MutationObserver(scan).observe(document.documentElement, {
       childList: true,
@@ -1195,7 +1233,12 @@ export default defineContentScript({
       if (reload) location.reload();
     });
     pausedUntilItem.watch((value) => {
+      const wasPaused = paused();
       pausedUntil = value ?? 0;
+      // The popup takes focus when its button is used; the keyboard shortcut leaves it here.
+      if (enabled && document.hasFocus() && wasPaused !== paused()) {
+        showNote({ kind: 'win', icon: paused() ? '⏸️' : '▶️', text: say(lang, paused() ? 'pausedNote' : 'resumedNote'), lang });
+      }
       armPauseTimer();
       onSettingsChanged();
     });

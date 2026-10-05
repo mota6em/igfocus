@@ -10,6 +10,12 @@ export default defineConfig({
     permissions: ['storage', 'declarativeNetRequestWithHostAccess'],
     host_permissions: ['*://*.instagram.com/*'],
     action: { default_title: '__MSG_extShortName__' },
+    commands: {
+      'toggle-pause': {
+        suggested_key: { default: 'Alt+Shift+Q' },
+        description: 'Pause IGFocus for 15 minutes, or resume it',
+      },
+    },
     web_accessible_resources: [
       { resources: ['mp3-encoder.js'], matches: ['*://*.instagram.com/*'] },
     ],
