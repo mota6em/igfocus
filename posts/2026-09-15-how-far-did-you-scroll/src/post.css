@@ -1,0 +1,159 @@
+:root {
+  --ground: #0b0b10;
+  --ink: #f5f3ee;
+  --ink-2: rgba(245, 243, 238, 0.64);
+  --ink-3: rgba(245, 243, 238, 0.38);
+  --tape: #f6c443;
+  --tape-deep: #d9a624;
+  --tape-ink: #1b1500;
+  --steel: #6b6b78;
+  --steel-deep: #3a3a45;
+  --shape: #2d2742;
+  --violet: #7c3aed;
+  --display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --text: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --tape-font: 'Bahnschrift', 'Segoe UI Variable Display', sans-serif;
+  --tape-w: 168px;
+  --pad: 84px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1350px; overflow: hidden; }
+body {
+  position: relative;
+  font-family: var(--text);
+  color: var(--ink);
+  background:
+    radial-gradient(70% 45% at 0% 100%, rgba(124, 58, 237, 0.16), transparent 70%),
+    var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tape {
+  position: absolute;
+  top: 0; right: 0;
+  width: var(--tape-w);
+  height: 100%;
+  background: linear-gradient(90deg, var(--tape-deep) 0, var(--tape) 14px, var(--tape) 100%);
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.55);
+}
+.tape svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tape .tick { stroke: var(--tape-ink); stroke-linecap: butt; }
+.tape .end { fill: var(--steel-deep); }
+.tape .num {
+  font-family: var(--tape-font);
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: 46px;
+  fill: var(--tape-ink);
+  dominant-baseline: middle;
+}
+.tape .num.wide { font-size: 40px; }
+.tape .num.last { font-size: 64px; }
+.tape .unit { font-size: 26px; font-weight: 600; }
+.tape.fades::after {
+  content: '';
+  position: absolute;
+  left: -40px; right: 0; top: 0;
+  height: 420px;
+  background: linear-gradient(180deg, var(--ground) 8%, transparent);
+}
+.tape.cut { top: auto; bottom: 0; }
+.tape.cut::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: -14px;
+  height: 14px;
+  background: linear-gradient(180deg, var(--steel), var(--steel-deep));
+  border-radius: 6px 6px 0 0;
+}
+
+.leader {
+  position: absolute;
+  left: var(--pad);
+  right: calc(var(--tape-w) - 8px);
+  height: 0;
+  border-top: 3px dashed var(--tape);
+  opacity: 0.85;
+}
+.leader::after {
+  content: '';
+  position: absolute;
+  right: -2px; top: -9px;
+  width: 0; height: 0;
+  border-left: 18px solid var(--tape);
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+
+.ground {
+  position: absolute;
+  left: 0; right: var(--tape-w);
+  height: 0;
+  border-top: 2px solid rgba(245, 243, 238, 0.14);
+}
+.bldg { position: absolute; display: block; fill: var(--shape); overflow: visible; }
+.bldg.lit { fill: #3d3556; }
+
+.copy {
+  position: absolute;
+  left: var(--pad);
+  right: calc(var(--tape-w) + 64px);
+}
+.copy.wide { right: var(--pad); }
+h1 {
+  margin: 0;
+  font: 800 108px/1.02 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h1 em, p em { font-style: normal; color: var(--tape); }
+h1.mid { font-size: 88px; }
+h1.small { font-size: 68px; letter-spacing: -0.03em; }
+p.sub {
+  margin: 36px 0 0;
+  font: 400 42px/1.3 var(--text);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+p.sub strong { color: var(--ink); font-weight: 600; }
+p.sub + p.sub { margin-top: 22px; }
+
+.big {
+  font-family: var(--tape-font);
+  font-weight: 700;
+  font-stretch: 75%;
+  font-size: 260px;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--tape);
+}
+.big small { font-size: 0.42em; font-weight: 600; margin-left: 0.06em; }
+
+.note {
+  position: absolute;
+  font: 600 27px/1.2 var(--text);
+  color: var(--tape);
+}
+
+.who {
+  position: absolute;
+  left: var(--pad);
+  bottom: 60px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 600 28px/1 var(--text);
+  color: var(--ink-3);
+  letter-spacing: 0.01em;
+}
+.who svg { width: 44px; height: 44px; }
+
+.swipe {
+  position: absolute;
+  right: calc(var(--tape-w) + 64px);
+  bottom: 68px;
+  font: 600 26px/1 var(--text);
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
