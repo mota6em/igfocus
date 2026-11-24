@@ -30,7 +30,7 @@ export const SHORT_NAME_LIMIT = 12;
 export const BRAND = 'IGFocus';
 
 /**
- * What follows "IGFocus — ". Every one of them names Instagram in Latin
+ * What follows "IGFocus – ". Every one of them names Instagram in Latin
  * script, because that is what people type into the store's search box in
  * every alphabet — and where a language has its own everyday name for the
  * site (インスタ, 인스타, ins, IG), that goes in too, because that is what
@@ -47,40 +47,40 @@ export const BRAND = 'IGFocus';
  * ship.
  */
 export const NAME_SUFFIX = {
-  en: 'Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time',
-  es: 'Instagram sin distracciones, Modo Fantasma, descargar historias',
-  pt_BR: 'Instagram sem distrações, Modo Fantasma, baixar stories e fotos',
-  pt_PT: 'Instagram sem distrações, Modo Fantasma, descarregar stories',
-  fr: 'Instagram sans distractions, Mode Fantôme, télécharger stories',
-  de: 'Instagram ohne Ablenkung, Geistmodus, Story-Saver, Bildschirmzeit',
-  it: 'Instagram senza distrazioni, Modo Fantasma, scarica storie, tempo',
-  nl: 'Instagram zonder afleiding, Stories anoniem bekijken & downloaden',
-  tr: 'Dikkat dağıtmayan Instagram, Hayalet Mod, gizli izle, story indir',
-  ru: 'Instagram без отвлечений, невидимка (анонимно), скачать истории',
-  uk: 'Instagram без відволікань, режим-невидимка, завантаження історій',
-  pl: 'Instagram bez rozpraszaczy, tryb ducha, pobieranie relacji, czas',
-  cs: 'Instagram bez rozptýlení, režim ducha, anonymně, stažení stories',
-  ro: 'Instagram fără distrageri, Mod Fantomă anonim, descărcare stories',
-  hu: 'Zavartalan Instagram, Szellem mód, story letöltés, képernyőidő',
-  el: 'Instagram χωρίς περισπασμούς, Λειτουργία Φάντασμα, λήψη stories',
-  sv: 'Instagram utan distraktion, spökläge, ladda ner stories, skärmtid',
-  da: 'Instagram uden forstyrrelser, spøgelsestilstand, hent stories',
-  nb: 'Instagram uten distraksjoner, spøkelsesmodus, last ned historier',
-  fi: 'Instagram ilman häiriöitä, haamutila, lataa tarinat, ruutuaika',
-  ar: 'Instagram بلا تشتيت، وضع الشبح، تنزيل القصص (ستوري)، وقت الشاشة',
-  he: 'Instagram ללא הסחות, מצב רפאים אנונימי, הורדת סטוריז, זמן מסך',
-  fa: 'Instagram بدون حواس‌پرتی، حالت شبح، دانلود استوری و زمان صفحه',
-  hi: 'Instagram बिना भटकाव, घोस्ट मोड, स्टोरी डाउनलोड, स्क्रीन टाइम',
-  bn: 'মনোযোগী Instagram, ঘোস্ট মোড, স্টোরি ডাউনলোড, স্ক্রিন টাইম',
-  id: 'Instagram tanpa gangguan, Mode Hantu, unduh Stories, waktu layar',
-  ms: 'Instagram tanpa gangguan, Mod Hantu, simpan Stories, masa skrin',
-  vi: 'Instagram không xao nhãng, Chế độ Ẩn danh, tải story và ảnh',
-  th: 'Instagram ไม่รบกวนสมาธิ โหมดล่องหน ดาวน์โหลดสตอรี่ เวลาหน้าจอ',
-  ja: '集中できるInstagram（インスタ）・足跡なしゴーストモード・ストーリー保存・既読つけない・フィード非表示・スクリーンタイム',
-  ko: '방해 없는 Instagram(인스타), 고스트 모드(스토리 몰래 보기), 스토리 다운로드, 피드 숨기기, 스크린 타임',
-  zh_CN: '无干扰的 Instagram（ins）、隐藏信息流与 Reels、幽灵模式（匿名看快拍）、快拍与视频下载、私信免已读、使用时间限制',
-  zh_TW: '無干擾的 Instagram（IG）、隱藏動態與 Reels、幽靈模式（匿名看限動）、限動與影片下載、私訊免已讀、使用時間限制',
-  sw: 'Instagram tulivu, Hali ya Kivuli, pakua hadithi, muda wa skrini',
+  en: 'Instagram Focus Mode, Ghost Mode & More',
+  es: 'Modo Enfoque para Instagram, Modo Fantasma y más',
+  pt_BR: 'Modo Foco para Instagram, Modo Fantasma e mais',
+  pt_PT: 'Modo Foco para Instagram, Modo Fantasma e mais',
+  fr: 'Mode Focus pour Instagram, Mode Fantôme et plus',
+  de: 'Fokusmodus für Instagram, Geistmodus & mehr',
+  it: 'Modalità Focus per Instagram, Modo Fantasma e altro',
+  nl: 'Focusmodus voor Instagram, Spookmodus & meer',
+  tr: 'Instagram Odak Modu, Hayalet Mod ve Fazlası',
+  ru: 'Режим фокуса для Instagram, режим невидимки и другое',
+  uk: 'Режим фокусу для Instagram, режим-невидимка та інше',
+  pl: 'Tryb skupienia dla Instagrama, tryb ducha i więcej',
+  cs: 'Režim soustředění pro Instagram, režim ducha a další',
+  ro: 'Mod Concentrare pentru Instagram, Mod Fantomă și altele',
+  hu: 'Instagram fókusz mód, Szellem mód és még több',
+  el: 'Λειτουργία Εστίασης για Instagram, Λειτουργία Φάντασμα & άλλα',
+  sv: 'Fokusläge för Instagram, spökläge med mera',
+  da: 'Fokustilstand til Instagram, spøgelsestilstand og mere',
+  nb: 'Fokusmodus for Instagram, spøkelsesmodus og mer',
+  fi: 'Instagramin keskittymistila, haamutila ja muuta',
+  ar: 'وضع التركيز لـ Instagram، وضع الشبح والمزيد',
+  he: 'מצב מיקוד ל-Instagram, מצב רפאים ועוד',
+  fa: 'حالت تمرکز برای Instagram، حالت شبح و بیشتر',
+  hi: 'Instagram फ़ोकस मोड, घोस्ट मोड और भी बहुत कुछ',
+  bn: 'Instagram ফোকাস মোড, ঘোস্ট মোড এবং আরও',
+  id: 'Mode Fokus Instagram, Mode Hantu & Lainnya',
+  ms: 'Mod Fokus Instagram, Mod Hantu & Lagi',
+  vi: 'Chế độ Tập trung cho Instagram, Chế độ Ẩn danh & hơn thế',
+  th: 'โหมดโฟกัส Instagram โหมดล่องหน และอื่นๆ',
+  ja: 'Instagram（インスタ）集中モード・ゴーストモードほか',
+  ko: 'Instagram(인스타) 집중 모드, 고스트 모드 외',
+  zh_CN: 'Instagram（ins）专注模式、幽灵模式等',
+  zh_TW: 'Instagram（IG）專注模式、幽靈模式等',
+  sw: 'Hali ya Umakini ya Instagram, Hali ya Kivuli na Zaidi',
 };
 
 /**
@@ -130,7 +130,7 @@ export const LOCALES = Object.keys(NAME_SUFFIX);
 
 export function messagesFor(locale) {
   return {
-    extName: { message: `${BRAND} — ${NAME_SUFFIX[locale]}` },
+    extName: { message: `${BRAND} – ${NAME_SUFFIX[locale]}` },
     extShortName: { message: BRAND },
     extDescription: { message: DESCRIPTION[locale] ?? DESCRIPTION.en },
   };

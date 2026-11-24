@@ -7,7 +7,7 @@ Form: https://support.google.com/chrome_webstore/contact/one_stop_support
 
 | Field | Value |
 | --- | --- |
-| Item name | IGFocus — Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time |
+| Item name | IGFocus – Instagram Focus Mode, Ghost Mode & More |
 | Item ID | pbebpecodjdihghkhpeeokidjjdbhafp |
 | Store URL | https://chromewebstore.google.com/detail/pbebpecodjdihghkhpeeokidjjdbhafp |
 | Developer account | mota6em@gmail.com |

@@ -32,7 +32,7 @@ Come from the package — `__MSG_extName__` and `__MSG_extDescription__` — in
 the visitor's language. Nothing to paste. English:
 
 ```
-IGFocus — Distraction-Free Instagram, Ghost Mode, Story Saver, Screen Time
+IGFocus – Instagram Focus Mode, Ghost Mode & More
 Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without "Seen", daily time limit, download photos & videos.
 ```
 
