@@ -405,10 +405,6 @@ export default defineContentScript({
       okBody: OK_BODY,
       maxScan: MAX_SCAN,
     };
-    function needsWorkerShim(): boolean {
-      return !configured || active.has('blockDmSeen') || active.has('blockStorySeen');
-    }
-
     function isModuleWorker(options: unknown): boolean {
       return (
         typeof options === 'object' &&
@@ -437,17 +433,16 @@ export default defineContentScript({
     };
 
     function wrapWorkerConstructor(Native: AnyWorkerCtor): AnyWorkerCtor {
+      // Every worker gets the shim, Ghost Mode on or off: it listens on the
+      // channel, so switching Ghost Mode on later covers workers already running.
       const patched = function (this: unknown, script: string | URL, options?: unknown) {
-        if (needsWorkerShim()) {
-          const module = isModuleWorker(options);
-          const url = shimUrl(script, module);
-          if (url) {
-            try {
-              return new Native(url, options);
-            } catch {
-            } finally {
-              setTimeout(() => URL.revokeObjectURL(url), 60_000);
-            }
+        const url = shimUrl(script, isModuleWorker(options));
+        if (url) {
+          try {
+            return new Native(url, options);
+          } catch {
+          } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
           }
         }
         return new Native(script, options);

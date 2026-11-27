@@ -48,6 +48,9 @@ html.igf-on.igf-disableReels.igf-page-reels main {
   visibility: hidden !important;
 }
 
+/* The tray itself goes by CSS the moment it is drawn; the mark then takes its wrapper. */
+html.igf-on.igf-page-home.igf-hideStoriesHome main [data-pagelet='story_tray'],
+html.igf-on.igf-disableStoriesEverywhere main [data-pagelet='story_tray'],
 html.igf-on.igf-page-home.igf-hideStoriesHome .igf-story-tray,
 html.igf-on.igf-disableStoriesEverywhere .igf-story-tray {
   display: none !important;

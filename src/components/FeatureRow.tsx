@@ -91,15 +91,6 @@ export function FeatureRow({ feature, value, onChange, lang, gated }: FeatureRow
             {t(lang, 'experimental')}
           </span>
         ) : null}
-        {/* This one takes the page with it. Better said here than discovered. */}
-        {feature.reloadOnEnable ? (
-          <span
-            title={t(lang, 'reloadsHint')}
-            className="t-meta shrink-0 rounded border border-line px-1 py-[1px] leading-[14px]"
-          >
-            {t(lang, 'reloads')}
-          </span>
-        ) : null}
         {feature.description ? <InfoTip id={tipId} text={feature.description} /> : null}
       </span>
       {control}

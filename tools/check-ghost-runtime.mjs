@@ -312,9 +312,44 @@ arm([]);
 await fetchCase('story seen', GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'), false);
 xhrCase('thread seen', 'https://www.instagram.com/api/v1/direct_v2/threads/1/items/2/seen/', '', false);
 frameCase('typing indicator', frame('0/ig_realtime_sub {"topic":"typing_activity"}'), false);
+
+/* A worker started while Ghost Mode is off is still wrapped, doing nothing, so
+   switching Ghost Mode on later covers it without reloading Instagram. */
 log.workers.length = 0;
 new window.SharedWorker(BUNDLE_URL);
-check(!log.workers[0].url.startsWith('blob:'), "SharedWorker gets Instagram's own constructor back");
+const lateUrl = log.workers[0].url;
+check(lateUrl.startsWith('blob:'), 'a SharedWorker started with Ghost Mode off is wrapped all the same');
+const lateSource = blobs.has(lateUrl) ? await blobs.get(lateUrl).text() : '';
+check(lateSource.includes(`importScripts(${JSON.stringify(BUNDLE_URL)})`), "and still loads Instagram's own bundle");
+const lateLog = [];
+const lateChannels = [];
+const late = {
+  fetch: (input) => {
+    lateLog.push(typeof input === 'string' ? input : input.url);
+    return Promise.resolve(new Response('REAL'));
+  },
+  Response, Request, TextDecoder, URLSearchParams, ArrayBuffer, Uint8Array,
+  JSON, Object, Promise, Array, String, Number, Math, RegExp, Boolean, Error, console,
+  BroadcastChannel: class { constructor() { lateChannels.push(this); } postMessage() {} close() {} },
+  importScripts: () => {},
+};
+late.self = late;
+late.globalThis = late;
+vm.createContext(late);
+vm.runInContext(lateSource, late);
+async function lateCase(label, shouldBlock) {
+  lateLog.length = 0;
+  const text = await (await late.fetch(GQL, post('fb_api_req_friendly_name=useIGDMarkThreadAsReadValidationMutation'))).text();
+  const blocked = text === OK && lateLog.length === 0;
+  check(blocked === shouldBlock, label, ` → ${blocked ? 'blocked' : 'passed through'}`);
+}
+await lateCase('Ghost Mode off: its read receipt passes through untouched', false);
+arm(ALL);
+for (const channel of lateChannels) channel.onmessage?.({ data: { signals: ALL } });
+await lateCase('Ghost Mode switched on afterwards: the same worker now stops it', true);
+arm([]);
+for (const channel of lateChannels) channel.onmessage?.({ data: { signals: [] } });
+await lateCase('and switched off again: passes through', false);
 
 /* ── the page trying to talk its way out of it ───────────────────────────── */
 

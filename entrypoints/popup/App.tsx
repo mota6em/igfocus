@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_SETTINGS,
   FEATURES,
-  RELOAD_ON_ENABLE,
   isCounted,
   type Category,
   type FeatureValue,
@@ -165,9 +164,6 @@ export default function App() {
 
   function commitSettings(next: Settings) {
     setNotice('');
-    if (RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true)) {
-      setNotice(t(lang, 'reloadsHint'));
-    }
     setSettings(next);
     void settingsItem.setValue(next).then(checkAchievements);
     void firstRunDoneItem.setValue(true);

@@ -29,7 +29,6 @@ interface BaseFeature {
   category: CategoryId;
   description?: string;
   experimental?: boolean;
-  reloadOnEnable?: boolean;
   comingSoon?: boolean;
 }
 
@@ -182,8 +181,7 @@ export const FEATURES: Feature[] = [
     category: 'stories',
     label: 'Hide the Stories tray at home',
     description:
-      'Removes the Stories tray from the home page only. Stories stay reachable from profiles. Instagram reloads once so the tray never gets a chance to paint.',
-    reloadOnEnable: true,
+      'Removes the Stories tray from the home page only. Stories stay reachable from profiles.',
   },
   {
     id: 'disableStoriesEverywhere',
@@ -243,8 +241,7 @@ export const FEATURES: Feature[] = [
     category: 'messages',
     label: 'Open Instagram in the inbox',
     description:
-      'Opening instagram.com lands you in your inbox instead of the feed. Going home from there still works. Instagram reloads once so you land there immediately.',
-    reloadOnEnable: true,
+      'Opening instagram.com lands you in your inbox instead of the feed. Going home from there still works.',
   },
   {
     id: 'hideThreads',
@@ -261,8 +258,7 @@ export const FEATURES: Feature[] = [
     category: 'privacy',
     label: 'Ghost Mode',
     description:
-      'Stops Instagram reporting your activity back: story views, DM read receipts, typing indicators and live-viewer joins. Everything below is part of it. Instagram reloads once when you switch it on, so your inbox is covered from the first message.',
-    reloadOnEnable: true,
+      'Stops Instagram reporting your activity back: story views, DM read receipts, typing indicators and live-viewer joins. Everything below is part of it.',
   },
   {
     id: 'blockStorySeen',
@@ -481,9 +477,6 @@ export type Settings = Record<string, FeatureValue>;
 
 export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
   FEATURES.map((f) => [f.id, f.default]),
-);
-export const RELOAD_ON_ENABLE: string[] = FEATURES.filter((f) => f.reloadOnEnable).map(
-  (f) => f.id,
 );
 export function isActive(feature: Feature, value: FeatureValue | undefined): boolean {
   if (value === undefined) return false;

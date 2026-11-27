@@ -17,7 +17,6 @@ import { GHOST_BLOCKED, GHOST_CONFIG, GHOST_READY, activeGhostSignals } from '@/
 import {
   DEFAULT_SETTINGS,
   FEATURES,
-  RELOAD_ON_ENABLE,
   isCounted,
   type Settings,
 } from '@/src/config/features';
@@ -67,6 +66,7 @@ const MARK_SVG = `
  * harvester or disarm Ghost Mode by posting a message of its own.
  */
 const NONCE = pageNonce();
+const CLASS_CACHE = 'igfocus:classes';
 
 export default defineContentScript({
   matches: ['*://*.instagram.com/*'],
@@ -108,11 +108,18 @@ export default defineContentScript({
     function applyClasses() {
       const on = active();
       root.classList.toggle('igf-on', on);
+      const kept: string[] = on ? ['igf-on'] : [];
 
       for (const feature of FEATURES) {
         if (feature.type !== 'toggle') continue;
         if (feature.category === 'privacy') continue;
-        root.classList.toggle(`igf-${feature.id}`, on && settings[feature.id] === true);
+        const wanted = on && settings[feature.id] === true;
+        root.classList.toggle(`igf-${feature.id}`, wanted);
+        if (wanted) kept.push(`igf-${feature.id}`);
+      }
+      try {
+        localStorage.setItem(CLASS_CACHE, kept.join(' '));
+      } catch {
       }
 
       const font = on ? String(settings.fontOverride ?? '') : '';
@@ -127,9 +134,33 @@ export default defineContentScript({
       applyPageClass();
     }
 
+    /*
+     * Instagram's router changes the address the moment a link is clicked but
+     * keeps the old page on screen — Home still filling with posts — until the
+     * next one is ready, which on a slow load is seconds. So Home is Home for
+     * as long as the blocks it was drawn in are still the ones in <main>.
+     */
+    let homeParts = new Set<Element>();
+
+    function rememberHome() {
+      homeParts = new Set(document.querySelector('main')?.children ?? []);
+    }
+
+    function onHome(): boolean {
+      if (location.pathname === '/') return true;
+      if (homeParts.size === 0) return false;
+      const main = document.querySelector('main');
+      const left = main ? Array.from(main.children).filter((child) => homeParts.has(child)) : [];
+      if (left.length === 0) {
+        homeParts.clear();
+        return false;
+      }
+      return left.some((part) => part.querySelector('article, [data-pagelet="story_tray"], [role="feed"]') !== null);
+    }
+
     function applyPageClass() {
       const path = location.pathname;
-      root.classList.toggle('igf-page-home', path === '/');
+      root.classList.toggle('igf-page-home', onHome());
       root.classList.toggle('igf-page-explore', path.startsWith('/explore'));
       root.classList.toggle('igf-page-reels', path.startsWith('/reels'));
       root.classList.toggle('igf-page-direct', path.startsWith('/direct'));
@@ -171,7 +202,7 @@ export default defineContentScript({
 
     function countHiddenByCss() {
       if (!active()) return;
-      if (settings.disableFeed === true && location.pathname === '/') {
+      if (settings.disableFeed === true && onHome()) {
         countHidden(document.querySelectorAll('main article'));
       }
       if (settings.disableReels === true) {
@@ -216,7 +247,7 @@ export default defineContentScript({
     // On Home every <article> is a post (often with no <header>); elsewhere it has to prove it.
     function feedPosts(): HTMLElement[] {
       const articles = Array.from(document.querySelectorAll<HTMLElement>('main article'));
-      if (location.pathname === '/') return articles.filter((article) => postCodes(article).size <= 1);
+      if (onHome()) return articles.filter((article) => postCodes(article).size <= 1);
       return articles.filter(isSinglePost);
     }
 
@@ -256,7 +287,7 @@ export default defineContentScript({
     function markSuggestedRail() {
       const marks = new Set<Element>();
       const forRail = active() && settings.hideSuggestedRail === true;
-      const forFeed = active() && settings.disableFeed === true && location.pathname === '/';
+      const forFeed = active() && settings.disableFeed === true && onHome();
       if (!forRail && !forFeed) {
         setMarks('igf-suggested-rail', marks);
         return;
@@ -348,7 +379,7 @@ export default defineContentScript({
     }
 
     function markFeedColumn() {
-      if (!active() || settings.disableFeed !== true || location.pathname !== '/') {
+      if (!active() || settings.disableFeed !== true || !onHome()) {
         setMarks('igf-feed-column', new Set());
         return;
       }
@@ -393,7 +424,7 @@ export default defineContentScript({
     function markStoryTray() {
       const wanted =
         settings.hideStoriesHome === true || settings.disableStoriesEverywhere === true;
-      if (!active() || !wanted || location.pathname !== '/') {
+      if (!active() || !wanted || !onHome()) {
         setMarks('igf-story-tray', new Set());
         return;
       }
@@ -545,7 +576,15 @@ export default defineContentScript({
       setMarks('igf-comment-action', actions);
     }
 
-    let videoNeedsReload = false;
+    // A held video Instagram tries to start again is stopped before a frame plays.
+    document.addEventListener(
+      'play',
+      (event) => {
+        const video = event.target;
+        if (video instanceof HTMLVideoElement && active() && settings.blockVideos === true) video.pause();
+      },
+      true,
+    );
 
     function applyMedia() {
       const blockImages = active() && settings.blockImages === true;
@@ -571,16 +610,20 @@ export default defineContentScript({
         if (blockVideos) {
           if (!video.paused) video.pause();
           const src = video.currentSrc || video.src;
-          if (video.dataset.igfSrc === undefined && src) {
+          // A blob: stream Instagram built cannot be handed back once taken, so it is only held paused.
+          if (src.startsWith('blob:')) video.dataset.igfHeld = '';
+          else if (video.dataset.igfSrc === undefined && src) {
             video.dataset.igfSrc = src;
             video.removeAttribute('src');
             video.querySelectorAll('source').forEach((source) => source.remove());
             video.load();
           }
-        } else if (video.dataset.igfSrc !== undefined) {
-          if (video.dataset.igfSrc.startsWith('blob:')) videoNeedsReload = true;
-          else video.src = video.dataset.igfSrc;
-          delete video.dataset.igfSrc;
+        } else {
+          delete video.dataset.igfHeld;
+          if (video.dataset.igfSrc !== undefined) {
+            video.src = video.dataset.igfSrc;
+            delete video.dataset.igfSrc;
+          }
         }
       }
     }
@@ -676,6 +719,16 @@ export default defineContentScript({
       if (settings.disableStoriesEverywhere === true && location.pathname.startsWith('/stories/')) {
         location.replace('/');
       }
+    }
+
+    /*
+     * Switched on from Home: go to the inbox the way a click on Messages
+     * would, inside Instagram, instead of loading the whole site again.
+     */
+    function goToInbox() {
+      if (!active() || location.pathname !== '/') return;
+      const links = document.querySelectorAll<HTMLElement>('a[href^="/direct/inbox"]');
+      Array.from(links).find((link) => link.closest(`#${QUIET_ID}`) === null)?.click();
     }
 
     let scanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -924,6 +977,8 @@ export default defineContentScript({
     }
 
     function runPasses() {
+      if (location.pathname === '/') rememberHome();
+      applyPageClass();
       markPosts();
       markFeedColumn();
       markSuggestedPosts();
@@ -944,6 +999,12 @@ export default defineContentScript({
     let navigatedPath = location.pathname;
 
     function onNavigate() {
+      // Leaving Home: what is in <main> now is still Home. Any other move ends it.
+      if (navigatedPath === '/') {
+        if (homeParts.size === 0) rememberHome();
+      } else {
+        homeParts.clear();
+      }
       navigatedPath = location.pathname;
       applyPageClass();
       redirectIfNeeded(true);
@@ -1157,6 +1218,19 @@ export default defineContentScript({
       });
     }
 
+    /*
+     * Storage answers a beat after Instagram starts painting, long enough for
+     * the stories tray to flash. Last visit's switches go on at once and the
+     * real ones replace them the moment they arrive.
+     */
+    try {
+      const cached = localStorage.getItem(CLASS_CACHE) ?? '';
+      const classes = cached.split(' ').filter((name) => /^igf-[A-Za-z]+$/.test(name));
+      if (classes.length > 0) root.classList.add(...classes);
+      applyPageClass();
+    } catch {
+    }
+
     [enabled, settings, lang, pausedUntil, firstRunDone] = await Promise.all([
       enabledItem.getValue(),
       settingsItem.getValue().then(withDefaults),
@@ -1207,7 +1281,6 @@ export default defineContentScript({
       broadcastHarvest();
       runPasses();
       stats.touch();
-      if (videoNeedsReload) location.reload();
     }
 
     void unlocksItem.getValue().then((value) => {
@@ -1225,12 +1298,10 @@ export default defineContentScript({
 
     settingsItem.watch((value) => {
       const next = withDefaults(value);
-      const reload =
-        active() &&
-        RELOAD_ON_ENABLE.some((id) => settings[id] !== true && next[id] === true);
+      const toInbox = settings.jumpToDirect !== true && next.jumpToDirect === true;
       settings = next;
       onSettingsChanged();
-      if (reload) location.reload();
+      if (toInbox) goToInbox();
     });
     pausedUntilItem.watch((value) => {
       const wasPaused = paused();
