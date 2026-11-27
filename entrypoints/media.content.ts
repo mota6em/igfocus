@@ -1,4 +1,13 @@
-import { MAX_PAYLOAD, MEDIA_CHANNEL, MEDIA_READY, harvest, type MediaAsset } from '@/src/config/media';
+import {
+  AVATAR_CHANNEL,
+  MAX_PAYLOAD,
+  MEDIA_CHANNEL,
+  MEDIA_READY,
+  harvest,
+  harvestAvatars,
+  type MediaAsset,
+  type OwnedAvatar,
+} from '@/src/config/media';
 import {
   CHAT_CHANNEL,
   CHAT_READY,
@@ -23,6 +32,8 @@ export default defineContentScript({
 
   main() {
     const catalog: MediaAsset[] = [];
+    // Profile pictures at their real size, as Instagram's own answers carry them.
+    const avatars = new Map<string, OwnedAvatar>();
     const threads = new Map<string, ChatThread>();
 
     /*
@@ -44,7 +55,10 @@ export default defineContentScript({
     function configure(kinds: HarvestKind[]) {
       live = new Set(kinds);
       // Switched off means gone, not merely unread.
-      if (!armed('media')) catalog.length = 0;
+      if (!armed('media')) {
+        catalog.length = 0;
+        avatars.clear();
+      }
       if (!armed('chat')) threads.clear();
     }
 
@@ -56,6 +70,14 @@ export default defineContentScript({
           if (catalog.length > 2000) catalog.splice(0, catalog.length - 2000);
           window.postMessage({ source: MEDIA_CHANNEL, assets }, SAME_ORIGIN);
         }
+        const people = harvestAvatars(payload).filter((one) => {
+          const had = avatars.get(one.username);
+          if (had && had.width >= one.width) return false;
+          avatars.set(one.username, one);
+          return true;
+        });
+        if (avatars.size > 500) avatars.delete(avatars.keys().next().value as string);
+        if (people.length > 0) window.postMessage({ source: AVATAR_CHANNEL, avatars: people }, SAME_ORIGIN);
       }
 
       if (EXPORT_AVAILABLE && armed('chat')) {
@@ -149,6 +171,9 @@ export default defineContentScript({
 
       if (asked === MEDIA_READY && armed('media') && catalog.length > 0) {
         window.postMessage({ source: MEDIA_CHANNEL, assets: catalog }, SAME_ORIGIN);
+      }
+      if (asked === MEDIA_READY && armed('media') && avatars.size > 0) {
+        window.postMessage({ source: AVATAR_CHANNEL, avatars: [...avatars.values()] }, SAME_ORIGIN);
       }
       if (asked === CHAT_READY && armed('chat') && threads.size > 0) {
         window.postMessage({ source: CHAT_CHANNEL, threads: [...threads.values()] }, SAME_ORIGIN);

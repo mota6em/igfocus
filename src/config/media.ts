@@ -125,6 +125,118 @@ export function avatarUrl(url: string): string {
   }
 }
 
+/* Instagram's own web app id; its api/v1 answers nothing without it. */
+export const IG_APP_ID = '936619743392459';
+
+export const AVATAR_CHANNEL = 'igfocus:media:avatars';
+
+/* Instagram's Android app: the only client its users/{id}/info hands the original to. */
+export const IG_MOBILE_APP_ID = '567067343352427';
+export const IG_MOBILE_UA =
+  'Instagram 361.0.0.35.82 Android (34/14; 420dpi; 1080x2340; samsung; SM-S918B; dm3q; qcom; en_US; 674675155)';
+
+/** A profile picture and how many pixels wide it really is. */
+export interface AvatarFind {
+  url: string;
+  width: number;
+}
+
+/** One found in Instagram's own data, with whose it is. */
+export interface OwnedAvatar extends AvatarFind {
+  username: string;
+  id: string;
+}
+
+interface AvatarVersion {
+  url?: unknown;
+  width?: unknown;
+}
+
+/* The size Instagram signs into the address: `s320x320` in the path or in `stp`. */
+export function avatarSize(url: string): number {
+  const match = url.match(/(?:^|[/_=.-])[sp](\d{2,4})x\d{2,4}(?=[/_&.?-]|$)/);
+  return match ? Number(match[1]) : 0;
+}
+
+function find(url: unknown, stated: unknown, guess: number): AvatarFind | null {
+  if (typeof url !== 'string' || !isSavableUrl(url)) return null;
+  const width = typeof stated === 'number' && stated > 0 ? stated : avatarSize(url) || guess;
+  return { url, width };
+}
+
+/** The widest of several finds; ties go to the earlier one. */
+export function widestAvatar(...finds: (AvatarFind | null | undefined)[]): AvatarFind | null {
+  let best: AvatarFind | null = null;
+  for (const one of finds) if (one && one.url && (!best || one.width > best.width)) best = one;
+  return best;
+}
+
+/*
+ * The biggest profile picture in one Instagram user object, whichever shape it
+ * came in: `hd_profile_pic_url_info` is the original (up to 1080px; the profile
+ * page query and users/{id}/info carry it), `hd_profile_pic_versions` the
+ * scaled copies, `profile_pic_url_hd` the 320px one web_profile_info gives,
+ * and `profile_pic_url` the 150px thumbnail the page draws.
+ */
+export function avatarFromUser(user: unknown): AvatarFind | null {
+  if (!user || typeof user !== 'object') return null;
+  const u = user as Record<string, unknown>;
+  const info = (u.hd_profile_pic_url_info ?? null) as AvatarVersion | null;
+  const versions = Array.isArray(u.hd_profile_pic_versions) ? (u.hd_profile_pic_versions as AvatarVersion[]) : [];
+  return widestAvatar(
+    info ? find(info.url, info.width, 1080) : null,
+    ...versions.map((v) => find(v?.url, v?.width, 0)),
+    find(u.profile_pic_url_hd, null, 320),
+    find(u.profile_pic_url, null, 150),
+  );
+}
+
+/** Kept for callers that only want the address. */
+export function bestAvatar(profile: unknown, info: unknown): string {
+  return widestAvatar(avatarFromUser(info), avatarFromUser(profile))?.url ?? '';
+}
+
+function idOf(u: Record<string, unknown>): string {
+  for (const value of [u.pk, u.id, u.pk_id]) {
+    const text = typeof value === 'number' ? String(value) : value;
+    if (typeof text === 'string' && /^\d{1,25}$/.test(text)) return text;
+  }
+  return '';
+}
+
+/*
+ * Every account's best picture inside a payload Instagram sent the page (a
+ * GraphQL answer or the JSON baked into the HTML). Bounded, so a huge payload
+ * costs a fixed amount of work.
+ */
+export function harvestAvatars(payload: unknown, budget = 50_000): OwnedAvatar[] {
+  const found = new Map<string, OwnedAvatar>();
+  const stack: unknown[] = [payload];
+  let seen = 0;
+  while (stack.length > 0 && seen < budget) {
+    const node = stack.pop();
+    seen += 1;
+    if (!node || typeof node !== 'object') continue;
+    if (Array.isArray(node)) {
+      for (const item of node) if (item && typeof item === 'object') stack.push(item);
+      continue;
+    }
+    const u = node as Record<string, unknown>;
+    if (typeof u.username === 'string' && /^[A-Za-z0-9._]{1,30}$/.test(u.username)) {
+      const best = avatarFromUser(u);
+      if (best) {
+        const username = u.username.toLowerCase();
+        const had = found.get(username);
+        const id = idOf(u) || had?.id || '';
+        if (!had || best.width > had.width) found.set(username, { username, id, ...best });
+        else if (!had.id && id) had.id = id;
+      }
+    }
+    for (const value of Object.values(u)) if (value && typeof value === 'object') stack.push(value);
+  }
+  return [...found.values()];
+}
+
 export function avatarName(owner: string, at = Date.now()): string {
   const stamp = stampOf(at > 1e12 ? at : at * 1000);
   const who = safeName(owner, 'profile');

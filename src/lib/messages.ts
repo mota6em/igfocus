@@ -8,6 +8,7 @@ export const AUTOLIKE_COMMIT = 'igfocus:autolike:commit';
 export const AUTOLIKE_STATS = 'igfocus:autolike:stats';
 export const MEDIA_SAVE = 'igfocus:media:save';
 export const PARTNER_AVATAR = 'igfocus:partner:avatar';
+export const AVATAR_HD = 'igfocus:avatar:hd';
 export const FOCUS_TICK = 'igfocus:focus:tick';
 export const STATS_ADD = 'igfocus:stats:add';
 export const STATS_CHECK = 'igfocus:stats:check';
@@ -54,6 +55,9 @@ export type StatsReply = { unlocked: AchievementId[] };
 export type FocusTickReply = { day: string; ms: number; px: number };
 
 export type AvatarReply = { url: string | null };
+
+/** The original profile picture for an account id, if Instagram's app API gave it. */
+export type AvatarHdReply = { url: string; width: number } | null;
 
 export type SaveReply = { ok: true; id: number } | { ok: false; error: string };
 

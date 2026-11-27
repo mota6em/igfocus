@@ -1,5 +1,5 @@
 import { enabledItem, langItem, settingsItem, withDefaults } from '@/src/lib/storage';
-import { MEDIA_SAVE, STATS_ADD, type SaveReply } from '@/src/lib/messages';
+import { AVATAR_HD, MEDIA_SAVE, STATS_ADD, type AvatarHdReply, type SaveReply } from '@/src/lib/messages';
 import {
   BATCH_GAP_MS,
   MEDIA_AUDIO,
@@ -7,10 +7,19 @@ import {
   MEDIA_CHANNEL,
   MEDIA_DOWNLOAD,
   MEDIA_READY,
+  AVATAR_CHANNEL,
+  MAX_PAYLOAD,
   assetsForPath,
   audioName,
+  IG_APP_ID,
+  avatarFromUser,
   avatarName,
   avatarUrl,
+  harvestAvatars,
+  isSavableUrl,
+  widestAvatar,
+  type AvatarFind,
+  type OwnedAvatar,
   codeFromHref,
   fileName,
   isStoryPath,
@@ -55,9 +64,26 @@ export default defineContentScript({
       return [...catalog.values()];
     }
 
+    // Every profile picture Instagram has handed the page, at its real size.
+    const pageAvatars = new Map<string, OwnedAvatar>();
+
+    function notePageAvatars(list: unknown) {
+      if (!Array.isArray(list)) return;
+      for (const one of list as Partial<OwnedAvatar>[]) {
+        if (typeof one?.username !== 'string' || typeof one.url !== 'string' || !isSavableUrl(one.url)) continue;
+        const username = one.username.toLowerCase();
+        const width = typeof one.width === 'number' && one.width > 0 ? one.width : 0;
+        const id = typeof one.id === 'string' && /^\d{1,25}$/.test(one.id) ? one.id : '';
+        const had = pageAvatars.get(username);
+        if (!had || width > had.width) pageAvatars.set(username, { username, id: id || had?.id || '', url: one.url, width });
+        else if (!had.id && id) had.id = id;
+      }
+    }
+
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const data = event.data as { source?: string; assets?: MediaAsset[] } | null;
+      const data = event.data as { source?: string; assets?: MediaAsset[]; avatars?: unknown } | null;
+      if (data?.source === AVATAR_CHANNEL) return notePageAvatars(data.avatars);
       if (data?.source !== MEDIA_CHANNEL || !Array.isArray(data.assets)) return;
       mergeAssets(catalog, data.assets);
       syncBatch();
@@ -441,6 +467,85 @@ export default defineContentScript({
     let avatarBar: HTMLElement | null = null;
     let avatarAnchor: HTMLImageElement | null = null;
 
+    /*
+     * The original profile picture, from the cheapest place that has it:
+     *   1. what Instagram already sent this page (the profile query, harvested
+     *      as it arrives, or the JSON baked into the HTML on a fresh load);
+     *   2. its web API (web_profile_info: 320px and the account id;
+     *      users/{id}/info: the original, when it answers a browser);
+     *   3. its app API, through the background, which Instagram does answer.
+     * Anything 640px or wider is sharp in the 480px viewer, so the hunt stops there.
+     */
+    const SHARP = 640;
+    const hdAvatars = new Map<string, Promise<AvatarFind | null>>();
+
+    function hdAvatar(owner: string): Promise<string> {
+      const key = owner.toLowerCase();
+      if (!key) return Promise.resolve('');
+      let found = hdAvatars.get(key);
+      if (!found) {
+        found = lookUpAvatar(key).catch(() => null);
+        hdAvatars.set(key, found);
+      }
+      // A bigger one the page received meanwhile still wins.
+      return found.then((best) => widestAvatar(best, pageAvatars.get(key))?.url ?? '');
+    }
+
+    const scanned = new Set<string>();
+
+    function scanPageData(owner: string) {
+      const key = `${location.pathname}|${owner}`;
+      if (scanned.has(key)) return;
+      scanned.add(key);
+      const needle = `"username":"${owner}"`;
+      for (const script of document.querySelectorAll('script[type="application/json"]')) {
+        const text = script.textContent ?? '';
+        if (text.length > MAX_PAYLOAD || !text.includes('profile_pic_url')) continue;
+        if (!text.toLowerCase().includes(needle)) continue;
+        try {
+          notePageAvatars(harvestAvatars(JSON.parse(text)));
+        } catch {
+        }
+      }
+    }
+
+    async function lookUpAvatar(owner: string): Promise<AvatarFind | null> {
+      scanPageData(owner);
+      let best = widestAvatar(pageAvatars.get(owner));
+      if (best && best.width >= SHARP) return best;
+
+      const api = async (path: string) => {
+        const response = await fetch(`${location.origin}/api/v1/${path}`, {
+          headers: { 'x-ig-app-id': IG_APP_ID },
+          credentials: 'include',
+        });
+        return response.ok ? response.json() : null;
+      };
+      const profile = (await api(`users/web_profile_info/?username=${encodeURIComponent(owner)}`).catch(() => null))
+        ?.data?.user;
+      best = widestAvatar(best, avatarFromUser(profile));
+      const fromApi = typeof profile?.id === 'string' && /^\d{1,25}$/.test(profile.id) ? profile.id : '';
+      const id = fromApi || pageAvatars.get(owner)?.id || '';
+      if (!id) return best;
+
+      const info = (await api(`users/${id}/info/`).catch(() => null))?.user;
+      best = widestAvatar(best, avatarFromUser(info));
+      if (best && best.width >= SHARP) return best;
+
+      const app = (await browser.runtime.sendMessage({ type: AVATAR_HD, id }).catch(() => null)) as
+        | AvatarHdReply
+        | undefined;
+      if (app && typeof app.url === 'string' && isSavableUrl(app.url) && typeof app.width === 'number') {
+        best = widestAvatar(best, { url: app.url, width: app.width });
+      }
+      return best;
+    }
+
+    // The big one if it comes in time, the best on the page if it does not.
+    function within<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+      return Promise.race([promise, new Promise<T>((done) => setTimeout(() => done(fallback), ms))]);
+    }
+
     function showAvatarBar(image: HTMLImageElement) {
       const source = domUrl(image);
       if (!source) return;
@@ -458,11 +563,14 @@ export default defineContentScript({
 
       avatarAnchor = image;
       avatarBar.textContent = '';
+      void hdAvatar(owner);
       avatarBar.appendChild(
         button(mediaSay(lang, 'mediaAvatarView'), 'view', () => openViewer(full, owner)),
       );
       const save = button(mediaSay(lang, 'mediaAvatarSave'), 'save', () => {
-        void saveAvatar(full, owner).then((ok) => flashDone(save, ok));
+        void within(hdAvatar(owner), 4000, '')
+          .then((hd) => saveAvatar(hd || full, owner))
+          .then((ok) => flashDone(save, ok));
       });
       avatarBar.appendChild(save);
 
@@ -509,9 +617,29 @@ export default defineContentScript({
       frame.className = 'igf-media-frame';
 
       const image = document.createElement('img');
-      image.className = 'igf-media-full';
-      image.src = url;
+      image.className = 'igf-media-full igf-media-avatar';
       image.alt = owner;
+      let shown = url;
+      const draw = (source: string) => {
+        image.src = source;
+        shown = source;
+      };
+      // Opens on the sharp file when it is ready (it usually is, from the hover), so the
+      // picture never jumps from small to big; the page's own one is the fallback.
+      const showBest = (hd: string, fallback: boolean) => {
+        const sharp = new Image();
+        sharp.onload = () => {
+          if (image.isConnected && sharp.naturalWidth >= image.naturalWidth) draw(hd);
+        };
+        if (fallback) sharp.onerror = () => image.isConnected && draw(url);
+        sharp.src = hd;
+      };
+      void within(hdAvatar(owner), 1200, '').then((hd) => {
+        if (!image.isConnected) return;
+        if (hd && hd !== url) return showBest(hd, true);
+        draw(url);
+        void hdAvatar(owner).then((late) => late && late !== url && showBest(late, false));
+      });
 
       const foot = document.createElement('div');
       foot.className = 'igf-media-foot';
@@ -519,7 +647,9 @@ export default defineContentScript({
       name.className = 'igf-media-who';
       name.textContent = owner ? `@${owner}` : '';
       const save = button(mediaSay(lang, 'mediaAvatarSave'), 'save', () => {
-        void saveAvatar(url, owner).then((ok) => flashDone(save, ok));
+        void within(hdAvatar(owner), 4000, '')
+          .then((hd) => saveAvatar(hd || shown, owner))
+          .then((ok) => flashDone(save, ok));
       });
       foot.append(name, save);
 

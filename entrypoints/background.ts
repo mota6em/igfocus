@@ -1,6 +1,13 @@
 import type { DeclarativeNetRequest } from 'wxt/browser';
 import { activeGhostSignals, GHOST_SIGNALS } from '@/src/config/ghost';
-import { isSafeFilename, isSavableUrl } from '@/src/config/media';
+import {
+  IG_APP_ID,
+  IG_MOBILE_APP_ID,
+  IG_MOBILE_UA,
+  avatarFromUser,
+  isSafeFilename,
+  isSavableUrl,
+} from '@/src/config/media';
 import {
   checkQuota,
   normalizeStats,
@@ -51,8 +58,10 @@ import {
   TOGGLE_PAUSE,
   OPEN_POPUP,
   PARTNER_AVATAR,
+  AVATAR_HD,
   STATS_ADD,
   STATS_CHECK,
+  type AvatarHdReply,
   type AvatarReply,
   type ClaimReply,
   type FocusTickReply,
@@ -74,6 +83,8 @@ export default defineBackground(() => {
       });
     else if (type === PARTNER_AVATAR)
       void partnerAvatar((message as { handle?: string }).handle ?? '').then(sendResponse);
+    else if (type === AVATAR_HD)
+      void avatarHd((message as { id?: unknown }).id, sender.tab?.url).then(sendResponse);
     else if (type === FOCUS_TICK)
       void focusTick((message as { px?: number }).px ?? 0, sender.tab?.id).then(sendResponse);
     else if (type === STATS_ADD) {
@@ -436,7 +447,6 @@ function statsAdd(raw: unknown, tabId: number | undefined, tab: unknown): Promis
 
 const AVATAR_TTL = 10080 * 60 * 1000;
 const AVATAR_MISS_TTL = 1440 * 60 * 1000;
-const IG_APP_ID = '936619743392459';
 
 async function partnerAvatar(rawHandle: string): Promise<AvatarReply> {
   const handle = normalizeHandle(rawHandle);
@@ -451,6 +461,76 @@ async function partnerAvatar(rawHandle: string): Promise<AvatarReply> {
   const url = await fetchAvatar(handle);
   await partnerAvatarsItem.setValue({ ...cache, [handle]: { url, at: Date.now() } });
   return { url };
+}
+
+/*
+ * The original profile picture, from the one place Instagram serves it to a
+ * signed-in user: its Android app's users/{id}/info. A desktop browser asking
+ * the same address is told "useragent mismatch", so this request alone (made
+ * by the extension, never by a tab: tabIds -1) goes out as the app would send
+ * it. Asked only when someone points at, opens or saves a profile picture and
+ * the page itself did not already carry the original; one answer per account
+ * per session, misses included, so it never repeats itself.
+ */
+const AVATAR_RULE_ID = 31_000;
+const avatarAnswers = new Map<string, Promise<AvatarHdReply>>();
+let avatarRule: Promise<void> | null = null;
+
+function ensureAvatarRule(): Promise<void> {
+  avatarRule ??= browser.declarativeNetRequest
+    .updateSessionRules({
+      removeRuleIds: [AVATAR_RULE_ID],
+      addRules: [
+        {
+          id: AVATAR_RULE_ID,
+          priority: 1,
+          action: {
+            type: 'modifyHeaders',
+            requestHeaders: [
+              { header: 'user-agent', operation: 'set', value: IG_MOBILE_UA },
+              { header: 'x-ig-app-id', operation: 'set', value: IG_MOBILE_APP_ID },
+            ],
+          },
+          condition: {
+            requestDomains: ['i.instagram.com'],
+            urlFilter: '|https://i.instagram.com/api/v1/users/',
+            tabIds: [-1],
+            resourceTypes: ['xmlhttprequest'],
+          },
+        },
+      ],
+    })
+    .catch((error) => {
+      avatarRule = null;
+      throw error;
+    });
+  return avatarRule;
+}
+
+function avatarHd(rawId: unknown, from: string | undefined): Promise<AvatarHdReply> {
+  const id = typeof rawId === 'string' && /^\d{1,25}$/.test(rawId) ? rawId : '';
+  if (!id || !from || !/^https:\/\/(www\.)?instagram\.com\//.test(from)) return Promise.resolve(null);
+  let answer = avatarAnswers.get(id);
+  if (!answer) {
+    answer = fetchAvatarHd(id);
+    avatarAnswers.set(id, answer);
+    if (avatarAnswers.size > 200) avatarAnswers.delete(avatarAnswers.keys().next().value as string);
+  }
+  return answer;
+}
+
+async function fetchAvatarHd(id: string): Promise<AvatarHdReply> {
+  try {
+    await ensureAvatarRule();
+    const response = await fetch(`https://i.instagram.com/api/v1/users/${id}/info/`, {
+      credentials: 'include',
+    });
+    if (!response.ok) return null;
+    const best = avatarFromUser(((await response.json()) as { user?: unknown })?.user);
+    return best ? { url: best.url, width: best.width } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchAvatar(handle: string): Promise<string | null> {

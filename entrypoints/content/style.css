@@ -361,6 +361,19 @@ html.igf-on.igf-blockImages img {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
+.igf-media-full.igf-media-avatar {
+  /* One steady size for every profile: between the page's thumbnail and a full-screen blow-up. */
+  width: min(480px, 80vw, 70vh);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin: 0 auto;
+}
+
+.igf-media-frame:has(.igf-media-avatar) {
+  min-width: 280px;
+}
+
 .igf-media-foot {
   display: flex;
   align-items: center;

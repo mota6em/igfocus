@@ -71,7 +71,7 @@ function asset(overrides) {
  * read back — the hover logic is entirely a question of how big a thing is and
  * where, and a page where everything is 0×0 would prove nothing.
  */
-async function page({ url = 'https://www.instagram.com/', settings = {}, body = '' }) {
+async function page({ url = 'https://www.instagram.com/', settings = {}, body = '', api = null, app = null }) {
   const dom = new JSDOM(`<!doctype html><html><body>${body}</body></html>`, {
     url,
     runScripts: 'outside-only',
@@ -85,12 +85,23 @@ async function page({ url = 'https://www.instagram.com/', settings = {}, body = 
     runtime: {
       sendMessage: async (message) => {
         sent.push(message);
+        // The background's app-API lookup: whatever this test says Instagram's app answered.
+        if (message?.type === 'igfocus:avatar:hd') return app ? app(message.id) : null;
         return { ok: true, id: sent.length };
       },
     },
   };
 
   window.__igfState = { enabled: true, settings, lang: 'en' };
+  const asked = [];
+  window.__asked = asked;
+  if (api) {
+    window.fetch = async (input, init) => {
+      asked.push({ url: String(input), appId: init?.headers?.['x-ig-app-id'] });
+      const answer = api(String(input));
+      return { ok: answer !== null, json: async () => answer };
+    };
+  }
 
   window.eval(code);
   await window.__ui.main();
@@ -425,8 +436,8 @@ const PROFILE = `
     <article><a href="/p/CodeOne/"><img id="tile" alt="tile"></a></article>
   </main>`;
 
-async function profilePage(settings = { mediaDownloader: true }) {
-  const p = await page({ url: 'https://www.instagram.com/natgeo/', settings, body: PROFILE });
+async function profilePage(settings = { mediaDownloader: true }, api = null, { app = null, extra = '' } = {}) {
+  const p = await page({ url: 'https://www.instagram.com/natgeo/', settings, body: PROFILE + extra, api, app });
   const avatar = p.window.document.getElementById('avatar');
   p.box(avatar, { width: 150, height: 150, top: 80, left: 40 });
   return { p, avatar };
@@ -473,11 +484,136 @@ async function profilePage(settings = { mediaDownloader: true }) {
   check(p.toast().length > 0, 'and the page is told it happened');
 }
 
+/* Instagram's own API, as it answers a signed-in browser: a 320px picture from
+   web_profile_info, the original from users/{id}/info. */
+const HD = `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_1080.jpg?stp=dst-jpg_s1080x1080&oh=HD`;
+const MID = `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_320.jpg?stp=dst-jpg_s320x320&oh=MID`;
+const instagramApi = (url) => {
+  if (url.includes('/api/v1/users/web_profile_info/?username=natgeo')) {
+    return { data: { user: { id: '787132', profile_pic_url_hd: MID, profile_pic_url: MID } } };
+  }
+  if (url.endsWith('/api/v1/users/787132/info/')) {
+    return { user: { hd_profile_pic_url_info: { url: HD, width: 1080, height: 1080 }, hd_profile_pic_versions: [{ url: MID, width: 320 }] } };
+  }
+  return null;
+};
+
+{
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, instagramApi);
+  p.hover(avatar);
+  await p.settle(30);
+  check(p.window.__asked.length === 2 && p.window.__asked.every((a) => a.appId === '936619743392459'), 'hovering already asks Instagram for the big picture, as its web app', ` (${JSON.stringify(p.window.__asked)})`);
+  p.avatarButtons()[1].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.settle(30);
+  const save = p.sent.find((message) => message.type === 'igfocus:media:save');
+  check(save?.url === HD, 'saving keeps the original 1080px picture, not the 150px thumbnail', ` (${save?.url})`);
+  p.hover(avatar);
+  p.avatarButtons()[1].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.settle(30);
+  check(p.window.__asked.length === 2, 'and asks once per account, not once per click');
+}
+
+{
+  const api = (url) => (url.includes('web_profile_info') ? { data: { user: { id: '787132', profile_pic_url_hd: MID } } } : null);
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, api);
+  p.hover(avatar);
+  p.avatarButtons()[1].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.settle(30);
+  check(p.sent.find((m) => m.type === 'igfocus:media:save')?.url === MID, 'without the original, the 320px one');
+}
+
+
+/* Where the original can come from on real Instagram, and what each miss falls back to. */
+const ORIGINAL = `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_orig.jpg?oh=ORIGINAL`;
+const savedUrl = (p) => p.sent.filter((m) => m.type === 'igfocus:media:save').at(-1)?.url;
+const appAsks = (p) => p.sent.filter((m) => m.type === 'igfocus:avatar:hd');
+const saveFromBar = async (p, avatar) => {
+  p.hover(avatar);
+  await p.settle(30);
+  p.avatarButtons()[1].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  await p.settle(40);
+};
+// What a desktop browser really gets: web_profile_info answers, users/{id}/info says "useragent mismatch".
+const browserApi = (url) =>
+  url.includes('web_profile_info') ? { data: { user: { id: '787132', username: 'natgeo', profile_pic_url_hd: MID } } } : null;
+
+{
+  // A fresh load of a profile: Instagram bakes the profile query's answer into the HTML.
+  const baked = `<script type="application/json" data-sjs>${JSON.stringify({ require: [['ScheduledServerJS', 'handle', null, [{ __bbox: { result: { data: { user: { username: 'natgeo', pk: '787132', profile_pic_url: MID, hd_profile_pic_url_info: { url: ORIGINAL, width: 1080, height: 1080 } } } } } }]]] })}</script>`;
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi, { extra: baked });
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === ORIGINAL, 'the original baked into the page is used', ` (${savedUrl(p)})`);
+  check(p.window.__asked.length === 0 && appAsks(p).length === 0, 'without asking Instagram anything more', ` (${p.window.__asked.length} web, ${appAsks(p).length} app)`);
+}
+
+{
+  // Moving to a profile inside Instagram: its query answer passes the harvester, which hands on the picture.
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi);
+  p.window.dispatchEvent(new p.window.MessageEvent('message', { source: p.window, data: { source: 'igfocus:media:avatars', avatars: [{ username: 'natgeo', id: '787132', url: ORIGINAL, width: 1080 }] } }));
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === ORIGINAL, 'the original from Instagram’s own profile query is used', ` (${savedUrl(p)})`);
+  check(p.window.__asked.length === 0 && appAsks(p).length === 0, 'again without asking for it');
+}
+
+{
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi);
+  p.window.dispatchEvent(new p.window.MessageEvent('message', { source: p.window, data: { source: 'igfocus:media:avatars', avatars: [{ username: 'natgeo', url: 'https://evil.example/x.jpg', width: 9999 }, { username: 7, url: ORIGINAL }] } }));
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) !== 'https://evil.example/x.jpg' && savedUrl(p) !== ORIGINAL, 'a forged or malformed hand-on is ignored', ` (${savedUrl(p)})`);
+}
+
+{
+  // Nothing on the page and the web API refuses: the background asks as Instagram's app.
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi, { app: (id) => (id === '787132' ? { url: ORIGINAL, width: 1080 } : null) });
+  await saveFromBar(p, avatar);
+  check(appAsks(p).length === 1 && appAsks(p)[0].id === '787132', 'the background is asked for that account’s original, by id', ` (${JSON.stringify(appAsks(p))})`);
+  check(savedUrl(p) === ORIGINAL, 'and its answer is what gets saved', ` (${savedUrl(p)})`);
+  await saveFromBar(p, avatar);
+  check(appAsks(p).length === 1, 'asked once per account, not per click');
+}
+
+{
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi, { app: () => null });
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === MID, 'when every source fails, the 320px one is still better than the thumbnail', ` (${savedUrl(p)})`);
+}
+
+{
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi, { app: () => ({ url: 'https://evil.example/x.jpg', width: 1080 }) });
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === MID, 'an answer off Instagram’s CDN is never used', ` (${savedUrl(p)})`);
+}
+
+{
+  // The web API already gives the original: the app route is never touched.
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, instagramApi, { app: () => ({ url: ORIGINAL, width: 1080 }) });
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === HD && appAsks(p).length === 0, 'when the web API has the original, the app route is never asked', ` (${savedUrl(p)}, ${appAsks(p).length})`);
+}
+
+{
+  // The lookup settled on 320px; then Instagram's own query delivers the original.
+  const { p, avatar } = await profilePage({ mediaDownloader: true }, browserApi, { app: () => null });
+  await saveFromBar(p, avatar);
+  p.window.dispatchEvent(new p.window.MessageEvent('message', { source: p.window, data: { source: 'igfocus:media:avatars', avatars: [{ username: 'natgeo', id: '787132', url: ORIGINAL, width: 1080 }] } }));
+  await saveFromBar(p, avatar);
+  check(savedUrl(p) === ORIGINAL, 'a bigger picture arriving later still wins', ` (${savedUrl(p)})`);
+}
+
+{
+  const { p, avatar } = await profilePage();
+  p.hover(avatar);
+  p.avatarButtons()[0].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
+  check(p.viewer()?.querySelector('.igf-media-full')?.classList.contains('igf-media-avatar'), 'the viewer draws a profile picture at its own big size');
+}
+
 {
   const { p, avatar } = await profilePage();
   p.hover(avatar);
   p.avatarButtons()[0].dispatchEvent(new p.window.MouseEvent('click', { bubbles: true }));
   check(p.viewer() !== null, 'the view button opens the picture full size');
+  // The picture is chosen once the original lookup answers (here: no API, so at once).
+  await new Promise((done) => setTimeout(done, 50));
   check(
     p.viewer().querySelector('.igf-media-full')?.getAttribute('src') ===
       `${CDN.replace('t51.2885-15', 't51.2885-19')}/av_1.jpg?oh=AVA`,

@@ -438,6 +438,44 @@ console.log('\nthe isolated world');
   check(posted.length === noise, 'a ping from another window, or another sender, is ignored');
 }
 
+
+console.log('\nprofile pictures');
+
+const PROFILE_QUERY = JSON.stringify({
+  data: {
+    user: {
+      username: 'natgeo',
+      pk: '787132',
+      profile_pic_url: 'https://scontent.cdninstagram.com/v/t51.2885-19/av.jpg?stp=dst-jpg_s150x150&oh=T',
+      hd_profile_pic_url_info: { url: 'https://scontent.cdninstagram.com/v/t51.2885-19/av.jpg?oh=ORIGINAL', width: 1080, height: 1080 },
+    },
+  },
+});
+const avatarsOf = (posted) =>
+  posted.filter((message) => message?.source === 'igfocus:media:avatars').flatMap((message) => message.avatars ?? []);
+
+{
+  const { window, posted } = boot();
+  await (await window.fetch('https://www.instagram.com/graphql/query', { __body: PROFILE_QUERY })).text();
+  await settle();
+  const found = avatarsOf(posted);
+  check(found.length === 1 && found[0].width === 1080 && found[0].url.endsWith('oh=ORIGINAL'), 'the profile query’s original picture is handed on', ` (${JSON.stringify(found)})`);
+  check(found[0]?.username === 'natgeo' && found[0]?.id === '787132', 'with whose it is and their id');
+  await (await window.fetch('https://www.instagram.com/graphql/query', { __body: PROFILE_QUERY })).text();
+  await settle();
+  check(avatarsOf(posted).length === 1, 'the same picture again is not handed on twice');
+  const before = posted.length;
+  window.dispatchEvent({ type: 'message', source: window, data: { source: 'igfocus:media:ready' } });
+  check(avatarsOf(posted.slice(before)).length === 1, 'a late UI asking is given every picture seen so far');
+}
+
+{
+  const { window, posted } = boot(null);
+  await (await window.fetch('https://www.instagram.com/graphql/query', { __body: PROFILE_QUERY })).text();
+  await settle();
+  check(avatarsOf(posted).length === 0, 'with the downloader off, no picture is read or handed on');
+}
+
 /*
  * Everything above is the sniffer doing its job. This is the sniffer before the
  * isolated world has said it may, which is how it sits on every page load until
