@@ -9,6 +9,7 @@ import {
   titleOf,
   type ChatThread,
 } from '@/src/config/chat';
+import { SAME_ORIGIN } from '@/src/config/harvest';
 import { renderArchive } from '@/src/lib/archive';
 import type { Settings } from '@/src/config/features';
 import { t, type LangCode } from '@/src/lib/i18n';
@@ -52,7 +53,7 @@ export default defineContentScript({
       sync();
     });
 
-    window.postMessage({ source: CHAT_READY }, '*');
+    window.postMessage({ source: CHAT_READY }, SAME_ORIGIN);
 
     function download(name: string, html: string) {
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });

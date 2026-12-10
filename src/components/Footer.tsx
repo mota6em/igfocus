@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { DM_TOPICS, IG_HANDLE, LINKS, dmStarterKey, dmUrl } from '@/src/config/support';
 import { t } from '@/src/lib/i18n';
-import { dmDraftItem, type LangCode } from '@/src/lib/storage';
-import { DonateMenu } from './DonateMenu';
+import { dmDraftItem, type LangCode, type ThemeName } from '@/src/lib/storage';
 import { Icons } from './Icons';
+import { LanguageMenu } from './LanguageMenu';
 
 interface FooterProps {
   lang: LangCode;
-  status?: {
-    active: number;
-    total: number;
-    isDefault: boolean;
-    onReset: () => void;
-  };
+  onSelectLang: (next: LangCode) => void;
+  theme: ThemeName;
+  onToggleTheme: () => void;
 }
 
-export function Footer({ lang, status }: FooterProps) {
+/**
+ * The last line: one way to reach a person, the privacy policy, the source,
+ * and the two preferences that are about the popup rather than Instagram.
+ *
+ * "Get support", "Request a feature" and "Contact" all open a DM to the same
+ * account with a different opening line, so they live under one word instead
+ * of taking three slots in a row of their own.
+ */
+export function Footer({ lang, onSelectLang, theme, onToggleTheme }: FooterProps) {
   const [opened, setOpened] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const helpRef = useRef<HTMLDivElement>(null);
 
   useEffect(
     () => () => {
@@ -26,12 +33,30 @@ export function Footer({ lang, status }: FooterProps) {
     [],
   );
 
+  useEffect(() => {
+    if (!helpOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (!helpRef.current?.contains(event.target as Node)) setHelpOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setHelpOpen(false);
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [helpOpen]);
+
   async function openDm(topic: string) {
+    setHelpOpen(false);
     const text = t(lang, dmStarterKey(topic));
     await dmDraftItem.setValue({ handle: IG_HANDLE, text, at: Date.now() });
     try {
       await navigator.clipboard.writeText(text);
     } catch {
+      // The clipboard is a convenience; the draft is typed into the DM anyway.
     }
     setOpened(topic);
     if (timer.current !== null) clearTimeout(timer.current);
@@ -40,57 +65,87 @@ export function Footer({ lang, status }: FooterProps) {
   }
 
   return (
-    <footer className="relative flex shrink-0 items-center gap-3 border-t border-line px-3 py-2">
+    <footer className="relative flex shrink-0 items-center gap-1 border-t border-line px-3 py-1.5">
       {opened ? (
         <p
           role="status"
-          className="t-help absolute bottom-[calc(100%+6px)] end-3 z-30 max-w-[320px] truncate rounded-lg border border-line bg-surface px-2.5 py-1.5 text-ink shadow-xl"
+          className="t-help absolute bottom-[calc(100%+6px)] start-3 z-30 max-w-[340px] truncate rounded-lg border border-line bg-surface px-2.5 py-1.5 text-ink shadow-xl"
         >
           {t(lang, 'dmOpened', { account: `@${IG_HANDLE}` })}
         </p>
       ) : null}
 
-      {status ? (
-        <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <span className="t-help whitespace-nowrap">
-            {t(lang, 'nActiveOfM', { n: status.active, m: status.total })}
-          </span>
-          <button
-            type="button"
-            disabled={status.isDefault}
-            onClick={status.onReset}
-            className="t-help flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-ink disabled:opacity-40 disabled:hover:text-muted"
-          >
-            <Icons.undo className="h-[13px] w-[13px]" />
-            {t(lang, 'reset')}
-          </button>
-        </div>
-      ) : null}
-
-      <div className="ms-auto flex min-w-0 items-center gap-1">
-        <a
-          href={LINKS.contribute}
-          target="_blank"
-          rel="noreferrer"
-          className="t-help whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
+      <div ref={helpRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setHelpOpen((value) => !value)}
+          aria-haspopup="menu"
+          aria-expanded={helpOpen}
+          className={[
+            't-help flex items-center gap-1 rounded-lg px-2 py-1 transition-colors duration-150 ease-out hover:text-ink',
+            helpOpen ? 'bg-raised text-ink' : '',
+          ].join(' ')}
         >
-          {t(lang, 'contribute')}
-        </a>
-        {DM_TOPICS.map((topic) => (
-          <button
-            key={topic}
-            type="button"
-            onClick={() => void openDm(topic)}
-            title={t(lang, 'dmHint', { account: `@${IG_HANDLE}` })}
-            className="t-help flex items-center gap-1 whitespace-nowrap rounded px-1 py-0.5 transition-colors duration-150 ease-out hover:text-accent"
+          <Icons.message className="h-[13px] w-[13px]" />
+          {t(lang, 'help')}
+        </button>
+        {helpOpen ? (
+          <div
+            role="menu"
+            aria-label={t(lang, 'help')}
+            className="absolute bottom-[calc(100%+6px)] start-0 z-30 w-[220px] rounded-xl border border-line bg-surface p-1 shadow-xl"
           >
-            {topic === 'contact' ? <Icons.message className="h-[13px] w-[13px]" /> : null}
-            {t(lang, topic)}
-          </button>
-        ))}
+            {DM_TOPICS.map((topic) => (
+              <button
+                key={topic}
+                role="menuitem"
+                type="button"
+                onClick={() => void openDm(topic)}
+                className="t-label flex w-full items-center rounded-lg px-2 py-[7px] text-start text-ink transition-colors duration-150 ease-out hover:bg-raised"
+              >
+                {t(lang, topic)}
+              </button>
+            ))}
+            <p className="t-help px-2 pb-1 pt-1.5">
+              {t(lang, 'dmHint', { account: `@${IG_HANDLE}` })}
+            </p>
+          </div>
+        ) : null}
       </div>
 
-      <DonateMenu lang={lang} />
+      <a
+        href={LINKS.privacy}
+        target="_blank"
+        rel="noreferrer"
+        className="t-help rounded-lg px-2 py-1 transition-colors duration-150 ease-out hover:text-ink"
+      >
+        {t(lang, 'privacyPolicy')}
+      </a>
+      <a
+        href={LINKS.contribute}
+        target="_blank"
+        rel="noreferrer"
+        className="t-help rounded-lg px-2 py-1 transition-colors duration-150 ease-out hover:text-ink"
+      >
+        GitHub
+      </a>
+
+      <div className="ms-auto flex items-center gap-0.5">
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          title={t(lang, 'theme')}
+          aria-label={t(lang, 'theme')}
+          className="grid h-7 w-7 place-items-center rounded-lg border border-transparent text-muted transition-colors duration-150 ease-out hover:border-line hover:bg-raised hover:text-ink"
+        >
+          {theme === 'dark' ? (
+            <Icons.sun className="h-[15px] w-[15px]" />
+          ) : (
+            <Icons.moon className="h-[15px] w-[15px]" />
+          )}
+        </button>
+        <LanguageMenu lang={lang} onSelect={onSelectLang} placement="above" />
+      </div>
     </footer>
   );
 }

@@ -1,5 +1,8 @@
 import {
+  GHOST_BLOCKED,
   GHOST_CHANNEL,
+  GHOST_CONFIG,
+  GHOST_READY,
   GHOST_SIGNALS,
   NEVER_BLOCK,
   SERIALIZED_GUARDS,
@@ -8,6 +11,7 @@ import {
   urlFilterToRegExp,
   type GhostSignal,
 } from '@/src/config/ghost';
+import { SAME_ORIGIN } from '@/src/config/harvest';
 
 interface Matcher {
   id: string;
@@ -66,14 +70,14 @@ function workerInterceptor(config: {
 
   var blocked = function (url: string, body: string) {
     for (var index = 0; index < signals.length; index += 1) {
-      if (active[signals[index].id] && matches(signals[index].urls, url)) return true;
+      if (active[signals[index].id] && matches(signals[index].urls, url)) return signals[index].id;
     }
-    if (!body || !shared.test(url)) return false;
-    if (matches(never, url + '\n' + body)) return false;
+    if (!body || !shared.test(url)) return '';
+    if (matches(never, url + '\n' + body)) return '';
     for (var scan = 0; scan < signals.length; scan += 1) {
-      if (active[signals[scan].id] && matches(signals[scan].bodies, body)) return true;
+      if (active[signals[scan].id] && matches(signals[scan].bodies, body)) return signals[scan].id;
     }
-    return false;
+    return '';
   };
 
   var readBody = function (value: unknown): string {
@@ -124,26 +128,41 @@ function workerInterceptor(config: {
             .text()
             .then(
               function (text: string) {
-                return blocked(url, text.slice(0, config.maxScan)) ? okResponse() : nativeFetch(input, init);
+                var late = blocked(url, text.slice(0, config.maxScan));
+                if (!late) return nativeFetch(input, init);
+                stopped(late);
+                return okResponse();
               },
               function () {
                 return nativeFetch(input, init);
               },
             );
         }
-        if (blocked(url, body)) return Promise.resolve(okResponse());
+        var hit = blocked(url, body);
+        if (hit) {
+          stopped(hit);
+          return Promise.resolve(okResponse());
+        }
       } catch (error) {
       }
       return nativeFetch(input, init);
     };
   }
+  var channel: BroadcastChannel | null = null;
   try {
-    var channel = new BroadcastChannel(config.channel);
+    channel = new BroadcastChannel(config.channel);
     channel.onmessage = function (event: MessageEvent) {
       var ids = event && event.data && (event.data as { signals?: unknown }).signals;
       if (Array.isArray(ids)) active = toSet(ids.map(String));
     };
   } catch (error) {
+  }
+  /* A worker has no window to tell; the page's half listens on the channel. */
+  function stopped(kind: string) {
+    try {
+      if (channel) channel.postMessage({ blocked: 1, kind: kind });
+    } catch (error) {
+    }
   }
 }
 
@@ -156,6 +175,7 @@ export default defineContentScript({
 
   main() {
     let active = new Set<string>();
+    let nonce = '';
     let configured = false;
     let announceConfigured: () => void = () => {};
     const firstConfig = new Promise<void>((resolve) => {
@@ -172,25 +192,39 @@ export default defineContentScript({
       announceConfigured();
     }, CONFIG_GRACE_MS);
 
-    function armedFor(test: (matcher: Matcher) => boolean): boolean {
-      if (active.size === 0) return false;
-      return MATCHERS.some((matcher) => active.has(matcher.id) && test(matcher));
+    function armedFor(test: (matcher: Matcher) => boolean): string {
+      if (active.size === 0) return '';
+      return MATCHERS.find((matcher) => active.has(matcher.id) && test(matcher))?.id ?? '';
     }
 
-    function blocksUrl(url: string): boolean {
+    function blocksUrl(url: string): string {
       return armedFor((matcher) => matcher.urls.some((pattern) => pattern.test(url)));
     }
 
-    function blocksBody(url: string, body: string): boolean {
-      if (!body || !SHARED_ENDPOINTS.test(url)) return false;
-      if (NEVER_BLOCK.some((pattern) => pattern.test(`${url}\n${body}`))) return false;
+    function blocksBody(url: string, body: string): string {
+      if (!body || !SHARED_ENDPOINTS.test(url)) return '';
+      if (NEVER_BLOCK.some((pattern) => pattern.test(`${url}\n${body}`))) return '';
       return armedFor((matcher) => matcher.bodies.some((pattern) => pattern.test(body)));
     }
 
-    function blocksFrame(frame: string): boolean {
-      if (!frame) return false;
+    function blocksFrame(frame: string): string {
+      if (!frame) return '';
       return armedFor((matcher) => matcher.sockets.some((pattern) => pattern.test(frame)));
     }
+    /*
+     * One message per stopped receipt, to the isolated world, which keeps
+     * the count. The number is all that crosses: which endpoint, which
+     * thread, which story stays in the page where it was.
+     */
+    const KINDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
+
+    function stopped(kind: string, n = 1) {
+      try {
+        window.postMessage({ source: GHOST_BLOCKED, n, kind: KINDS.has(kind) ? kind : '' }, SAME_ORIGIN);
+      } catch {
+      }
+    }
+
     function worthWaitingFor(url: string): boolean {
       if (SHARED_ENDPOINTS.test(url)) return true;
       return MATCHERS.some((matcher) => matcher.urls.some((pattern) => pattern.test(url)));
@@ -236,7 +270,11 @@ export default defineContentScript({
               : input.url;
         if (!configured && worthWaitingFor(url)) await awaitConfig();
 
-        if (blocksUrl(url)) return blockedResponse();
+        const byUrl = blocksUrl(url);
+        if (byUrl) {
+          stopped(byUrl);
+          return blockedResponse();
+        }
 
         let body = readSyncBody(init?.body);
         if (!body && input instanceof Request && input.body && SHARED_ENDPOINTS.test(url)) {
@@ -246,7 +284,11 @@ export default defineContentScript({
             .then((text) => text.slice(0, MAX_SCAN))
             .catch(() => '');
         }
-        if (blocksBody(url, body)) return blockedResponse();
+        const byBody = blocksBody(url, body);
+        if (byBody) {
+          stopped(byBody);
+          return blockedResponse();
+        }
       } catch {
       }
 
@@ -284,7 +326,9 @@ export default defineContentScript({
       body?: Document | XMLHttpRequestBodyInit | null,
     ) {
       const url = this._igfUrl ?? '';
-      if (blocksUrl(url) || blocksBody(url, readSyncBody(body))) {
+      const hit = blocksUrl(url) || blocksBody(url, readSyncBody(body));
+      if (hit) {
+        stopped(hit);
         resolveAsSuccess(this);
         return;
       }
@@ -321,7 +365,11 @@ export default defineContentScript({
     if (nativeSendBeacon) {
       navigator.sendBeacon = function patchedSendBeacon(url: string | URL, data?: BodyInit | null) {
         const href = typeof url === 'string' ? url : url.href;
-        if (blocksUrl(href) || blocksBody(href, readSyncBody(data))) return true;
+        const hit = blocksUrl(href) || blocksBody(href, readSyncBody(data));
+        if (hit) {
+          stopped(hit);
+          return true;
+        }
         return nativeSendBeacon(url, data);
       };
     }
@@ -333,7 +381,11 @@ export default defineContentScript({
       data: string | ArrayBufferLike | Blob | ArrayBufferView,
     ) {
       try {
-        if (active.size > 0 && blocksFrame(frameText(data))) return;
+        const hit = active.size > 0 ? blocksFrame(frameText(data)) : '';
+        if (hit) {
+          stopped(hit);
+          return;
+        }
       } catch {
       }
       return nativeSocketSend.call(this, data as never);
@@ -353,10 +405,6 @@ export default defineContentScript({
       okBody: OK_BODY,
       maxScan: MAX_SCAN,
     };
-    function needsWorkerShim(): boolean {
-      return !configured || active.has('blockDmSeen') || active.has('blockStorySeen');
-    }
-
     function isModuleWorker(options: unknown): boolean {
       return (
         typeof options === 'object' &&
@@ -385,17 +433,16 @@ export default defineContentScript({
     };
 
     function wrapWorkerConstructor(Native: AnyWorkerCtor): AnyWorkerCtor {
+      // Every worker gets the shim, Ghost Mode on or off: it listens on the
+      // channel, so switching Ghost Mode on later covers workers already running.
       const patched = function (this: unknown, script: string | URL, options?: unknown) {
-        if (needsWorkerShim()) {
-          const module = isModuleWorker(options);
-          const url = shimUrl(script, module);
-          if (url) {
-            try {
-              return new Native(url, options);
-            } catch {
-            } finally {
-              setTimeout(() => URL.revokeObjectURL(url), 60_000);
-            }
+        const url = shimUrl(script, isModuleWorker(options));
+        if (url) {
+          try {
+            return new Native(url, options);
+          } catch {
+          } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
           }
         }
         return new Native(script, options);
@@ -418,14 +465,29 @@ export default defineContentScript({
     let channel: BroadcastChannel | null = null;
     try {
       channel = new BroadcastChannel(GHOST_CHANNEL);
+      // The workers' receipts, forwarded so they are counted with the page's.
+      channel.onmessage = (event: MessageEvent) => {
+        const data = event.data as { blocked?: unknown; kind?: unknown } | null;
+        const blocked = data?.blocked;
+        if (typeof blocked === 'number' && blocked > 0) stopped(String(data?.kind ?? ''), blocked);
+      };
     } catch {
       channel = null;
     }
 
     window.addEventListener('message', (event) => {
       if (event.source !== window) return;
-      const data = event.data as { source?: string; signals?: unknown } | null;
-      if (data?.source !== 'igfocus:ghost:config') return;
+      const data = event.data as { source?: string; nonce?: unknown; signals?: unknown } | null;
+      if (data?.source !== GHOST_CONFIG) return;
+      /*
+       * Only the isolated world knows this frame's nonce. The first config to
+       * carry one keeps the seat: a page script that wants Ghost Mode switched
+       * back off has to beat the extension to a message it cannot see coming,
+       * rather than post one of its own at any time.
+       */
+      const sent = typeof data.nonce === 'string' ? data.nonce : '';
+      if (!sent || (nonce !== '' && sent !== nonce)) return;
+      nonce = sent;
       active = new Set(Array.isArray(data.signals) ? data.signals.map(String) : []);
       configured = true;
       announceConfigured();
@@ -434,6 +496,6 @@ export default defineContentScript({
       } catch {
       }
     });
-    window.postMessage({ source: 'igfocus:ghost:ready' }, '*');
+    window.postMessage({ source: GHOST_READY }, SAME_ORIGIN);
   },
 });

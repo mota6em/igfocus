@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram uten distraksjoner og spøkelsesmodus"
+    "message": "IGFocus – Fokusmodus for Instagram, spøkelsesmodus og mer"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Skjul feeden, Reels, historier og likes. Les meldinger uten «Sett», og se historier usett."
+    "message": "Skjul feeden, Reels og historier. Se historier usett, les DM-er uten «Sett», sett en daglig grense, last ned bilder og videoer."
   }
 }

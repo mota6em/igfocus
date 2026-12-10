@@ -113,6 +113,114 @@ console.log('\nthe picture bundled for a partner');
   );
 }
 
+console.log('\nwhich seat is next');
+
+/*
+ * The wall says "Claim your seat", not "Donate", so what the seats say about
+ * themselves is the one thing that can be wrong — and the cases worth pinning
+ * down are the ones a person about to pay would ask about: what orders the
+ * wall, what a tie does, what a full wall costs to get onto, and what the top
+ * seat costs to take.
+ */
+{
+  const seat = (n) => Array.from({ length: n }, (_, i) => ({ handle: `a${i}`, usd: 10, since: '2026-09-01' }));
+  check(support.openSeat([], 3) === 1, 'an empty wall offers the first seat');
+  check(support.openSeat(seat(1), 3) === 2, 'one taken, and the next one is offered');
+  check(support.openSeat(seat(3), 3) === null, 'a full wall offers no seat at all');
+  check(support.openSeat(support.PARTNERS) !== 0, 'the shipped board resolves to a seat or to null');
+
+  check(support.topSeatUsd([]) === 0, 'nothing pledged is nothing to beat');
+  check(
+    support.topSeatUsd([{ handle: 'a', usd: 5, since: '2026-09-01' }, { handle: 'b', usd: 40, since: '2026-09-02' }]) === 40,
+    'and what it takes to beat the top is the top, not the last one listed',
+  );
+}
+
+console.log('\nwhat orders the wall');
+
+/*
+ * The order is the promise: the most given sits highest, and a later payment
+ * that only matches an earlier one does not bump it. Both halves of that are
+ * what a person is trusting when they put money on seat two.
+ */
+{
+  const late = { handle: 'late', usd: 50, since: '2026-09-10' };
+  const early = { handle: 'early', usd: 50, since: '2026-09-01' };
+  const most = { handle: 'most', usd: 200, since: '2026-09-12' };
+  const ranked = support.rankPartners([late, most, early]);
+  check(
+    ranked.map((p) => p.handle).join() === 'most,early,late',
+    'the most given sits first, and a tie keeps whoever was there first',
+    ` (${ranked.map((p) => p.handle).join(' > ')})`,
+  );
+  check(
+    support.rankPartners([late, early]).map((p) => p.handle).join() ===
+      support.rankPartners([early, late]).map((p) => p.handle).join(),
+    'and the order does not depend on the order they were typed in',
+  );
+  const twin = { handle: 'aaa', usd: 50, since: '2026-09-10' };
+  check(
+    support.rankPartners([late, twin])[0].handle === 'aaa',
+    'two identical seats still fall in one fixed order',
+  );
+
+  check(support.seatUsd([most, early, late], 1) === 200, 'seat one holds the top amount');
+  check(support.seatUsd([most, early, late], 3) === 50, 'and seat three the lowest on the wall');
+  check(support.seatUsd([most], 2) === 0, 'an empty seat holds nothing');
+
+  check(support.entryUsd([most], 3) === 0, 'while a seat is open, any amount gets on');
+  check(
+    support.entryUsd([most, early, late], 3) === 50,
+    'on a full wall, getting on means beating the last seat — not the first',
+  );
+
+  for (const partner of support.PARTNERS) {
+    check(
+      /^\d{4}-\d{2}-\d{2}$/.test(partner.since) && !Number.isNaN(Date.parse(partner.since)),
+      `@${partner.handle} carries the date the seat was taken`,
+      ` (${partner.since})`,
+    );
+  }
+  check(support.formatSince('2026-08-20', 'en') === 'Aug 2026', 'a seat says since when, as a month', ` (${support.formatSince('2026-08-20', 'en')})`);
+  check(support.formatSince('2026-08-20', 'de') === 'Aug. 2026', 'in the reader\'s own language', ` (${support.formatSince('2026-08-20', 'de')})`);
+  check(support.wallVersion() === '', 'outside an extension the wall has no version to claim');
+}
+
+console.log('\nwhere the links go');
+
+{
+  check(
+    support.LINKS.contribute === 'https://github.com/mota6em/igfocus',
+    'the Contribute link points at the repository that exists',
+  );
+  check(
+    support.LINKS.ledger.startsWith(`${support.LINKS.contribute}/blob/`) &&
+      support.LINKS.ledger.endsWith('src/config/support.ts'),
+    'and the ledger link opens this very file in it',
+  );
+}
+
+console.log('\nthe one request for a review');
+
+{
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = 100 * DAY;
+  const { reviewDue, reviewUrl, REVIEW_AFTER_MS } = support;
+  check(REVIEW_AFTER_MS === 7 * DAY, 'it waits a week');
+  check(!reviewDue(now - 6 * DAY, false, true, now), 'six days in is too soon');
+  check(reviewDue(now - 7 * DAY, false, true, now), 'seven days in, with something on, it is due');
+  check(!reviewDue(now - 30 * DAY, false, false, now), 'never while nothing is switched on');
+  check(!reviewDue(now - 30 * DAY, true, true, now), 'never twice');
+  check(!reviewDue(0, false, true, now), 'and never without an install date to count from');
+  check(reviewDue(now - 2 * DAY, false, true, now, 4), 'two days in, after four achievements, it is due sooner');
+  check(!reviewDue(now - 1 * DAY, false, true, now, 9), 'but never on the first day');
+  check(!reviewDue(now - 3 * DAY, false, true, now, 3), 'nor before the fourth');
+  check(reviewUrl('chrome').includes('chromewebstore.google.com'), 'Chrome is sent to the Web Store');
+  check(reviewUrl('firefox').includes('addons.mozilla.org'), 'Firefox to AMO');
+  check(reviewUrl('edge').includes('microsoftedge.microsoft.com'), 'Edge to its add-ons store');
+  check(reviewUrl('anything-else') === reviewUrl('chrome'), 'and an unknown build to the Web Store');
+}
+
 console.log('\nthe opening line lands in the box');
 
 /** A DM thread with Instagram's composer in it, and a draft waiting. */

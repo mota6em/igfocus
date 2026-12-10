@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — 無干擾的 Instagram 與幽靈模式"
+    "message": "IGFocus – Instagram（IG）專注模式、幽靈模式等"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "隱藏動態、Reels、限時動態和讚數。閱讀私訊不送出「已讀」，瀏覽限動不留痕跡。"
+    "message": "隱藏 IG 的動態、Reels 和限時動態。匿名瀏覽限動不留痕跡，閱讀私訊不送出「已讀」，設定每日使用時間上限，以原圖畫質下載照片、影片和精選限動，查看大頭貼原圖。無廣告、無追蹤、免費開源。"
   }
 }

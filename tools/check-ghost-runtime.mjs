@@ -52,7 +52,7 @@ const code = built.outputFiles[0].text;
 
 /* ── a stand-in page ─────────────────────────────────────────────────────── */
 
-const log = { fetch: [], xhr: [], beacon: [], socket: [], workers: [] };
+const log = { fetch: [], xhr: [], beacon: [], socket: [], workers: [], posted: [] };
 
 class Target {
   constructor() { this._listeners = {}; }
@@ -118,8 +118,8 @@ function boot() {
       log.fetch.push(typeof input === 'string' ? input : input.url);
       return Promise.resolve(new Response('REAL'));
     },
-    postMessage() {},
-    location: { href: 'https://www.instagram.com/direct/inbox/' },
+    postMessage(data, target) { log.posted.push({ data, target }); },
+    location: { href: 'https://www.instagram.com/direct/inbox/', origin: 'https://www.instagram.com' },
     navigator: { sendBeacon: (url) => { log.beacon.push(String(url)); return true; } },
     Worker: FakeWorker,
     SharedWorker: FakeSharedWorker,
@@ -150,15 +150,21 @@ function boot() {
   vm.runInContext(code, page);
   page.__ghost.main();
 
-  /** What the isolated world posts once it has read storage. */
-  const arm = (signals) =>
+  /*
+   * What the isolated world posts once it has read storage. The nonce is minted
+   * per frame per load and only it is ever accepted again, so the harness keeps
+   * one per boot the way the isolated content script does.
+   */
+  const nonce = `nonce-${(blobCount += 1)}`;
+  const config = (signals, sent = nonce) =>
     window.dispatchEvent({
       type: 'message',
       source: window,
-      data: { source: 'igfocus:ghost:config', signals },
+      data: { source: 'igfocus:ghost:config', nonce: sent, signals },
     });
+  const arm = (signals) => config(signals);
 
-  return { window, arm, Xhr, Socket };
+  return { window, arm, config, Xhr, Socket };
 }
 
 const ALL = ['blockStorySeen', 'blockDmSeen', 'blockTyping', 'blockLiveJoin'];
@@ -249,6 +255,7 @@ check(shimSource.includes(`importScripts(${JSON.stringify(BUNDLE_URL)})`), "stil
 // Run the shim itself, in a stand-in worker global, and post a receipt through
 // the `fetch` it installs.
 const workerLog = [];
+const workerPosted = [];
 const worker = {
   fetch: (input) => {
     workerLog.push(typeof input === 'string' ? input : input.url);
@@ -256,7 +263,7 @@ const worker = {
   },
   Response, Request, TextDecoder, URLSearchParams, ArrayBuffer, Uint8Array,
   JSON, Object, Promise, Array, String, Number, Math, RegExp, Boolean, Error, console,
-  BroadcastChannel: class { postMessage() {} close() {} },
+  BroadcastChannel: class { postMessage(data) { workerPosted.push(data); } close() {} },
   importScripts: () => {},
 };
 worker.self = worker;
@@ -305,9 +312,105 @@ arm([]);
 await fetchCase('story seen', GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'), false);
 xhrCase('thread seen', 'https://www.instagram.com/api/v1/direct_v2/threads/1/items/2/seen/', '', false);
 frameCase('typing indicator', frame('0/ig_realtime_sub {"topic":"typing_activity"}'), false);
+
+/* A worker started while Ghost Mode is off is still wrapped, doing nothing, so
+   switching Ghost Mode on later covers it without reloading Instagram. */
 log.workers.length = 0;
 new window.SharedWorker(BUNDLE_URL);
-check(!log.workers[0].url.startsWith('blob:'), "SharedWorker gets Instagram's own constructor back");
+const lateUrl = log.workers[0].url;
+check(lateUrl.startsWith('blob:'), 'a SharedWorker started with Ghost Mode off is wrapped all the same');
+const lateSource = blobs.has(lateUrl) ? await blobs.get(lateUrl).text() : '';
+check(lateSource.includes(`importScripts(${JSON.stringify(BUNDLE_URL)})`), "and still loads Instagram's own bundle");
+const lateLog = [];
+const lateChannels = [];
+const late = {
+  fetch: (input) => {
+    lateLog.push(typeof input === 'string' ? input : input.url);
+    return Promise.resolve(new Response('REAL'));
+  },
+  Response, Request, TextDecoder, URLSearchParams, ArrayBuffer, Uint8Array,
+  JSON, Object, Promise, Array, String, Number, Math, RegExp, Boolean, Error, console,
+  BroadcastChannel: class { constructor() { lateChannels.push(this); } postMessage() {} close() {} },
+  importScripts: () => {},
+};
+late.self = late;
+late.globalThis = late;
+vm.createContext(late);
+vm.runInContext(lateSource, late);
+async function lateCase(label, shouldBlock) {
+  lateLog.length = 0;
+  const text = await (await late.fetch(GQL, post('fb_api_req_friendly_name=useIGDMarkThreadAsReadValidationMutation'))).text();
+  const blocked = text === OK && lateLog.length === 0;
+  check(blocked === shouldBlock, label, ` → ${blocked ? 'blocked' : 'passed through'}`);
+}
+await lateCase('Ghost Mode off: its read receipt passes through untouched', false);
+arm(ALL);
+for (const channel of lateChannels) channel.onmessage?.({ data: { signals: ALL } });
+await lateCase('Ghost Mode switched on afterwards: the same worker now stops it', true);
+arm([]);
+for (const channel of lateChannels) channel.onmessage?.({ data: { signals: [] } });
+await lateCase('and switched off again: passes through', false);
+
+/* ── the page trying to talk its way out of it ───────────────────────────── */
+
+console.log('\nA page script posting its own config');
+{
+  const fresh = boot();
+  fresh.arm(ALL);
+  // Same shape, wrong nonce — and one with no nonce at all, which is what a
+  // script that has only read the source would send.
+  fresh.config([], 'guessed');
+  fresh.config([], '');
+  fresh.window.dispatchEvent({
+    type: 'message',
+    source: fresh.window,
+    data: { source: 'igfocus:ghost:config', signals: [] },
+  });
+
+  log.fetch.length = 0;
+  const body = await (
+    await fresh.window.fetch(GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'))
+  ).text();
+  check(body === OK && log.fetch.length === 0, 'cannot disarm Ghost Mode');
+
+  // And the real isolated world still can, with the nonce it minted.
+  fresh.config([]);
+  log.fetch.length = 0;
+  await fresh.window.fetch(GQL, post('fb_api_req_friendly_name=PolarisStoriesV3SeenMutation'));
+  check(log.fetch.length === 1, 'while the isolated world still can');
+}
+
+console.log('\nWhat it says out loud');
+{
+  const ready = log.posted.filter((message) => message.data?.source === 'igfocus:ghost:ready');
+  check(ready.length > 0, 'it announces itself so the isolated world knows to answer');
+  check(
+    log.posted.every((message) => message.target !== '*'),
+    'and never posts to a target origin of "*"',
+  );
+
+  // Every receipt stopped above was reported as a count and the switch that
+  // stopped it — nothing about the request itself.
+  const signals = ['blockStorySeen', 'blockDmSeen', 'blockTyping', 'blockLiveJoin'];
+  const stopped = log.posted.filter((message) => message.data?.source === 'igfocus:ghost:blocked');
+  check(stopped.length >= 8, 'each stopped receipt is reported', ` (${stopped.length})`);
+  check(
+    stopped.every(
+      (message) =>
+        Object.keys(message.data).sort().join(',') === 'kind,n,source' &&
+        message.data.n === 1 &&
+        signals.includes(message.data.kind),
+    ),
+    'as a number and the switch that stopped it — no URL, no body',
+  );
+  check(
+    signals.filter((id) => id !== 'blockLiveJoin').every((id) => stopped.some((message) => message.data.kind === id)),
+    'and each kind is told apart',
+  );
+  const workerStops = workerPosted.filter((data) => data?.blocked === 1);
+  check(workerStops.length === 1, 'the worker reports its one stopped receipt over the channel', ` (${workerStops.length})`);
+  check(workerStops[0]?.kind === 'blockDmSeen', 'naming the switch that stopped it', ` (${workerStops[0]?.kind})`);
+}
 
 console.log(failures === 0 ? '\nGhost Mode behaves.' : `\n${failures} failure(s).`);
 process.exit(failures === 0 ? 0 : 1);

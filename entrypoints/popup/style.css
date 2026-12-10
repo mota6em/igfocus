@@ -24,6 +24,10 @@
     --igf-faint: 138 138 152;
     --igf-accent: 124 58 237;
     --igf-accent-ink: 255 255 255;
+    /* Over the line. The palette had no way to say that until now. */
+    --igf-warn: 225 29 72;
+    /* Paused: not wrong, just waiting. Red would read as a fault. */
+    --igf-hold: 202 138 4;
   }
 
   :root.dark {
@@ -37,25 +41,28 @@
     --igf-faint: 118 118 132;
     --igf-accent: 167 114 255;
     --igf-accent-ink: 18 18 23;
+    --igf-warn: 251 113 133;
+    --igf-hold: 250 204 21;
   }
 
   html,
   body {
-    /* Two columns of controls, side by side. Chrome caps a popup at 800px. */
-    width: 720px;
+    /* One column, the width of a phone: wide enough for a sentence, narrow
+       enough that nothing in it competes for the eye. */
+    width: 400px;
     margin: 0;
   }
 
   /*
-   * 720x600 is comfortable on a desktop monitor and most of a laptop's screen
-   * once the browser's own chrome is counted. On a short display the whole
-   * popup is scaled to 80% — 576x480 — rather than any single measurement
-   * being tuned, so the layout keeps its proportions and nothing reflows.
-   * `zoom` is the one property that scales the box the popup is sized from;
-   * a transform would leave the window at its old dimensions.
+   * 400x600 is most of a laptop's screen once the browser's own chrome is
+   * counted. On a short display the whole popup is scaled to 85% rather than
+   * any single measurement being tuned, so the layout keeps its proportions
+   * and nothing reflows. `zoom` is the one property that scales the box the
+   * popup is sized from; a transform would leave the window at its old
+   * dimensions.
    */
   :root.igf-compact {
-    zoom: 0.8;
+    zoom: 0.85;
   }
 
   body {
@@ -105,62 +112,119 @@
   background-color: rgb(var(--igf-line));
 }
 
-/* ── The partners board's sweep ───────────────────────────────────────────
-   A band of accent light crossing the board left to right, once every few
-   seconds. The board is the one part of the popup that has to be noticed
-   rather than looked for, and a slow pass of light does that without moving
-   anything, blinking, or asking to be clicked.
+@layer components {
+  .igf-ig {
+    background-image: linear-gradient(45deg, #feda75, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5);
+  }
 
-   `overflow: hidden` keeps the band inside the strip; `pointer-events: none`
-   keeps it out of the way of the seats underneath. */
+  .igf-ig-text {
+    background-image: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 
-.igf-aura {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
+  .igf-tile {
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms ease-out,
+      border-color 150ms ease-out;
+  }
+
+  .igf-tile:hover {
+    transform: translateY(-1px);
+  }
+
+  .igf-tile:active {
+    transform: scale(0.98);
+  }
+
+  .igf-tile-on {
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(rgb(var(--igf-raised)), rgb(var(--igf-raised))) padding-box,
+      linear-gradient(45deg, #feda75, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5) border-box;
+    box-shadow: 0 8px 22px -10px rgba(214, 41, 118, 0.45);
+    animation: igf-tile-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .igf-streak {
+    background-image: linear-gradient(90deg, #fa7e1e, #d62976);
+    box-shadow: 0 4px 12px -4px rgba(214, 41, 118, 0.6);
+  }
+
+  .igf-glow {
+    background:
+      linear-gradient(rgb(var(--igf-raised)), rgb(var(--igf-raised))) padding-box,
+      linear-gradient(45deg, #feda75, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5) border-box;
+    border-width: 1.5px;
+    box-shadow: 0 10px 28px -12px rgba(150, 47, 191, 0.55);
+  }
+
+  .igf-medal-new {
+    animation: igf-medal 1.6s ease-in-out infinite;
+  }
+
+  .igf-float {
+    display: inline-block;
+    animation: igf-float 2.6s ease-in-out infinite;
+  }
 }
 
-.igf-aura::after {
+@keyframes igf-tile-pop {
+  0% {
+    transform: scale(0.97);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes igf-medal {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(214, 41, 118, 0));
+  }
+  50% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 6px rgba(214, 41, 118, 0.65));
+  }
+}
+
+@keyframes igf-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+}
+
+.igf-live {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d62976;
+}
+
+.igf-live::after {
   content: '';
   position: absolute;
-  inset: -40% -20%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    100deg,
-    transparent 38%,
-    rgb(var(--igf-accent) / 0.05) 46%,
-    rgb(var(--igf-accent) / 0.16) 50%,
-    rgb(var(--igf-accent) / 0.05) 54%,
-    transparent 62%
-  );
-  transform: translateX(-100%);
-  animation: igf-sweep 5.5s cubic-bezier(0.33, 0, 0.15, 1) infinite;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: igf-live 1.8s ease-out infinite;
 }
 
-/* The children sit above the light rather than under it. */
-.igf-aura > * {
-  position: relative;
-  z-index: 1;
-}
-
-@keyframes igf-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  /* The band crosses in the first third; the rest of the cycle is the rest
-     it needs to read as a pulse instead of a strobe. */
-  35%,
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-/* The global reduced-motion rule collapses durations to nothing, which for an
-   infinite animation means repainting as fast as the browser will allow. */
-@media (prefers-reduced-motion: reduce) {
-  .igf-aura::after {
-    animation: none !important;
+@keyframes igf-live {
+  to {
+    transform: scale(3);
     opacity: 0;
   }
 }

@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Dikkat dağıtmayan Instagram ve Hayalet Modu"
+    "message": "IGFocus – Instagram Odak Modu, Hayalet Mod ve Fazlası"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Akışı, Reels'i, hikâyeleri ve beğeni sayılarını gizle. Mesajları \"Görüldü\" göndermeden oku, hikâyeleri görünmeden izle."
+    "message": "Instagram akışını, Reels'i, hikâyeleri gizle. Gizlice izle, DM'leri \"Görüldü\" olmadan oku, günlük sınır koy, fotoğraf, video indir."
   }
 }

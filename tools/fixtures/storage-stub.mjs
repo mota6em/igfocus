@@ -16,15 +16,29 @@ const state = (globalThis.__igfState ??= {
   dmDraft: null,
   partnerAvatars: {},
   unsendLog: [],
+  focusDays: {},
+  focusState: { day: '', snoozeUntil: 0, snoozes: 0 },
+  pausedUntil: 0,
+  firstRunDone: true,
+  daily: {},
+  recapWeek: '',
+  achievements: {},
+  videoRate: 1,
+  health: {},
+  healthDismissed: {},
 });
 
-function item(key) {
+function item(key, empty) {
   const listeners = new Set();
   const api = {
     getValue: async () => state[key],
     setValue: async (value) => {
       state[key] = value;
       listeners.forEach((fn) => fn(value));
+    },
+    removeValue: async () => {
+      state[key] = empty;
+      listeners.forEach((fn) => fn(empty));
     },
     watch: (fn) => {
       listeners.add(fn);
@@ -40,15 +54,39 @@ export const langItem = item('lang');
 export const dmDraftItem = item('dmDraft');
 export const partnerAvatarsItem = item('partnerAvatars');
 export const unsendLogItem = item('unsendLog');
+export const focusDaysItem = item('focusDays', {});
+export const focusStateItem = item('focusState', { day: '', snoozeUntil: 0, snoozes: 0 });
+export const pausedUntilItem = item('pausedUntil', 0);
+export const firstRunDoneItem = item('firstRunDone', false);
+export const dailyItem = item('daily', {});
+export const totalsItem = item('totals', {});
+export const unlocksItem = item('achievements', {});
+export const recapWeekItem = item('recapWeek', '');
+export const streakNotedItem = item('streakNoted', '');
+export const videoRateItem = item('videoRate', 1);
+export const healthItem = item('health', {});
+export const healthDismissedItem = item('healthDismissed', {});
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {
   enabledItem,
+  videoRateItem,
+  healthItem,
+  healthDismissedItem,
   settingsItem,
   langItem,
   dmDraftItem,
   partnerAvatarsItem,
   unsendLogItem,
+  focusDaysItem,
+  focusStateItem,
+  pausedUntilItem,
+  firstRunDoneItem,
+  dailyItem,
+  totalsItem,
+  unlocksItem,
+  recapWeekItem,
+  streakNotedItem,
   state,
 };
 

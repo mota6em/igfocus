@@ -1,52 +1,74 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  CATEGORIES,
   DEFAULT_SETTINGS,
   FEATURES,
-  activeCount,
-  featuresIn,
-  type ColumnId,
+  isCounted,
+  type Category,
   type FeatureValue,
   type Settings,
 } from '@/src/config/features';
 import {
   collapsedItem,
   enabledItem,
+  firstRunDoneItem,
   langItem,
+  pausedUntilItem,
+  pinHintDismissedItem,
   settingsItem,
   themeItem,
+  unlocksItem,
   unsendLogItem,
   withDefaults,
   type ThemeName,
 } from '@/src/lib/storage';
-import { dirOf, t, tr, type LangCode } from '@/src/lib/i18n';
+import { dirOf, t, type LangCode } from '@/src/lib/i18n';
 import { Header } from '@/src/components/Header';
 import { Footer } from '@/src/components/Footer';
 import { OffState } from '@/src/components/OffState';
-import { PresetBar } from '@/src/components/PresetBar';
-import { SearchBar } from '@/src/components/SearchBar';
-import { Column } from '@/src/components/Column';
-import { CategoryCard } from '@/src/components/CategoryCard';
+import { TodayCard } from '@/src/components/TodayCard';
+import { ReviewAsk } from '@/src/components/ReviewAsk';
+import { HealthNote } from '@/src/components/HealthNote';
+import { ModeTiles } from '@/src/components/ModeTiles';
+import { Achievements } from '@/src/components/Achievements';
+import { SettingsList } from '@/src/components/SettingsList';
 import { AutoLikeMeter } from '@/src/components/AutoLikeMeter';
-import { PartnersCard } from '@/src/components/PartnersCard';
+import { FocusMeter, useFocusDays } from '@/src/components/FocusMeter';
+import { FoundersWall } from '@/src/components/FoundersWall';
 import { Icons } from '@/src/components/Icons';
 import { UnsendLog, UnsendSummary } from '@/src/components/UnsendLog';
+import { useStats } from '@/src/components/useStats';
 import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER } from '@/src/config/autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER, type UnsendRecord } from '@/src/config/unsend';
-import { EXPORT_AVAILABLE } from '@/src/config/chat';
-import { MEDIA_AUDIO, MEDIA_ORIGINS } from '@/src/config/media';
+import { FOCUS_MASTER, dayKey, usageOf } from '@/src/config/focus';
+import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD, MEDIA_ORIGINS } from '@/src/config/media';
+import { PAUSE_MS } from '@/src/config/quiet-copy';
+import { snapshotOf, streakOn } from '@/src/config/stats';
+import { STATS_CHECK } from '@/src/lib/messages';
+import { confetti, confettiFrom } from '@/src/lib/confetti';
+
+function checkAchievements() {
+  browser.runtime.sendMessage({ type: STATS_CHECK }).catch(() => undefined);
+}
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [theme, setTheme] = useState<ThemeName>('light');
+  const [theme, setTheme] = useState<ThemeName>('dark');
   const [lang, setLang] = useState<LangCode>('en');
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [pausedUntil, setPausedUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
   const [unsent, setUnsent] = useState<UnsendRecord[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [needsDownloads, setNeedsDownloads] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const { daily, totals, unlocks, loaded } = useStats();
+  const { days: focusDays, now: clock } = useFocusDays();
+  const celebrated = useRef(false);
+  const [pinHint, setPinHint] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -55,12 +77,14 @@ export default function App() {
       themeItem.getValue(),
       langItem.getValue(),
       collapsedItem.getValue(),
-    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed]) => {
+      pausedUntilItem.getValue(),
+    ]).then(([savedEnabled, savedSettings, savedTheme, savedLang, savedCollapsed, savedPause]) => {
       setEnabled(savedEnabled);
       setSettings(withDefaults(savedSettings));
       setTheme(savedTheme);
       setLang(savedLang);
       setCollapsed(savedCollapsed);
+      setPausedUntil(savedPause);
       setReady(true);
     });
   }, []);
@@ -68,6 +92,67 @@ export default function App() {
     void unsendLogItem.getValue().then(setUnsent);
     return unsendLogItem.watch((value) => setUnsent(value ?? []));
   }, []);
+  // A pause taken on the page itself shows up here, and counts down here.
+  useEffect(() => pausedUntilItem.watch((value) => setPausedUntil(value ?? 0)), []);
+  useEffect(() => {
+    if (pausedUntil <= now) return undefined;
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [pausedUntil, now]);
+
+  // Settings sync between browsers; a permission granted on one does not
+  // follow them. A save switch that arrives here already on — from another
+  // machine, or from before downloads became optional — has no grant in this
+  // browser, and every save would fail until it is asked for here.
+  useEffect(() => {
+    if (!ready || !SAVE_FEATURES.some((id) => settings[id] === true)) {
+      setNeedsDownloads(false);
+      return undefined;
+    }
+    let live = true;
+    void hasDownloads().then((granted) => {
+      if (live) setNeedsDownloads(!granted);
+    });
+    return () => {
+      live = false;
+    };
+  }, [ready, settings]);
+
+  useEffect(() => {
+    if (ready) checkAchievements();
+  }, [ready]);
+
+  useEffect(() => {
+    const action = browser.action as unknown as
+      | { getUserSettings?: () => Promise<{ isOnToolbar?: boolean }> }
+      | undefined;
+    if (!action?.getUserSettings) return;
+    void Promise.all([action.getUserSettings(), pinHintDismissedItem.getValue()])
+      .then(([user, dismissed]) => setPinHint(user?.isOnToolbar === false && !dismissed))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || celebrated.current) return;
+    const fresh = Object.entries(unlocks).filter(([, unlock]) => unlock && unlock.seen !== true);
+    if (fresh.length === 0) return;
+    celebrated.current = true;
+    const burst = setTimeout(() => confetti(window.innerWidth / 2, 150, 90, 1.4), 250);
+    const settle = setTimeout(() => {
+      void unlocksItem.getValue().then((current) => {
+        const next = { ...current };
+        for (const [id] of fresh) {
+          const unlock = next[id as keyof typeof next];
+          if (unlock) next[id as keyof typeof next] = { ...unlock, seen: true };
+        }
+        return unlocksItem.setValue(next);
+      });
+    }, 4000);
+    return () => {
+      clearTimeout(burst);
+      clearTimeout(settle);
+    };
+  }, [loaded, unlocks]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -77,18 +162,41 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  function updateSettings(next: Settings) {
+  function commitSettings(next: Settings) {
+    setNotice('');
     setSettings(next);
-    void settingsItem.setValue(next);
+    void settingsItem.setValue(next).then(checkAchievements);
+    void firstRunDoneItem.setValue(true);
+  }
+
+  function changeMode(next: Settings, origin: HTMLElement | null) {
+    void updateSettings(next).then((done) => {
+      if (done && origin) confettiFrom(origin);
+    });
+  }
+
+  // Every path that turns a save switch on — a mode, a section, the MP3
+  // extractor — asks for downloads here, inside the click that threw it.
+  function updateSettings(next: Settings): Promise<boolean> {
+    if (!SAVE_FEATURES.some((id) => settings[id] !== true && next[id] === true)) {
+      commitSettings(next);
+      return Promise.resolve(true);
+    }
+    return grantAccess({ permissions: ['downloads'] }).then((granted) => {
+      if (granted) commitSettings(next);
+      else setNotice(t(lang, 'downloadPermission'));
+      return granted;
+    });
   }
 
   function updateFeature(id: string, value: FeatureValue) {
-    setNotice('');
     if (id === MEDIA_AUDIO && value === true) {
-      void grantMediaAccess().then((granted) => {
-        updateSettings({ ...settings, [id]: granted });
-        if (!granted) setNotice(t(lang, 'mediaPermission'));
-      });
+      void grantAccess({ permissions: ['downloads'], origins: [...MEDIA_ORIGINS] }).then(
+        (granted) => {
+          commitSettings({ ...settings, [id]: granted });
+          if (!granted) setNotice(t(lang, 'mediaPermission'));
+        },
+      );
       return;
     }
     updateSettings({ ...settings, [id]: value });
@@ -111,40 +219,66 @@ export default function App() {
     void langItem.setValue(next);
   }
 
-  function toggleCategory(id: string) {
+  function setPause(until: number) {
+    setPausedUntil(until);
+    setNow(Date.now());
+    void pausedUntilItem.setValue(until);
+  }
+
+  function toggleSection(id: string) {
     const next = collapsed.includes(id)
       ? collapsed.filter((value) => value !== id)
       : [...collapsed, id];
     setCollapsed(next);
     void collapsedItem.setValue(next);
   }
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return CATEGORIES.map((category) => {
-      const categoryName = tr(lang, `category.${category.id}`, category.label);
-      const features = FEATURES.filter((feature) => {
-        if (feature.category !== category.id) return false;
-        if (!needle) return true;
-        const haystack = [
-          tr(lang, `feature.${feature.id}`, feature.label),
-          feature.label,
-          feature.description ?? '',
-          categoryName,
-        ]
-          .join(' ')
-          .toLowerCase();
-        return haystack.includes(needle);
-      });
-      return { category, features };
-    }).filter((group) => group.features.length > 0);
-  }, [query, lang]);
 
-  const searching = query.trim().length > 0;
-  const activeTotal = activeCount(FEATURES, settings);
-  const isDefault = FEATURES.every((f) => settings[f.id] === DEFAULT_SETTINGS[f.id]);
-  function cardFooter(categoryId: string) {
-    if (categoryId === 'unsend') {
-      if (!UNSEND_AVAILABLE) return <PatchNote text={t(lang, 'unsendPatch')} />;
+  /*
+   * A popup is a small window with one text field in it, so the two keys that
+   * matter are the two a search box owns everywhere else: "/" to get to it and
+   * Escape to get out. Escape would otherwise shut the whole popup, which is a
+   * surprising amount to lose for clearing a search.
+   */
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement;
+
+      if (event.key === 'Escape') {
+        if (logOpen) {
+          event.preventDefault();
+          setLogOpen(false);
+        } else if (query) {
+          event.preventDefault();
+          setQuery('');
+        }
+        return;
+      }
+      if (typing) return;
+      if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    }
+
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [logOpen, query]);
+
+  function footerFor(category: Category) {
+    if (category.id === 'focus') {
+      return settings[FOCUS_MASTER] === true ? (
+        <FocusMeter settings={settings} lang={lang} />
+      ) : (
+        <p className="t-help mt-1 pb-1">{t(lang, 'focusOff')}</p>
+      );
+    }
+    if (category.id === 'unsend') {
+      if (!UNSEND_AVAILABLE) return undefined;
       return (
         <UnsendSummary
           records={unsent}
@@ -154,99 +288,128 @@ export default function App() {
         />
       );
     }
-    if (categoryId === 'archive') {
-      return EXPORT_AVAILABLE ? undefined : <PatchNote text={t(lang, 'chatPatch')} />;
-    }
-    if (categoryId !== 'autolike') return undefined;
-    if (!AUTOLIKE_AVAILABLE) return <PatchNote text={t(lang, 'autoLikePatch')} />;
+    if (category.id !== 'autolike' || !AUTOLIKE_AVAILABLE) return undefined;
     return settings[AUTOLIKE_MASTER] === true ? <AutoLikeMeter lang={lang} /> : undefined;
   }
 
-  function renderColumn(column: ColumnId, className?: string) {
-    const groups = filtered.filter((group) => group.category.column === column);
-    const primary = column === 'primary';
-
-    return (
-      <Column
-        className={className}
-        title={t(lang, primary ? 'columnPrimary' : 'columnUnique')}
-        hint={t(lang, primary ? 'columnPrimaryHint' : 'columnUniqueHint')}
-        active={activeCount(featuresIn(column), settings)}
-        lang={lang}
-        empty={groups.length === 0}
-      >
-        {groups.map(({ category, features }) => (
-          <CategoryCard
-            key={category.id}
-            category={category}
-            features={features}
-            settings={settings}
-            open={searching || !collapsed.includes(category.id)}
-            onToggleOpen={() => toggleCategory(category.id)}
-            onChange={updateFeature}
-            lang={lang}
-            footer={cardFooter(category.id)}
-          />
-        ))}
-      </Column>
-    );
-  }
   if (!ready) return <div className="h-[600px]" aria-busy="true" />;
+
+  const paused = pausedUntil > now;
+  const today = dayKey(clock);
+  const snapshot = snapshotOf(settings, daily, totals, focusDays, today);
 
   return (
     <div className="relative flex h-[600px] flex-col bg-surface">
-      <Header
-        enabled={enabled}
-        onToggleEnabled={toggleEnabled}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        lang={lang}
-        onSelectLang={selectLang}
-      />
+      <Header enabled={enabled} paused={paused} onToggleEnabled={toggleEnabled} lang={lang} />
 
       {!enabled ? (
         <OffState onTurnOn={toggleEnabled} lang={lang} />
       ) : (
-        <>
-          <div className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
-            <SearchBar value={query} onChange={setQuery} lang={lang} className="w-[236px]" />
-            <PresetBar
-              settings={settings}
-              onApply={updateSettings}
-              lang={lang}
-              className="ms-auto"
-            />
-          </div>
+        <div className="scroll-area min-h-0 flex-1 overflow-y-auto">
+          <TodayCard
+            settings={settings}
+            lang={lang}
+            pausedUntil={pausedUntil}
+            now={now}
+            today={today}
+            daily={daily}
+            focus={focusDays}
+            streak={streakOn(daily, focusDays, today)}
+            onPause={() => setPause(Date.now() + PAUSE_MS)}
+            onResume={() => setPause(0)}
+          />
+
+          <HealthNote lang={lang} />
+
+          <ReviewAsk
+            lang={lang}
+            anythingOn={FEATURES.some((f) => isCounted(f, settings))}
+            wins={Object.keys(unlocks).length}
+          />
+
+          {pinHint && FEATURES.some((f) => isCounted(f, settings)) ? (
+            <section className="mx-4 mt-2 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
+              <span aria-hidden="true" className="shrink-0 text-[15px] leading-none">
+                📌
+              </span>
+              <p className="t-help min-w-0 flex-1 text-ink/80">{t(lang, 'pinHint')}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPinHint(false);
+                  void pinHintDismissedItem.setValue(true);
+                }}
+                aria-label={t(lang, 'close')}
+                className="shrink-0 rounded p-0.5 text-faint transition-colors duration-150 ease-out hover:text-ink"
+              >
+                <Icons.close className="h-[13px] w-[13px]" />
+              </button>
+            </section>
+          ) : null}
+
+          {needsDownloads ? (
+            <section className="mx-4 mt-2 flex items-center gap-2.5 rounded-xl border border-line bg-raised px-3.5 py-2.5">
+              <span className="shrink-0 text-accent">
+                <Icons.save className="h-[15px] w-[15px]" />
+              </span>
+              <p className="t-help min-w-0 flex-1 text-ink/80">{t(lang, 'downloadGrantHint')}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  void grantAccess({ permissions: ['downloads'] }).then((granted) =>
+                    setNeedsDownloads(!granted),
+                  );
+                }}
+                className="t-help shrink-0 whitespace-nowrap rounded-lg bg-accent px-2.5 py-1.5 font-medium text-accent-ink transition-opacity duration-150 ease-out hover:opacity-90"
+              >
+                {t(lang, 'downloadGrant')}
+              </button>
+            </section>
+          ) : null}
 
           {notice ? (
-            <p className="t-help shrink-0 border-b border-line bg-accent/[0.07] px-3 py-2 text-ink/80">
-              {notice}
+            <p className="t-help mx-4 mt-2 flex items-start gap-2 rounded-lg bg-accent/[0.07] px-3 py-2 text-ink/80">
+              <span className="mt-[1px] shrink-0 text-accent">
+                <Icons.info className="h-[13px] w-[13px]" />
+              </span>
+              <span className="min-w-0 flex-1">{notice}</span>
+              <button
+                type="button"
+                onClick={() => setNotice('')}
+                aria-label={t(lang, 'close')}
+                className="shrink-0 rounded p-0.5 text-faint transition-colors duration-150 ease-out hover:text-ink"
+              >
+                <Icons.close className="h-[13px] w-[13px]" />
+              </button>
             </p>
           ) : null}
 
-          {filtered.length === 0 ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-3 text-center">
-              <p className="t-section mb-1 text-ink">
-                {t(lang, 'noResults')} “{query.trim()}”
-              </p>
-              <p className="t-help mb-3">{t(lang, 'noResultsHint')}</p>
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="t-label rounded-lg border border-line px-3 py-1.5 text-ink transition-colors duration-150 ease-out hover:border-accent/50"
-              >
-                {t(lang, 'clearSearch')}
-              </button>
-            </div>
-          ) : (
-            <div className="grid min-h-0 flex-1 grid-cols-2">
-              {renderColumn('primary')}
-              {renderColumn('unique', 'border-s border-line')}
-            </div>
-          )}
-        </>
+          <ModeTiles
+            settings={settings}
+            onChange={changeMode}
+            lang={lang}
+            today={daily[today] ?? {}}
+            focusMs={usageOf(focusDays, today).ms}
+          />
+
+          <Achievements lang={lang} snapshot={snapshot} unlocks={unlocks} />
+
+          <SettingsList
+            settings={settings}
+            onChange={updateFeature}
+            onReset={() => void updateSettings({ ...DEFAULT_SETTINGS })}
+            lang={lang}
+            collapsed={collapsed}
+            onToggleSection={toggleSection}
+            query={query}
+            onQuery={setQuery}
+            inputRef={searchRef}
+            footerFor={footerFor}
+          />
+        </div>
       )}
-      <PartnersCard lang={lang} />
+
+      <FoundersWall lang={lang} />
 
       {logOpen ? (
         <UnsendLog
@@ -260,38 +423,30 @@ export default function App() {
         />
       ) : null}
 
-      <Footer
-        lang={lang}
-        status={
-          enabled
-            ? {
-                active: activeTotal,
-                total: FEATURES.length,
-                isDefault,
-                onReset: () => updateSettings({ ...DEFAULT_SETTINGS }),
-              }
-            : undefined
-        }
-      />
+      <Footer lang={lang} onSelectLang={selectLang} theme={theme} onToggleTheme={toggleTheme} />
     </div>
   );
 }
-async function grantMediaAccess(): Promise<boolean> {
+
+const SAVE_FEATURES = [MEDIA_DOWNLOAD, MEDIA_AUDIO, MEDIA_BATCH];
+
+/* Where the permissions API is missing, there is nothing to ask for — so say yes. */
+async function hasDownloads(): Promise<boolean> {
   try {
-    const permissions = { origins: [...MEDIA_ORIGINS] };
-    if (await browser.permissions.contains(permissions)) return true;
+    return await browser.permissions.contains({ permissions: ['downloads'] });
+  } catch {
+    return true;
+  }
+}
+
+async function grantAccess(
+  permissions: Parameters<typeof browser.permissions.request>[0],
+): Promise<boolean> {
+  try {
+    // Straight to request: it answers true without a prompt when already
+    // granted, and an await before it can cost Chrome the click it needs.
     return await browser.permissions.request(permissions);
   } catch {
     return false;
   }
-}
-function PatchNote({ text }: { text: string }) {
-  return (
-    <div className="mt-1 flex items-start gap-2 rounded-lg border border-accent/30 bg-accent/[0.07] px-2.5 py-2">
-      <span className="mt-[1px] shrink-0 text-accent">
-        <Icons.wrench className="h-[14px] w-[14px]" />
-      </span>
-      <p className="t-help text-ink/80">{text}</p>
-    </div>
-  );
 }

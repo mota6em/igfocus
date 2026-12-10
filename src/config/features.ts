@@ -4,8 +4,11 @@ import { AUTOLIKE_AVAILABLE, AUTOLIKE_MASTER, AUTOLIKE_RATE } from './autolike';
 import { UNSEND_AVAILABLE, UNSEND_MASTER } from './unsend';
 import { MEDIA_AUDIO, MEDIA_BATCH, MEDIA_DOWNLOAD } from './media';
 import { EXPORT_AVAILABLE, EXPORT_MASTER } from './chat';
+import { FOCUS_ACTION, FOCUS_COUNTER, FOCUS_LIMIT, FOCUS_MASTER } from './focus';
+import { VIDEO_CONTROLS } from './video';
 
 export type CategoryId =
+  | 'focus'
   | 'feed'
   | 'stories'
   | 'messages'
@@ -16,9 +19,8 @@ export type CategoryId =
   | 'autolike'
   | 'social'
   | 'appearance'
-  | 'data';
-export type ColumnId = 'primary' | 'unique';
-
+  | 'data'
+  | 'feedback';
 export type FeatureValue = boolean | string;
 
 interface BaseFeature {
@@ -27,7 +29,6 @@ interface BaseFeature {
   category: CategoryId;
   description?: string;
   experimental?: boolean;
-  reloadOnEnable?: boolean;
   comingSoon?: boolean;
 }
 
@@ -53,37 +54,88 @@ export interface Category {
   id: CategoryId;
   label: string;
   icon: string;
-  column: ColumnId;
 }
 
+/*
+ * The twelve categories, as the content script and the storage keys know
+ * them. The popup groups these under six headings in `sections.ts`; the ids
+ * here are load-bearing and the order is the order rows appear in.
+ */
 export const CATEGORIES: Category[] = [
-  { id: 'feed', label: 'Feed & Discovery', icon: 'compass', column: 'primary' },
-  { id: 'stories', label: 'Stories', icon: 'circle', column: 'primary' },
-  { id: 'messages', label: 'Messages & Navigation', icon: 'message', column: 'primary' },
-  { id: 'data', label: 'Data & Performance', icon: 'gauge', column: 'primary' },
-
-  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost', column: 'unique' },
-  { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind', column: 'unique' },
-  { id: 'archive', label: 'Chat Archive', icon: 'book', column: 'unique' },
-  { id: 'media', label: 'Media & Archiving', icon: 'save', column: 'unique' },
-  { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark', column: 'unique' },
-  { id: 'social', label: 'Social Signals', icon: 'heart', column: 'unique' },
-  { id: 'appearance', label: 'Appearance', icon: 'palette', column: 'unique' },
+  { id: 'focus', label: 'Focus & Screen Time', icon: 'timer' },
+  { id: 'feed', label: 'Feed & Discovery', icon: 'compass' },
+  { id: 'stories', label: 'Stories', icon: 'circle' },
+  { id: 'messages', label: 'Messages & Navigation', icon: 'message' },
+  { id: 'data', label: 'Data & Performance', icon: 'gauge' },
+  { id: 'privacy', label: 'Ghost Mode', icon: 'ghost' },
+  { id: 'unsend', label: 'Anti-Unsend', icon: 'rewind' },
+  { id: 'archive', label: 'Chat Archive', icon: 'book' },
+  { id: 'media', label: 'Media & Archiving', icon: 'save' },
+  { id: 'autolike', label: 'Story Auto-Liker', icon: 'spark' },
+  { id: 'social', label: 'Social Signals', icon: 'heart' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette' },
+  { id: 'feedback', label: 'Notes & counters', icon: 'spark' },
 ];
 
-export function categoriesIn(column: ColumnId): Category[] {
-  return CATEGORIES.filter((category) => category.column === column);
-}
-
 export const FEATURES: Feature[] = [
+  {
+    id: FOCUS_MASTER,
+    type: 'toggle',
+    default: false,
+    category: 'focus',
+    label: 'Count my time on Instagram',
+    description:
+      'Counts the minutes you actually spend here — only while the tab is in front of you and something has moved in the last minute. Two open tabs cost one minute a minute, not two. The count is kept in this browser and is never sent anywhere.',
+  },
+  {
+    id: FOCUS_LIMIT,
+    type: 'select',
+    default: '',
+    category: 'focus',
+    label: 'Daily limit',
+    description:
+      'How much of the day you want to give Instagram. Reaching it does whatever you pick below — and five more minutes is always one click away, as many times as you want them.',
+    options: [
+      { value: '', label: 'No limit' },
+      { value: '15', label: '15 min' },
+      { value: '30', label: '30 min' },
+      { value: '45', label: '45 min' },
+      { value: '60', label: '1 h' },
+      { value: '90', label: '1 h 30' },
+      { value: '120', label: '2 h' },
+    ],
+  },
+  {
+    id: FOCUS_ACTION,
+    type: 'select',
+    default: 'fade',
+    category: 'focus',
+    label: 'When you reach it',
+    description:
+      'The clock alone turns red and nothing else changes. Fading drains Instagram of colour and leaves every button working. Stopping puts a card over the page, with the way past it written on the card.',
+    options: [
+      { value: 'nudge', label: 'Turn the clock red' },
+      { value: 'fade', label: 'Drain the colour' },
+      { value: 'curtain', label: 'Stop the page' },
+    ],
+  },
+  {
+    id: FOCUS_COUNTER,
+    type: 'toggle',
+    default: false,
+    category: 'focus',
+    label: 'Show a small clock on the page',
+    description:
+      'A quiet pill in the corner of Instagram with today’s total in it. Click it to open IGFocus.',
+  },
   {
     id: 'disableFeed',
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Feed',
+    label: 'Hide the home feed',
     description:
-      'Hides the entire home timeline. Instagram still loads, but the main column stays empty.',
+      'Hides the posts on the home page and keeps the stories above them. Messages, search and profiles keep working.',
     experimental: true,
   },
   {
@@ -91,7 +143,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable suggested posts',
+    label: 'Hide suggested posts',
     description:
       'Removes "Suggested for you" posts from the feed, leaving posts from people you actually follow.',
   },
@@ -100,7 +152,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Hide "Suggested for you" sidebar',
+    label: 'Hide the “Suggested for you” sidebar',
     description:
       'Removes the account-suggestion rail beside the feed, without touching the feed itself.',
   },
@@ -109,33 +161,34 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Explore page',
-    description: 'Hides the Explore entry in the sidebar and blanks the Explore page itself.',
+    label: 'Hide Explore',
+    description:
+      'Hides the Explore entry in the sidebar, and the Explore page itself shows a short note instead of the grid.',
   },
   {
     id: 'disableReels',
     type: 'toggle',
     default: false,
     category: 'feed',
-    label: 'Disable Reels page & Reels videos',
-    description: 'Hides the Reels tab and any Reel that appears inline in the feed.',
+    label: 'Hide Reels',
+    description:
+      'Hides the Reels tab and any Reel inline in the feed; the Reels page shows a short note instead.',
   },
   {
     id: 'hideStoriesHome',
     type: 'toggle',
     default: false,
     category: 'stories',
-    label: 'Hide Stories section',
+    label: 'Hide the Stories tray at home',
     description:
-      'Removes the Stories tray from the main page only. Stories stay reachable elsewhere. Instagram reloads so the tray never gets a chance to paint.',
-    reloadOnEnable: true,
+      'Removes the Stories tray from the home page only. Stories stay reachable from profiles.',
   },
   {
     id: 'disableStoriesEverywhere',
     type: 'toggle',
     default: false,
     category: 'stories',
-    label: 'Disable Stories everywhere',
+    label: 'Hide Stories everywhere',
     description: 'Removes the Stories tray, story rings on avatars, and the story viewer site-wide.',
   },
 
@@ -170,26 +223,25 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Gray out "New messages" labels',
-    description: 'Keeps unread badges visible but drains their color so they stop pulling your eye.',
+    label: 'Gray out unread badges',
+    description: 'Keeps the unread counts but drains their red so they stop pulling your eye.',
   },
   {
     id: 'disableNewMessages',
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Disable "New messages" labels entirely',
-    description: 'Hides unread counts and badges completely. Overrides the gray-out option.',
+    label: 'Hide unread badges',
+    description: 'Removes unread counts and the red dot itself. Overrides the gray-out option.',
   },
   {
     id: 'jumpToDirect',
     type: 'toggle',
     default: false,
     category: 'messages',
-    label: 'Jump straight to Direct',
+    label: 'Open Instagram in the inbox',
     description:
-      'Opening instagram.com sends you to your inbox instead of the feed. Navigating back home still works. Instagram reloads on the spot so you land there immediately.',
-    reloadOnEnable: true,
+      'Opening instagram.com lands you in your inbox instead of the feed. Going home from there still works.',
   },
   {
     id: 'hideThreads',
@@ -260,18 +312,27 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'archive',
-    label: 'Interactive HTML chat exporter',
+    label: 'Export a chat as a web page',
     description:
       'Puts an export button in any DM. It writes the thread to a single dark-mode web page — searchable, filterable by person, jump-to-day — that opens offline in any browser and carries no link to anything outside itself. Scroll the conversation up first: it can only save what has loaded. Currently under patch: the reader is being rebuilt against Instagram’s current Direct payloads, and the switch is locked until it is reliable.',
     experimental: true,
     comingSoon: !EXPORT_AVAILABLE,
   },
   {
+    id: VIDEO_CONTROLS,
+    type: 'toggle',
+    default: true,
+    category: 'media',
+    label: 'Video controls',
+    description:
+      'Hover a video or Reel for a seek bar, its length and a speed button. ← and → skip 5 seconds, and the speed you pick stays for the next video.',
+  },
+  {
     id: MEDIA_DOWNLOAD,
     type: 'toggle',
     default: false,
     category: 'media',
-    label: 'One-click media downloader',
+    label: 'Save button on photos, videos & Reels',
     description:
       'Hover a photo, video or Reel and a save button appears. It downloads the full-resolution file Instagram itself fetched, not the re-encode sized for your screen. Profile pictures get their own pair: view one full size, or save it.',
     experimental: true,
@@ -291,7 +352,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'media',
-    label: 'Batch story & highlight saver',
+    label: 'Save a whole story or highlight',
     description:
       'A "save all" button in the story viewer takes the whole timeline — or an entire highlight — in one click, in the order it was posted.',
     experimental: true,
@@ -301,7 +362,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable like & follower counts',
+    label: 'Hide like & follower counts',
     description: 'Hides the numbers on posts and profiles. The actions themselves still work.',
   },
   {
@@ -309,7 +370,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable Comments',
+    label: 'Hide comments',
     description: 'Hides comment threads and the comment composer under posts.',
     experimental: true,
   },
@@ -318,7 +379,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'social',
-    label: 'Disable Notes',
+    label: 'Hide Notes',
     description: 'Removes the Notes bubbles above your inbox list.',
     experimental: true,
   },
@@ -327,7 +388,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'appearance',
-    label: 'Grayscale mode',
+    label: 'Grayscale',
     description: 'Drains all color from Instagram. Photos stay legible, but far less pull.',
     experimental: true,
   },
@@ -336,7 +397,7 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: false,
     category: 'appearance',
-    label: 'Force square corners & avatars',
+    label: 'Square corners & avatars',
     description: 'Removes every border radius, including the circular crop on profile pictures.',
   },
   {
@@ -368,9 +429,27 @@ export const FEATURES: Feature[] = [
     type: 'toggle',
     default: true,
     category: 'appearance',
-    label: 'Rename browser tab to IGFocus',
+    label: 'Name the tab “IGFocus”',
     description:
-      'The tab reads "IGFocus" instead of announcing Instagram every time you glance at it.',
+      'The tab reads “IGFocus” instead of announcing Instagram every time you glance at the tab bar.',
+  },
+  {
+    id: 'toolbarBadge',
+    type: 'toggle',
+    default: true,
+    category: 'feedback',
+    label: 'Live counter',
+    description:
+      'The IGFocus icon in your toolbar, and its row in Instagram’s menu, show how many distractions and “Seen” receipts it has stopped on that tab.',
+  },
+  {
+    id: 'pageNotes',
+    type: 'toggle',
+    default: true,
+    category: 'feedback',
+    label: 'Notes on Instagram',
+    description:
+      'A small note in the corner when Ghost Mode stops a “Seen”, when you unlock an achievement, and once a week with your week in numbers.',
   },
   {
     id: 'blockVideos',
@@ -394,20 +473,10 @@ export const FEATURES_BY_ID: Record<string, Feature> = Object.fromEntries(
   FEATURES.map((f) => [f.id, f]),
 );
 
-const COLUMN_BY_CATEGORY: Record<string, ColumnId> = Object.fromEntries(
-  CATEGORIES.map((category) => [category.id, category.column]),
-);
-export function featuresIn(column: ColumnId): Feature[] {
-  return FEATURES.filter((feature) => COLUMN_BY_CATEGORY[feature.category] === column);
-}
-
 export type Settings = Record<string, FeatureValue>;
 
 export const DEFAULT_SETTINGS: Settings = Object.fromEntries(
   FEATURES.map((f) => [f.id, f.default]),
-);
-export const RELOAD_ON_ENABLE: string[] = FEATURES.filter((f) => f.reloadOnEnable).map(
-  (f) => f.id,
 );
 export function isActive(feature: Feature, value: FeatureValue | undefined): boolean {
   if (value === undefined) return false;
@@ -418,13 +487,35 @@ const GHOST_SIGNAL_IDS = new Set(GHOST_SIGNALS.map((signal) => signal.id));
 export function isAutoLikeOption(featureId: string): boolean {
   return featureId === AUTOLIKE_RATE;
 }
+const FOCUS_OPTION_IDS = new Set([FOCUS_LIMIT, FOCUS_ACTION, FOCUS_COUNTER]);
+
+/** The settings under the timer, which mean nothing until it is running. */
+export function isFocusOption(featureId: string): boolean {
+  return FOCUS_OPTION_IDS.has(featureId);
+}
+/**
+ * Whether a feature is doing something right now.
+ *
+ * Not the same question as "is it set to something other than its default":
+ * a Ghost Mode signal is on out of the box and does nothing at all until Ghost
+ * Mode itself is on, and the same is true of the settings under the timer and
+ * the auto-liker. This is the one place that knows the difference, so the
+ * count in the footer and the filter beside the search always agree.
+ */
+export function isCounted(feature: Feature, settings: Settings): boolean {
+  if (feature.comingSoon) return false;
+  if (GHOST_SIGNAL_IDS.has(feature.id)) {
+    return settings[GHOST_MASTER] === true && settings[feature.id] === true;
+  }
+  if (isAutoLikeOption(feature.id)) {
+    return settings[AUTOLIKE_MASTER] === true && isActive(feature, settings[feature.id]);
+  }
+  if (isFocusOption(feature.id)) {
+    return settings[FOCUS_MASTER] === true && isActive(feature, settings[feature.id]);
+  }
+  return isActive(feature, settings[feature.id]);
+}
+
 export function activeCount(features: Feature[], settings: Settings): number {
-  const ghosting = settings[GHOST_MASTER] === true;
-  const liking = settings[AUTOLIKE_MASTER] === true;
-  return features.filter((feature) => {
-    if (feature.comingSoon) return false;
-    if (GHOST_SIGNAL_IDS.has(feature.id)) return ghosting && settings[feature.id] === true;
-    if (isAutoLikeOption(feature.id)) return liking && isActive(feature, settings[feature.id]);
-    return isActive(feature, settings[feature.id]);
-  }).length;
+  return features.filter((feature) => isCounted(feature, settings)).length;
 }

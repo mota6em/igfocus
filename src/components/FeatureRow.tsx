@@ -41,7 +41,7 @@ export function FeatureRow({ feature, value, onChange, lang, gated }: FeatureRow
           >
             {feature.options.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {tr(lang, `option.${feature.id}.${option.value || 'none'}`, option.label)}
               </option>
             ))}
           </select>

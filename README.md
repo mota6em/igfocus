@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
   <img alt="Chrome &amp; Firefox" src="https://img.shields.io/badge/Chrome%20%26%20Firefox-supported-7C3AED">
-  <img alt="28 features" src="https://img.shields.io/badge/features-28-7C3AED">
+  <img alt="39 features" src="https://img.shields.io/badge/features-39-7C3AED">
   <img alt="12 languages" src="https://img.shields.io/badge/languages-12-7C3AED">
   <img alt="No tracking" src="https://img.shields.io/badge/telemetry-none-16A34A">
 </p>
@@ -17,8 +17,70 @@ them permanent, all of them yours.
 
 **Keep the parts you actually use. Delete the rest.**
 
+### The popup, top to bottom
+
+One column, four hundred pixels wide. Under the master switch, a slim **Today**
+bar: the streak (🔥, days in a row with IGFocus at work), the week in one line
+— *3h 46m this week · 44% less than last week*, or *214 hidden · 41 “Seen”
+blocked* without the timer — and **Pause 15 min**. Then the four **modes** as
+tiles — Quiet, Ghost, Time and Save — one tap each, combinable. A tile that is
+off says what it would do; a tile that is on lights up in Instagram's colours
+and shows what it did today, counting up as the popup opens: *128 hidden
+today*, *14 “Seen” blocked today*, *21m of 30m today*, *3 saved today*.
+Under them, **Achievements**: fifteen of them, from the first thing hidden to a
+thirty-day run, the next one with its progress bar, and confetti when one
+lands. Then every setting under six headings, shut until asked for, the
+founders' row, and the footer.
+
+### The first minute
+
+Installing opens IGFocus's own page — inside the extension, so it can switch
+things on — asking what you want from Instagram: watch stories unseen, save
+photos and stories, hide Reels and suggestions, track screen time. One click
+turns on every mode picked, asking for the downloads permission inside that
+same click when Save is one of them, and the next screen shows how to pin the
+icon and opens Instagram.
+
+Anyone who skipped that and opens Instagram with nothing on gets the same four
+goals in a card in the corner of the page — on any page but a chat, a story or
+a login. Turning something on, "not now" or the close button answers it for
+good, and switching anything on from the popup answers it too.
+
+### Making the invisible visible
+
+Most of what IGFocus does leaves nothing behind to see, so it says so:
+
+- **A live counter** on the toolbar icon and beside IGFocus's row in
+  Instagram's own menu: what was stopped on that tab — things hidden plus
+  “Seen” receipts — the way an ad blocker counts ads. The menu's copy works
+  even when the icon is not pinned, and the popup says how to pin it when it
+  is not.
+- **Notes on the page**: a small note in the corner when Ghost Mode stops a
+  story view or a “Seen” — once per stretch of watching or chatting, not once
+  per receipt — one when an achievement unlocks, the streak on the first visit
+  of a day, and once a week your week in numbers. Typing indicators are
+  counted, never announced. Notes and the first-visit card sit above
+  Instagram's bottom bar in its narrow layout.
+- Both are switches under *Look & feel → Notes & counters*.
+
+The one request for a store review comes at a high point — two days in and
+four achievements unlocked — or a week in, whichever is first, and never
+twice.
+
+A pause is a quarter of an hour of Instagram exactly as Instagram made it: the
+hiding comes off and goes back by itself. Ghost Mode and the timer carry on
+through it, because those are not what somebody pausing wants back. Where a
+switch hides a whole page — the feed, Explore, Reels — a short card stands in
+its place saying what is hidden and that they chose it, with a link to their
+messages, the same pause, and a way to the settings. Nothing ever looks broken.
+
 ### Why people install it
 
+- **Know what it costs you, and cap it.** IGFocus counts the minutes you
+  actually spend on Instagram — only while the tab is in front of you — draws
+  the week as a chart, and hands you a daily limit with three ways to enforce
+  it, from a red clock to a card over the page. Five more minutes is always one
+  click away; this is a line, not a lock.
 - **Kill the infinite scroll, keep your DMs.** Disable the feed, Explore and
   Reels while messages, search and profiles keep working exactly as before. Or
   land straight in your inbox and never see a timeline at all.
@@ -30,20 +92,31 @@ them permanent, all of them yours.
   of the whole site, square every corner, swap the typeface, pick your own
   accent.
 - **Faster, lighter Instagram.** Block videos, block images, or both.
-- **Four presets, one tap.** Minimal · Light Focus · Ghost · Performance Saver.
+- **Four modes, one tap each.** Quiet · Ghost · Time · Save — they stack, and
+  every switch behind them is still yours.
 - **Twelve languages**, right-to-left included.
 - **Nothing leaves your browser.** No analytics, no accounts, no servers, no
   ads. Settings live in your own browser profile. The whole thing is readable in
   an afternoon, and you're reading it now.
 
-### Support the project
+### The founders wall
 
-IGFocus is free and always will be. If it saved you an hour of scrolling, put
-something behind it — **[PayPal](https://paypal.me/mota6em)**,
-**[Revolut](https://revolut.me/mota6em)** or
-**[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em`. Put your Instagram
-`@handle` in the payment note and you can take one of the three seats on the
-partners board inside the popup. 👑
+There are three numbered seats in one quiet row at the bottom of the popup,
+and everyone who opens IGFocus sees who is in them. Two are open. Any amount takes one —
+**[PayPal](https://paypal.me/mota6em)**, **[Revolut](https://revolut.me/mota6em)**
+or **[Ko-fi](https://ko-fi.com/mota6em)**, all `@mota6em` — and the Instagram
+`@handle` in the payment note is the whole application. The seat is yours in the
+next release. 👑
+
+The rules are short enough to be trusted: seats are ranked by the total given,
+payments add up, a tie keeps whoever got there first, and once the wall is full
+getting on means beating its last seat — the sheet behind **Claim your seat**
+says what that is, and what the crown is at. Every seat links to its owner's
+own Instagram profile, the wall says which version it was drawn for, and the
+list it is drawn from is [a public file](src/config/support.ts).
+
+The extension itself is free and always will be. Nothing is behind the wall; it
+is a wall, not a gate.
 
 ## Running it
 
@@ -71,8 +144,12 @@ the content-script selectors have only been written against Chrome.
 ```
 entrypoints/
   popup/            React popup — App.tsx is the only stateful component
-  content/          index.ts applies classes to <html>; style.css does the hiding
+  onboarding/       the page installing opens: pick goals, pin, open Instagram
+  mp3-encoder.ts    LAME, loaded by the save bar only when audio is extracted
+  content/          index.ts applies classes to <html>, honours the pause and
+                    puts the card where a hidden page was; style.css does the hiding
   ghost.content.ts  Ghost Mode's interceptor, running in the page's own world
+  focus.content.ts  the screen-time ticker, the clock in the corner, the curtain
   autolike.content.ts  the Story Auto-Liker: timing, the heart, the click
   unsend.content.ts    the Anti-Unsend logger: watches an open thread, diffs it
   media.content.ts     the response sniffer, in the page's world: media + DMs
@@ -85,12 +162,21 @@ src/
   config/
     features.ts     every toggle in the product, as data
     ghost.ts        what Ghost Mode blocks, as data
+    focus.ts        screen-time arithmetic: days, limits, streaks, the lease
+    focus-copy.ts   the seven strings the timer puts on Instagram itself
+    quiet-copy.ts   what a hidden page says instead of nothing, in twelve languages
+    page-copy.ts    the first-visit card and the notes on Instagram
+    media-copy.ts   the save bar's words, kept apart from the popup's dictionary
+    stats.ts        counters, streaks and the fifteen achievements, pure
+    achievement-copy.ts  their names, in twelve languages
+    modes.ts        Quiet / Ghost / Time / Save, as layers over the settings
+    sections.ts     the six headings the popup groups the categories under
+    harvest.ts      the arm/disarm handshake for the page-world sniffer
     autolike.ts     the Auto-Liker's limits and quota arithmetic, pure
     unsend.ts       the unsend diff and the log's own rules, pure
     media.ts        candidate picking, harvesting, file naming, pure
     chat.ts         reading a DM thread out of a response, pure
-    support.ts      donations, the partners board, and the DM to @getigfocus
-    presets.ts      Minimal / Light Focus / Ghost / Performance Saver
+    support.ts      the founders wall, its seats, and the DM to @getigfocus
   components/       popup UI
   lib/
     storage.ts      chrome.storage items, shared by popup and content scripts
@@ -100,6 +186,10 @@ src/
     i18n.ts         twelve languages, flat key/value per language
 tools/
   gen-icons.mjs     rasterizes the logo to public/icon/*.png
+  gen-store-assets.mjs
+                    the Web Store's screenshots (in twelve languages) and tiles,
+                    rendered from the built popup — see store/LISTING.md
+  cws-preview.mjs   the live store page with this repo's pictures swapped in
   check-ghost.mjs   asserts Ghost Mode's patterns against real request shapes
   check-ghost-runtime.mjs
                     boots the built interceptor and pushes a receipt down every
@@ -113,11 +203,22 @@ tools/
                     boots the built sniffer in a stand-in page and proves it
                     only ever reads
   check-media-ui.mjs  drives the download buttons in a jsdom page
+  check-focus.mjs     the screen-time arithmetic: the lease, the streak, a day
+  check-focus-ui.mjs  boots the ticker into a jsdom page on a fake clock and
+                    raises the curtain
+  check-locales.mjs   the store listing, checked before the store checks it
+  check-modes.mjs     a mode is a layer: on sets its own keys, off returns them,
+                    and a limit already chosen survives Time being switched on
+  check-quiet.mjs     boots the content script into a jsdom page: the card stands
+                    on exactly the hidden pages, the pause takes the hiding down
+                    and nothing else, and everything comes back by itself; the
+                    first-visit picker, the counts by kind, the notes
+  check-stats.mjs     counters, streaks, achievements and their words
   check-marks.mjs     boots the content script and proves a profile grid is
                     never mistaken for a post, the story tray is found without
                     its rings, and a badge is taken pill and all
-  check-support.mjs   what may be shown as a partner's picture, and every case
-                    the DM draft has to decline
+  check-support.mjs   what may be shown as a partner's picture, which seat the
+                    wall offers next, and every case the DM draft declines
   check-mp3.mjs       encodes real audio and reads the frame headers back
   check-chat.mjs      reads real Direct payloads; proves the archive is inert
   check-archive.mjs   opens a generated archive and uses every control in it
@@ -133,8 +234,10 @@ Two edits, no layout code:
 2. Add a rule in `entrypoints/content/style.css` keyed on
    `html.igf-on.igf-<yourFeatureId>`.
 
-The popup renders itself from that array — the row, the category grouping, the
-active-count badge, the search index and the reset behaviour all follow. If the
+The popup renders itself from that array — the row, the grouping under its
+section (`src/config/sections.ts` says which heading each category sits
+under), the on-count badge, the search index and the reset behaviour all
+follow. If the
 feature can't be expressed as a selector (it needs text matching, or has to
 strip an attribute), add a marker pass in `entrypoints/content/index.ts` that
 tags elements with an `igf-*` class and key your CSS off that instead.
@@ -143,14 +246,19 @@ tags elements with an `igf-*` class and key your CSS off that instead.
 one more branch in `src/components/FeatureRow.tsx`.
 
 Translations live in `src/lib/i18n.ts` as one flat dictionary per language,
-keyed `feature.<id>`, `category.<id>`, `preset.<id>` and `ui.*`. Every miss
+keyed `feature.<id>`, `category.<id>`, `option.<id>.<value>`, `mode.<id>`,
+`section.<id>` and `ui.*`. Every miss
 falls back to English rather than showing a raw key, so a new feature renders
 in all twelve languages the moment it's added and can be translated later.
 Adding a language means one dictionary plus one row in `LANGUAGES` — set
 `dir: 'rtl'` and the popup mirrors itself.
 
 The icon is generated, not drawn by hand: edit `src/components/Logo.tsx`, mirror
-the change in `tools/gen-icons.mjs`, and run `node tools/gen-icons.mjs`.
+the change in `tools/gen-icons.mjs`, and run `node tools/gen-icons.mjs`. The mark
+— the camera outline with an eye, on Instagram's gradient — is also drawn by
+`tools/gen-store-assets.mjs` (`MARK`, `MARK_STROKE`) and, as a stroke without its
+tile, by `entrypoints/content/index.ts` (`MARK_SVG`) on Instagram itself; the
+three move together.
 
 ## How the content script works
 
@@ -206,7 +314,10 @@ Two details make toggles apply instantly and reversibly:
 
 - The mutation pass is debounced with `setTimeout`, not `requestAnimationFrame`.
   rAF is throttled to a standstill in a background tab, which is exactly where
-  the Instagram tab sits while you're changing settings in the popup.
+  the Instagram tab sits while you're changing settings in the popup. The
+  delay starts at 16ms and stretches to six times what the last passes cost,
+  up to a quarter of a second, so a page that mutates nonstop never spends
+  more than a sixth of its time being re-marked.
 - Media blocking parks the original `src`/`srcset` on the element instead of
   discarding it, so turning the toggle back off restores the media in place. The
   one exception is video: Instagram streams through MSE, and a `blob:` URL dies
@@ -217,12 +328,84 @@ item. A content script can't open the toolbar popup itself, so it messages the
 background, which calls `action.openPopup()` (Chrome 127+) and falls back to
 opening `popup.html` in a small window.
 
+## Focus & Screen Time
+
+A count of the time you spend here, a line you draw across it, and three ways
+to be told you crossed it. It is the only feature in the product that is about
+you rather than about Instagram, and the only one that shows you a number.
+
+### What counts as time
+
+A page reports in every ten seconds, and only while all three of these are true:
+the tab is visible, the window has focus, and something — a key, the pointer, a
+scroll — moved in the last minute. A tab left open on another desktop bills
+nothing. A laptop that slept for three hours comes back owing nothing for them.
+
+The decision of what a report is worth belongs to the background worker, not to
+the page. It holds one lease at a time (`accrueTick` in `src/config/focus.ts`):
+the tab that reports in while holding it is billed the wall time since it last
+reported, a tab that takes the lease from another starts from zero, and anything
+longer than a tick is discarded rather than counted. Two Instagram tabs
+therefore cost one minute a minute, and the total is always short by up to ten
+seconds and never long by anything — the only direction an error like this is
+allowed to point.
+
+### What it keeps
+
+`local:focusDays`, sixty days of `{ ms, px }` under a `YYYY-MM-DD` key, and
+nothing else — enough for the panel to set this week against last
+(`compareWeeks`), which is the line under today's minutes. Days are local rather than UTC, so a night spent scrolling belongs
+to the night you spent it in. `px` is the distance scrolled, shown in metres
+because a number in pixels means nothing to anybody. It is in `local:` storage
+deliberately: a synced count would be a count on someone else's machine too, and
+there is a "Forget history" button under the chart that takes two clicks and
+leaves nothing behind.
+
+### The limit
+
+`nudge` turns the clock in the corner red and changes nothing else. `fade` puts
+a fixed overlay over the page with `backdrop-filter: grayscale(1)` and
+`pointer-events: none` — Instagram is drained of colour but every button on it
+still works. It is an overlay rather than a `filter` on the page because a
+filter on `<html>` gives every fixed element on the site a new containing block
+and moves half of it. `curtain` puts a card over the page with two ways out on
+it: five more minutes, or leave.
+
+Extensions are counted and never refused. A limit you cannot cross is a lock,
+and a lock on your own Instagram is a thing people uninstall rather than a thing
+that helps them.
+
+### Why the page copy lives apart
+
+`src/config/focus-copy.ts` holds the seven strings the curtain and the clock
+use, instead of `src/lib/i18n.ts` where the rest of the copy is. The popup's
+dictionary is 130 kB of prose in twelve languages; importing it into a content
+script that runs on every Instagram page to say "Five more minutes" cost 130 kB
+of parsing per page load. Splitting it took the built content script from 160 kB
+to 36 kB. Nothing is duplicated — those keys are used on the page and nowhere
+else — and `npm run check:focus` fails if a language goes missing from either
+side.
+
+### Tests
+
+`npm run check:focus` is the arithmetic: day boundaries across a month and a
+spring-forward, the lease under two tabs trading places, the streak that skips
+the days you never opened Instagram without breaking on them, and the
+limit-and-snooze state machine. `npm run check:focus:ui` boots the real content
+script into a jsdom page on a fake clock and drives it: a background tab bills
+nothing, a still one stops, the odometer measures an inner container, the
+curtain goes up at the limit, survives the page rebuilding under it, comes down
+for five minutes and returns, and everything vanishes the moment the switch is
+off.
+
 ## Ghost Mode
 
 Every other feature in IGFocus changes what you see. Ghost Mode changes what
 Instagram is told: story views, DM read receipts, typing indicators and live
 join notifications never leave the browser. It ships off, and the four signals
 under it are refinements — they do nothing until the master switch is on.
+Switching it on reloads Instagram once, so the inbox's SharedWorker starts
+inside the interceptor rather than before it.
 
 Instagram reports activity over four transports, so Ghost Mode has four
 blockers, all driven from one definition in `src/config/ghost.ts`:
@@ -296,6 +479,22 @@ fails open, nothing looked wrong. Two things guard against a repeat: the
 patterns are shape-based rather than literal, and not one of them uses `\b` —
 these names arrive glued into camel case, where every word "boundary" sits
 between two word characters and the anchor can never match.
+
+### What it counts
+
+Each receipt the interceptor stops — in the page or in a worker — is reported
+to the isolated world as a count and the switch that stopped it
+(`GHOST_BLOCKED`: `{ n, kind }`, where `kind` is one of the four signal ids;
+no URL, no body, no thread), batched, and handed to the background as
+`STATS_ADD`. The background is the only writer of `local:daily` (sixty days of
+counts per kind — hidden, story, dm, typing, live, saved, visits) and
+`local:totals` (all time), and decides achievements from them in
+`src/config/stats.ts`. Reports are capped per message and per batch, so a page
+script posting to its own window can inflate a number in the popup and nothing
+more. Typing frames are counted but never make a headline number: a “Seen”
+receipt is a story view, a read or a live join. `npm run check:ghost:runtime`
+asserts that every stopped receipt is reported with its kind and nothing else,
+and that the worker's copy reports over the channel.
 
 ### Ghost Mode caveats
 
@@ -626,7 +825,7 @@ messages left has no anchors to reason from, so it is left alone.
 > — and nothing else needs to change when the patch lands.
 
 What it does, once it is back: the one feature that acts on the account instead
-of on the page, and the only one presets deliberately leave alone. It likes
+of on the page, and the only one no mode will ever switch on. It likes
 *some* of the stories you watch, while you watch them — it never opens a story
 by itself.
 
@@ -689,8 +888,8 @@ meet WCAG AA in both themes, and all motion is 150–200ms ease-out behind a
 
 ## Not in this pass
 
-Feature descriptions are English-only in the tooltip; labels, categories, presets
-and all popup chrome are translated. The selectors have been written against
+Feature descriptions are English-only in the tooltip; labels, categories, modes,
+sections and all popup chrome are translated. The selectors have been written against
 Instagram's current DOM and exercised against a fixture that mimics it, but not
 verified against a live logged-in session — see the caveat above. The same is
 true of Ghost Mode: its patterns are asserted against recorded request shapes by
@@ -726,11 +925,29 @@ element is a message row, and which side of the thread it sits on, carry the
 same "written against the current DOM, not verified against a live session"
 caveat as everything else here.
 
-The partners board in `src/config/support.ts` is filled in by hand per release
+The founders wall in `src/config/support.ts` is filled in by hand per release
 from real payment notes; nothing on it is ever generated, and an unclaimed seat
-is shown empty rather than padded out with an invented name. The board is
-redrawn with each release and says so in the popup, so nobody waits on a seat
-that only changes when a new version ships.
+is shown empty rather than padded out with an invented name. The wall prints
+the version it was drawn for (`wallVersion`, from the manifest), so nobody
+waits on a seat that only changes when a new version ships.
+
+The wall replaced a board of names sitting above a "Fuel the rebellion" button
+in the footer, which was two asks in a row and put a donation prompt in the last
+line of the popup. What is there now is one row: the seats, numbered, with the
+open ones drawn as empty rings, and the payment methods behind a "Claim a seat"
+link rather than a button — so the ask is attached to the thing it buys and is
+never the loudest thing on the panel. When all three are taken `openSeat`
+returns null and the link offers the only thing left, which is the top seat.
+
+The order is a rule rather than a list: `rankPartners` sorts by `usd`, then by
+`since` (the ISO date of the first payment note that put someone on the wall),
+then by handle, so a later payment that only matches an earlier one never bumps
+it and two renders can never disagree. `seatUsd` says what any seat holds,
+`entryUsd` what a full wall costs to get onto — its last seat, not its first —
+and `topSeatUsd` what the crown is at; the claim sheet prints all three as
+sentences, with a link to this file as the ledger. Adding a partner is one
+line: handle, total, date, and an optional note. All of it is covered by
+`npm run check:support`.
 
 ### Giving a partner a picture
 

@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus — Instagram sin distracciones y Modo Fantasma"
+    "message": "IGFocus – Modo Enfoque para Instagram, Modo Fantasma y más"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Oculta el feed, los Reels, las historias y los \"me gusta\". Lee mensajes sin enviar \"Visto\" y mira historias sin aparecer."
+    "message": "Oculta feed, Reels e historias de Instagram. Míralas en anónimo, lee DMs sin \"Visto\", pon un límite diario, descarga fotos y vídeos."
   }
 }

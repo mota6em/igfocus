@@ -24,8 +24,12 @@ const {
   MAX_ASSETS,
   assetsForPath,
   audioName,
+  avatarFromUser,
   avatarName,
+  avatarSize,
   avatarUrl,
+  harvestAvatars,
+  widestAvatar,
   bestCandidate,
   byTime,
   codeFromHref,
@@ -520,6 +524,67 @@ const AV = 'https://scontent.cdninstagram.com/v/t51.2885-19';
   report(name === 'IGFocus/natgeo/2024-07-03_profile.jpg', 'the file is dated and named', ` (${name})`);
   report(isSafeFilename(avatarName('../../etc/passwd')), 'a hostile handle cannot escape the folder');
   report(avatarName('').includes('profile'), 'an unknown account still gets a name');
+}
+
+
+console.log('\nthe original profile picture');
+
+{
+  const PIC = 'https://scontent-ams2-1.cdninstagram.com/v/t51.2885-19/4467_n.jpg';
+  report(avatarSize(`${PIC}?stp=dst-jpg_s150x150_tt6&_nc_ht=x&oh=00_A`) === 150, 'the size is read from the signed stp parameter');
+  report(avatarSize(`${PIC}?stp=dst-jpg_e0_s320x320&oh=00_A`) === 320, 'wherever it sits in stp');
+  report(avatarSize('https://scontent.cdninstagram.com/v/t51.2885-19/s150x150/4467_n.jpg?oh=A') === 150, 'or in the old path form');
+  report(avatarSize(`${PIC}?oh=00_A&oe=6750ABCD`) === 0, 'and an address that names no size says so');
+
+  const user = {
+    username: 'natgeo',
+    pk: '787132',
+    profile_pic_url: `${PIC}?stp=dst-jpg_s150x150&oh=THUMB`,
+    profile_pic_url_hd: `${PIC}?stp=dst-jpg_s320x320&oh=MID`,
+    hd_profile_pic_versions: [
+      { url: `${PIC}?stp=dst-jpg_s320x320&oh=V320`, width: 320, height: 320 },
+      { url: `${PIC}?stp=dst-jpg_s640x640&oh=V640`, width: 640, height: 640 },
+    ],
+    hd_profile_pic_url_info: { url: `${PIC}?oh=ORIGINAL`, width: 1080, height: 1080 },
+  };
+  const best = avatarFromUser(user);
+  report(best?.url.endsWith('oh=ORIGINAL') && best.width === 1080, 'the original wins over every scaled copy', ` (${JSON.stringify(best)})`);
+  const noInfo = avatarFromUser({ ...user, hd_profile_pic_url_info: undefined });
+  report(noInfo?.width === 640, 'without it, the widest scaled copy', ` (${JSON.stringify(noInfo)})`);
+  const webOnly = avatarFromUser({ profile_pic_url: user.profile_pic_url, profile_pic_url_hd: user.profile_pic_url_hd });
+  report(webOnly?.width === 320 && webOnly.url.endsWith('oh=MID'), 'web_profile_info alone gives the 320px one');
+  const unsized = avatarFromUser({ hd_profile_pic_url_info: { url: `${PIC}?oh=ORIGINAL` } });
+  report(unsized?.width === 1080, 'an original with no stated size counts as the full 1080px');
+  report(avatarFromUser({ hd_profile_pic_url_info: { url: 'https://evil.example/x.jpg', width: 4000 } }) === null, 'an address off Instagram’s CDN is never taken');
+  report(avatarFromUser(null) === null && avatarFromUser('x') === null, 'nothing in, nothing out');
+
+  report(widestAvatar(null, { url: 'a', width: 320 }, undefined, { url: 'b', width: 1080 })?.url === 'b', 'the widest of several finds wins');
+  report(widestAvatar({ url: 'a', width: 320 }, { url: 'b', width: 320 })?.url === 'a', 'and a tie keeps the first');
+  report(widestAvatar() === null, 'no finds, no picture');
+
+  // The shape Instagram's profile page query answers with, nested deep.
+  const query = {
+    data: {
+      user: user,
+      xdt_api__v1__feed__user_timeline_graphql_connection: {
+        edges: [{ node: { owner: { username: 'natgeo', profile_pic_url: user.profile_pic_url, id: '787132' } } }],
+      },
+      xdt_viewer: { user: { username: 'me.myself', id: '1', profile_pic_url: `${PIC}?stp=s150x150&oh=ME` } },
+    },
+  };
+  const found = harvestAvatars(query);
+  const nat = found.find((one) => one.username === 'natgeo');
+  report(nat?.width === 1080 && nat.id === '787132', 'the profile query yields the account’s original and its id', ` (${JSON.stringify(nat)})`);
+  report(found.length === 2 && found.some((one) => one.username === 'me.myself'), 'one entry per account, the widest kept');
+  const upper = harvestAvatars({ user: { ...user, username: 'NatGeo' } });
+  report(upper[0]?.username === 'natgeo', 'usernames are matched without case');
+  report(harvestAvatars({ user: { username: 'a"b', hd_profile_pic_url_info: user.hd_profile_pic_url_info } }).length === 0, 'a username Instagram could never issue is ignored');
+  let deep = {};
+  const root = deep;
+  for (let i = 0; i < 100_000; i += 1) deep = deep.next = {};
+  const started = Date.now();
+  harvestAvatars(root);
+  report(Date.now() - started < 500, 'a huge payload costs a bounded amount of work');
 }
 
 console.log(
