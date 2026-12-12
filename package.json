@@ -1,8 +1,9 @@
 {
   "name": "igfocus",
   "description": "Instagram, on your terms — a distraction-free Instagram with Ghost Mode, as an MV3 extension.",
-  "private": true,
   "version": "1.5.1",
+  "license": "AGPL-3.0-only",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "wxt",
