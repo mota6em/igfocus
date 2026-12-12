@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/pbebpecodjdihghkhpeeokidjjdbhafp"><img alt="Chrome Web Store users" src="https://img.shields.io/chrome-web-store/users/pbebpecodjdihghkhpeeokidjjdbhafp?label=Chrome%20users&color=7C3AED"></a>
   <a href="https://chromewebstore.google.com/detail/pbebpecodjdihghkhpeeokidjjdbhafp"><img alt="Chrome Web Store rating" src="https://img.shields.io/chrome-web-store/rating/pbebpecodjdihghkhpeeokidjjdbhafp?label=rating&color=7C3AED"></a>
+  <a href="https://github.com/mota6em/igfocus/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/mota6em/igfocus/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6">
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-16A34A">
