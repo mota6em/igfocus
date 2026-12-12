@@ -13,6 +13,7 @@
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-7C3AED">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178C6">
   <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-16A34A">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7C3AED"></a>
 </p>
 
 <p align="center">
@@ -149,6 +150,16 @@ fastest path to a fix. Please run `npm run check` before opening a PR.
 If IGFocus saved you an hour of scrolling, you can support development via
 [PayPal](https://paypal.me/mota6em), [Revolut](https://revolut.me/mota6em) or
 [Ko-fi](https://ko-fi.com/mota6em).
+
+## License
+
+Copyright © 2026 Motasem AbuBaraka.
+
+IGFocus is free software, licensed under the
+[GNU Affero General Public License v3.0](LICENSE). You may use, study, modify
+and redistribute it, provided derivative works — including hosted or
+network-served versions — remain available under the same license with their
+source code.
 
 ---
 
