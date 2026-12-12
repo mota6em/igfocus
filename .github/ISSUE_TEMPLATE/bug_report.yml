@@ -1,0 +1,38 @@
+name: Bug report
+description: A toggle stopped working, or something behaves incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Instagram page
+      description: The page where it happens, e.g. home feed, Explore, a DM thread.
+      placeholder: https://www.instagram.com/...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: IGFocus version
+      placeholder: e.g. 1.5.1
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 131, Firefox 133
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Enabled modes / settings
+      description: Which modes or toggles were on when it happened?

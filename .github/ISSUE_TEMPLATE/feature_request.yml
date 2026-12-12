@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a new toggle or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What the setting should do, and what should stay untouched.
+    validations:
+      required: true
