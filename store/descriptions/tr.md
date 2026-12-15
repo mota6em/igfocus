@@ -1,43 +1,47 @@
-IGFocus, Instagram’ı tarayıcında dikkat dağıtmadan kullanmanın yolu. Seni kaydırmaya devam ettirmek için yapılanları gizler, hakkında bilgi veren bildirimleri durdurur, orada geçirdiğin zamanın sana neye mal olduğunu sayar ve saklamak istediklerini kaydeder; hepsi kendi cihazında, hesap olmadan.
+Hesabını silmeden sonsuz kaydırmaya son ver. IGFocus, Instagram'ın seni kaydırmaya devam ettirmek için yapılmış kısımlarını —akışı, Reels'i ve Keşfet'i— gizler; asıl geldiğin şeyleri ise bırakır: mesajların, arama, profiller ve hikâyeler.
 
-Dört mod, her biri tek dokunuş: Sessiz, Hayalet, Süre ve Kaydet. Sen seçmeden hiçbiri açılmaz, modlar istediğin gibi birleşir ve her değişiklik geri alınabilir.
+Hayalet modu, "Görüldü" göndermeden DM okumanı ve hikâye izlemeni sağlar. Günlük sınır, yeterince vakit geçirdiğinde sana haber verir. Her şey tarayıcında çalışır; hesap yok, takip yok.
 
-SESSİZ — akışı, Reels’i ve önerileri gizle
-• Reels’i, Keşfet’i, önerilen gönderileri ve “Senin için önerilenler” listesini gizle
-• Hikâye şeridini ya da ana sayfa akışının tamamını gizle
-• Beğeni ve takipçi sayılarını gizle, kırmızı bildirim rozetlerini sustur
-• Mesajlar, arama ve profiller her zamanki gibi çalışır
-Bir şey gizlendiğinde kısa bir not bunu söyler; mesajlarına giden bir bağlantı ve her şeyi 15 dakikalığına gösteren bir düğmeyle.
+DÖRT MOD, HER BİRİ TEK TIK
+IGFocus'u araç çubuğundan aç ve ihtiyacın olanı aç. Modlar serbestçe birleşir; birini kapatmak yalnızca o modu geri alır.
 
-HAYALET — hikâyeleri gizlice izle, “Görüldü” olmadan oku
+SESSİZ — akışı, Reels'i ve Keşfet'i gizle
+• Ana sayfa akışını, Reels'i, Keşfet'i ve önerilen gönderileri gizler
+• "Senin için önerilenler" kenar çubuğunu gizler
+• Mesajlar, arama, profiller ve hikâye şeridi çalışmaya devam eder
+• Bir şey gizlendiğinde kısa bir not bunu söyler; bir düğme her şeyi 15 dakikalığına geri getirir
+
+HAYALET — "Görüldü" yok, hikâye görüntüleme yok
+• DM'leri "Görüldü" bildirimi göndermeden oku
 • Hikâyeleri izleyenler listesinde görünmeden izle
-• Mesajları “Görüldü” bilgisi göndermeden oku
-• “Yazıyor…” göstergesini ve canlı yayına katılma bildirimlerini durdur
-Hayalet modu bu bildirimleri daha gönderilmeden tarayıcında engeller. Kendi okunmamış sayıların doğru kalır.
+• Yazarken "yazıyor" göstergesini gizler
+• Bildirimler gönderilmeden önce tarayıcında engellenir
 
-SÜRE — ekran süresi ve günlük sınır
-• Her günün dakikalarını haftalık bir grafikte gör
-• Yalnızca sekme öndeyken ve sen aktifken sayar
-• Sınırın ne yapacağını seç: kırmızı bir saat, griye dönen bir sayfa ya da sayfayı durduran bir ekran
+SÜRE — kendi seçtiğin günlük sınır
+• Her günün dakikalarını bir hafta olarak gör
+• Yalnızca sekme öndeyken ve sen aktifken sayılır
+• Sınırda: saat kırmızıya döner, renkler solar ya da sayfa durur
 • Beş dakika daha her zaman bir tık uzakta
-Dakikaların 60 gün boyunca kendi cihazında kalır, hiçbir yere yüklenmez ve tek düğmeyle silinir.
 
-KAYDET — hikâye, fotoğraf ve video indir
-• Her fotoğrafı, videoyu ya da Reels’i sayfanın yüklediği tam çözünürlükte kaydet
-• Bir hikâyenin ya da öne çıkanın tamamını tek tıkla kaydet
+KAYDET — tam boyutta fotoğraf ve video
+• Fotoğraf, video ve Reels üzerinde bir kaydet düğmesi
+• Bütün bir hikâyeyi ya da öne çıkanı tek tıkla kaydet
 • Profil fotoğraflarını tam boyutta aç
-• Müziği MP3 olarak çıkar; dönüşüm tarayıcında yapılır
-İlk açtığında tarayıcı indirme izni ister.
+• İndirme iznini yalnızca Kaydet'i açtığında ister
+
+DAHA FAZLA AYAR
+Panelde 30'dan fazla ayrı ayar var, örneğin: beğeni ve takipçi sayılarını gizleme, yorumları gizleme, okunmamış rozetlerini soldurma ya da gizleme, hikâye şeridini gizleme, akış yerine gelen kutusunda açma, gri tonlama, video hız kontrolleri ve isteğe bağlı bir MP3 ses çıkarıcı. Gizlemeyi 15 dakika duraklatmak için Alt+Shift+Q'ya bas; Hayalet modu ve zamanlayıcı açık kalır.
 
 GİZLİLİK
-• Hesap yok, sunucu yok, analiz yok, reklam yok
-• Yalnızca instagram.com üzerinde çalışır ve şifreni asla istemez
-• Ayarların tarayıcında kalır; hiçbir şey toplanmaz, paylaşılmaz ya da satılmaz
-• Açık kaynak: github.com/mota6em/igfocus
+• Hesap yok, kayıt yok, asla şifreni sormaz
+• Analiz yok, reklam yok, takip yok
+• Yalnızca instagram.com'da çalışır — kurulumda başka bir şey istemez
+• Ekran süren cihazında saklanır ve tek düğmeyle silinir
+• Ücretsiz ve açık kaynak (AGPL-3.0): github.com/mota6em/igfocus
 
 BİLMEKTE FAYDA VAR
-• Chrome, Edge, Brave, Opera ve diğer Chromium tarayıcılarda çalışır; telefon uygulamasında çalışmaz
-• Panel, Türkçe dahil 12 dilde kullanılabilir
-• Gizlemeyi istediğin an 15 dakikalığına duraklat; Hayalet modu ve sayaç açık kalır
+• Bilgisayarda Chrome, Edge, Brave, Opera ve diğer Chromium tarayıcılarda çalışır — telefon uygulamasında çalışmaz
+• Panel Türkçe, İngilizce, İspanyolca, Portekizce, Fransızca, Almanca, İtalyanca, Rusça, Arapça, Hintçe, Endonezce ve Çince (basitleştirilmiş) olarak sunulur
+• Yenilik içeren bir güncellemeden sonra IGFocus kısa bir "yenilikler" sayfası açar; kaldırırsan isteğe bağlı kısa bir anket açılır; ikisi de yalnızca dilini ve sürüm numarasını alır
 
-IGFocus bağımsız bir projedir. Instagram veya Meta ile bağlantılı değildir; onlar tarafından onaylanmış ya da desteklenmiş değildir.
+IGFocus bağımsız bir projedir. Instagram veya Meta ile bağlantılı değildir, onlar tarafından onaylanmamış ya da desteklenmemiştir.

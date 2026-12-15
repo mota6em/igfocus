@@ -1,43 +1,47 @@
-IGFocus ist Instagram ohne Ablenkung, direkt in deinem Browser. Es blendet aus, was dich am Scrollen halten soll, stoppt die Bestätigungen, die über dich berichten, zählt, was dich die Zeit dort kostet, und speichert, was du behalten willst – alles auf deinem eigenen Gerät, ohne Konto.
+Schluss mit Doomscrolling, ohne dein Konto zu löschen. IGFocus blendet die Teile von Instagram aus, die dich am Scrollen halten sollen – den Feed, Reels und Entdecken – und lässt, wofür du eigentlich kommst: deine Nachrichten, die Suche, Profile und Stories.
 
-Vier Modi, je ein Tipp: Ruhe, Geist, Zeit und Speichern. Nichts ist an, bevor du es wählst, die Modi lassen sich frei kombinieren und jede Änderung rückgängig machen.
+Mit dem Geistmodus liest du DMs und siehst Stories, ohne „Gesehen“ zu senden. Ein Tageslimit sagt dir, wann es genug ist. Alles läuft in deinem Browser, ohne Konto und ohne Tracking.
 
-RUHE – Feed, Reels und Vorschläge ausblenden
-• Blende Reels, Entdecken, vorgeschlagene Beiträge und die Liste „Vorschläge für dich“ aus
-• Blende die Story-Leiste aus oder den ganzen Start-Feed
-• Verstecke Like- und Follower-Zahlen und dämpfe die roten Benachrichtigungspunkte
-• Nachrichten, Suche und Profile funktionieren wie gewohnt
-Wo etwas ausgeblendet ist, sagt ein kurzer Hinweis das – mit einem Link zu deinen Nachrichten und einem Knopf, der 15 Minuten lang alles zeigt.
+VIER MODI, JE EIN KLICK
+Öffne IGFocus über die Symbolleiste und schalte ein, was du brauchst. Die Modi lassen sich frei kombinieren, und wer einen ausschaltet, macht nur diesen rückgängig.
 
-GEIST – Stories anonym ansehen, lesen ohne „Gesehen“
-• Sieh Stories an, ohne in der Zuschauerliste zu erscheinen
-• Lies Nachrichten, ohne die Lesebestätigung „Gesehen“ zu senden
-• Stopp die Tipp-Anzeige und die Meldung beim Betreten eines Livestreams
-Der Geistmodus blockiert diese Bestätigungen in deinem Browser, bevor sie gesendet werden. Deine eigenen Ungelesen-Zähler bleiben korrekt.
+RUHE – Feed, Reels und Entdecken ausblenden
+• Blendet Startseiten-Feed, Reels, Entdecken und vorgeschlagene Beiträge aus
+• Blendet die Seitenleiste „Vorschläge für dich“ aus
+• Nachrichten, Suche, Profile und die Story-Leiste funktionieren weiter
+• Wo etwas ausgeblendet ist, sagt das eine kurze Notiz – mit einem Knopf, der 15 Minuten lang wieder alles zeigt
 
-ZEIT – Bildschirmzeit und Tageslimit
-• Sieh deine Minuten pro Tag, gezeichnet als Woche
+GEIST – kein „Gesehen“, keine Story-Aufrufe
+• DMs lesen, ohne die „Gesehen“-Bestätigung zu senden
+• Stories ansehen, ohne in der Zuschauerliste zu stehen
+• Blendet die Tipp-Anzeige aus, während du schreibst
+• Die Bestätigungen werden in deinem Browser blockiert, bevor sie gesendet werden
+
+ZEIT – ein Tageslimit, das du wählst
+• Sieh deine Minuten pro Tag, als Woche gezeichnet
 • Gezählt wird nur, solange der Tab vorne ist und du aktiv bist
-• Wähle, was dein Limit tut: eine rote Uhr, eine graue Seite oder ein Bildschirm, der die Seite anhält
+• Am Limit: die Uhr wird rot, die Farben verblassen, oder die Seite stoppt
 • Fünf Minuten mehr sind immer einen Klick entfernt
-Deine Minuten bleiben 60 Tage auf deinem eigenen Gerät, werden nie hochgeladen, und ein Knopf löscht sie.
 
-SPEICHERN – Stories, Fotos und Videos herunterladen
-• Speichere jedes Foto, Video oder Reel in der vollen Auflösung, die die Seite geladen hat
-• Speichere eine ganze Story oder ein Highlight mit einem Klick
-• Öffne Profilbilder in voller Größe
-• Extrahiere den Ton als MP3, umgewandelt in deinem Browser
-Beim ersten Einschalten fragt der Browser nach der Download-Berechtigung.
+SPEICHERN – Fotos und Videos in voller Größe
+• Ein Speichern-Knopf auf Fotos, Videos und Reels
+• Eine ganze Story oder ein Highlight mit einem Klick speichern
+• Profilbilder in voller Größe öffnen
+• Fragt nach der Download-Berechtigung erst, wenn du Speichern einschaltest
+
+WEITERE EINSTELLUNGEN
+Über 30 einzelne Einstellungen im Panel, darunter: Like- und Follower-Zahlen ausblenden, Kommentare ausblenden, Ungelesen-Markierungen grau machen oder ausblenden, die Story-Leiste ausblenden, im Posteingang statt im Feed starten, Graustufen, Videogeschwindigkeit und ein optionaler MP3-Audio-Extraktor. Mit Alt+Umschalt+Q pausierst du das Ausblenden für 15 Minuten; Geistmodus und Timer bleiben an.
 
 DATENSCHUTZ
-• Kein Konto, kein Server, keine Analyse, keine Werbung
-• Läuft nur auf instagram.com und fragt nie nach deinem Passwort
-• Deine Einstellungen bleiben in deinem Browser; nichts wird gesammelt, geteilt oder verkauft
-• Open Source: github.com/mota6em/igfocus
+• Kein Konto, keine Anmeldung, fragt nie nach deinem Passwort
+• Keine Analyse, keine Werbung, kein Tracking
+• Läuft nur auf instagram.com – die Installation verlangt nichts anderes
+• Deine Bildschirmzeit bleibt auf deinem Gerät und lässt sich mit einem Knopf löschen
+• Kostenlos und Open Source (AGPL-3.0): github.com/mota6em/igfocus
 
 GUT ZU WISSEN
-• Läuft in Chrome, Edge, Brave, Opera und anderen Chromium-Browsern – nicht in der Handy-App
-• Das Panel spricht 12 Sprachen, auch Deutsch
-• Pausiere das Ausblenden jederzeit für 15 Minuten; Geistmodus und Timer bleiben an
+• Läuft in Chrome, Edge, Brave, Opera und anderen Chromium-Browsern am Computer – nicht in der Handy-App
+• Das Panel gibt es auf Deutsch, Englisch, Spanisch, Portugiesisch, Französisch, Italienisch, Türkisch, Russisch, Arabisch, Hindi, Indonesisch und Chinesisch (vereinfacht)
+• Nach einem Update mit Neuerungen öffnet IGFocus eine kurze „Was ist neu“-Seite und, wenn du es entfernst, eine kurze, freiwillige Umfrage; beide erhalten nur deine Sprache und die Versionsnummer
 
 IGFocus ist ein unabhängiges Projekt. Es ist nicht mit Instagram oder Meta verbunden und wird von ihnen weder unterstützt noch gesponsert.

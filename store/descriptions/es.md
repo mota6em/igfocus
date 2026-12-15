@@ -1,43 +1,47 @@
-IGFocus es una forma de usar Instagram sin distracciones en tu navegador. Oculta lo que está hecho para que sigas deslizando, frena los avisos que informan de lo que haces, cuenta lo que te cuesta el tiempo que pasas ahí y guarda lo que quieres conservar, todo en tu propio dispositivo y sin cuenta.
+Deja el doomscrolling sin borrar tu cuenta. IGFocus oculta las partes de Instagram hechas para que sigas deslizando —el feed, los Reels y Explorar— y conserva lo que de verdad buscas: tus mensajes, la búsqueda, los perfiles y las historias.
 
-Cuatro modos, un toque cada uno: Silencio, Fantasma, Tiempo y Guardar. Nada se activa hasta que tú lo eliges, los modos se combinan libremente y cada cambio se puede deshacer.
+El Modo fantasma te deja leer DMs y ver historias sin enviar "Visto". Un límite diario te avisa cuando ya es suficiente. Todo funciona en tu navegador, sin cuenta y sin rastreo.
 
-SILENCIO — oculta el feed, los Reels y las sugerencias
-• Oculta Reels, Explorar, las publicaciones sugeridas y la lista «Sugerencias para ti»
-• Oculta la barra de historias o todo el feed de inicio
-• Oculta el número de «me gusta» y de seguidores, y apaga los globos rojos de notificación
-• Los mensajes, la búsqueda y los perfiles funcionan como siempre
-Donde algo queda oculto, una nota breve lo dice, con un enlace a tus mensajes y un botón que lo muestra todo durante 15 minutos.
+CUATRO MODOS, UN CLIC CADA UNO
+Abre IGFocus desde la barra de herramientas y activa lo que necesites. Los modos se combinan libremente, y al apagar uno solo se deshace ese modo.
 
-FANTASMA — historias en anónimo, mensajes sin «Visto»
-• Mira historias sin aparecer en la lista de espectadores
-• Lee mensajes sin enviar la confirmación «Visto»
-• Detén el aviso de «escribiendo…» y los avisos al unirte a un directo
-El Modo fantasma bloquea esas confirmaciones en tu navegador, antes de que se envíen. Tus propios contadores de no leídos siguen siendo correctos.
+SILENCIO — oculta el feed, los Reels y Explorar
+• Oculta el feed de inicio, los Reels, Explorar y las publicaciones sugeridas
+• Oculta la barra lateral "Sugerencias para ti"
+• Mensajes, búsqueda, perfiles y la bandeja de historias siguen funcionando
+• Donde algo se oculta, una nota breve lo indica, con un botón que lo muestra todo de nuevo durante 15 minutos
 
-TIEMPO — tiempo de pantalla y límite diario
+FANTASMA — sin "Visto", sin vistas de historias
+• Lee DMs sin enviar la confirmación de "Visto"
+• Ve historias sin aparecer en la lista de espectadores
+• Oculta el indicador de "escribiendo" mientras escribes
+• Las confirmaciones se bloquean en tu navegador, antes de enviarse
+
+TIEMPO — un límite diario que tú eliges
 • Mira tus minutos de cada día, dibujados como una semana
 • Solo cuenta mientras la pestaña está delante y tú estás activo
-• Elige qué hace tu límite: un reloj en rojo, la página en gris o una pantalla que la detiene
+• Al llegar al límite: el reloj se pone rojo, se apagan los colores o se detiene la página
 • Cinco minutos más siempre están a un clic
-Tus minutos se guardan en tu propio dispositivo durante 60 días, nunca se suben a ningún sitio y un botón los borra.
 
-GUARDAR — descargar historias, fotos y vídeos
-• Guarda cualquier foto, vídeo o Reel con la resolución completa que cargó la página
+GUARDAR — fotos y vídeos a tamaño completo
+• Un botón de guardar en fotos, vídeos y Reels
 • Guarda una historia o un destacado entero con un clic
-• Abre las fotos de perfil en tamaño completo
-• Extrae la banda sonora en MP3, convertida dentro de tu navegador
-La primera vez que lo activas, se pide el permiso de descargas del navegador.
+• Abre las fotos de perfil a tamaño completo
+• Pide el permiso de descarga solo cuando activas Guardar
+
+MÁS AJUSTES
+Más de 30 ajustes individuales en el panel, entre ellos: ocultar los contadores de me gusta y seguidores, ocultar comentarios, atenuar u ocultar los avisos de no leídos, ocultar la bandeja de historias, abrir en la bandeja de entrada en vez del feed, escala de grises, controles de velocidad de vídeo y un extractor de audio MP3 opcional. Pulsa Alt+Shift+Q para pausar la ocultación 15 minutos; el Modo fantasma y el temporizador siguen activos.
 
 PRIVACIDAD
-• Sin cuenta, sin servidor, sin analíticas, sin anuncios
-• Solo funciona en instagram.com y nunca te pide la contraseña
-• Tus ajustes se quedan en tu navegador; no se recoge, comparte ni vende nada
-• Código abierto: github.com/mota6em/igfocus
+• Sin cuenta ni registro, nunca pide tu contraseña
+• Sin analíticas, sin anuncios, sin rastreo
+• Solo funciona en instagram.com: al instalar no pide nada más
+• Tu tiempo de uso se guarda en tu equipo y se borra con un botón
+• Gratis y de código abierto (AGPL-3.0): github.com/mota6em/igfocus
 
-CONVIENE SABER
-• Funciona en Chrome, Edge, Brave, Opera y otros navegadores Chromium; no en la app del móvil
-• El panel habla 12 idiomas, entre ellos el español
-• Pausa la ocultación 15 minutos cuando quieras; el Modo fantasma y el temporizador siguen activos
+BUENO SABER
+• Funciona en Chrome, Edge, Brave, Opera y otros navegadores Chromium de ordenador, no en la app del móvil
+• El panel está disponible en español, inglés, portugués, francés, alemán, italiano, turco, ruso, árabe, hindi, indonesio y chino (simplificado)
+• Tras una actualización con novedades, IGFocus abre una breve página de "novedades" y, si lo desinstalas, una encuesta corta opcional; ambas reciben solo tu idioma y el número de versión
 
-IGFocus es un proyecto independiente. No está afiliado a Instagram ni a Meta, ni cuenta con su respaldo o patrocinio.
+IGFocus es un proyecto independiente. No está afiliado, respaldado ni patrocinado por Instagram ni Meta.

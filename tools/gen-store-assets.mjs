@@ -408,11 +408,11 @@ function standIn(js, css) {
  * headline is all a phone shopper can read. Everything else is 26px or more
  * at full size, so it still reads at half size.
  *
- * English only for now: the 1.6 set is designed and approved in English
- * first, then translated. Languages without a block here keep the pictures
- * already in store/assets/<lang>/.
+ * One block per language the panel speaks; the panel, the note and the
+ * switches in each picture are rendered in that same language. Mode names
+ * are the panel's own (`mode.*` in src/lib/i18n.ts).
  */
-const SHOT_LANGS = ['en'];
+const SHOT_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it', 'tr', 'ru', 'ar', 'hi', 'id', 'zh'];
 
 const COPY = {
   en: {
@@ -460,6 +460,490 @@ const COPY = {
     tile: { line1: 'Hide feed & Reels.', line2: 'Read DMs, no “Seen”.' },
     marquee: { title: 'Instagram,<br>without the doomscroll.', sub: 'Hide the feed, Reels and Explore. Read DMs with no “Seen”.' },
     ig: { reply: 'Reply to {name}…', active: 'Active now', message: 'Message…', dm: ['did you see my story??', 'the one from the pier'] },
+  },
+  es: {
+    result: {
+      title: 'Sin feed.<br>Sin Reels.<br>Sin Explorar.',
+      sub: 'Deja el doomscrolling en Instagram y conserva tus mensajes.',
+      keptLabel: 'Sigue funcionando',
+      kept: ['Mensajes', 'Búsqueda', 'Historias'],
+    },
+    toolbar: {
+      title: 'A un clic,<br>desde tu<br>barra.',
+      sub: 'Silencio, Fantasma, Tiempo, Guardar. Activa uno o los cuatro.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'pausa la ocultación 15 min',
+    },
+    ghost: {
+      title: 'Lee DMs.<br>Sin “Visto”.',
+      sub: 'Ve historias sin aparecer en la lista de espectadores.',
+      blockedLabel: 'Bloqueado en tu navegador',
+      blocked: ['Confirmaciones de “Visto”', 'Vistas de historias', 'Escribiendo…'],
+      seen: 'Leído — sin enviar “Visto”',
+    },
+    modes: {
+      title: 'Cuatro modos.<br>Un toque cada uno.',
+      rows: [
+        ['Silencio', 'Oculta feed, Reels y Explorar'],
+        ['Fantasma', 'Sin “Visto” ni vistas de historias'],
+        ['Tiempo', 'Un límite diario que tú eliges'],
+        ['Guardar', 'Fotos y vídeos a tamaño completo'],
+      ],
+    },
+    privacy: {
+      title: 'Sin cuenta.<br>Sin rastreo.',
+      sub: 'Gratis y de código abierto. Nunca vemos tus datos.',
+      facts: [
+        'Solo funciona en instagram.com',
+        'Nunca pide tu contraseña',
+        'Sin analíticas ni anuncios',
+        'Tu tiempo de uso queda en tu equipo',
+        'Todo el código está en GitHub',
+      ],
+      installLabel: 'Al instalar pide',
+      install: 'instagram.com — nada más',
+    },
+    ig: { reply: 'Responder a {name}…', active: 'Activo ahora', message: 'Mensaje…', dm: ['¿viste mi historia??', 'la del muelle'] },
+  },
+  pt: {
+    result: {
+      title: 'Sem feed.<br>Sem Reels.<br>Sem Explorar.',
+      sub: 'Pare o doomscrolling no Instagram e mantenha suas DMs.',
+      keptLabel: 'Continua funcionando',
+      kept: ['Mensagens', 'Busca', 'Stories'],
+    },
+    toolbar: {
+      title: 'A um clique,<br>na sua<br>barra.',
+      sub: 'Silêncio, Fantasma, Tempo, Salvar. Ative um ou os quatro.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'pausa a ocultação por 15 min',
+    },
+    ghost: {
+      title: 'Leia DMs.<br>Sem “Visto”.',
+      sub: 'Veja stories sem entrar na lista de visualizações.',
+      blockedLabel: 'Bloqueado no seu navegador',
+      blocked: ['Confirmações de “Visto”', 'Visualizações de stories', 'Digitando…'],
+      seen: 'Lida — sem enviar “Visto”',
+    },
+    modes: {
+      title: 'Quatro modos.<br>Um toque cada.',
+      rows: [
+        ['Silêncio', 'Oculta feed, Reels e Explorar'],
+        ['Fantasma', 'Sem “Visto”, sem visualizações'],
+        ['Tempo', 'Um limite diário que você escolhe'],
+        ['Salvar', 'Fotos e vídeos em tamanho original'],
+      ],
+    },
+    privacy: {
+      title: 'Sem conta.<br>Sem rastreio.',
+      sub: 'Grátis e de código aberto. Nunca vemos seus dados.',
+      facts: [
+        'Funciona só no instagram.com',
+        'Nunca pede sua senha',
+        'Sem análises, sem anúncios',
+        'Seu tempo de uso fica no seu aparelho',
+        'Todo o código no GitHub',
+      ],
+      installLabel: 'Na instalação pede',
+      install: 'instagram.com — e nada mais',
+    },
+    ig: { reply: 'Responder a {name}…', active: 'Ativo agora', message: 'Mensagem…', dm: ['viu meu story??', 'aquele do píer'] },
+  },
+  fr: {
+    result: {
+      title: 'Plus de fil.<br>Plus de Reels.<br>Plus d’Explorer.',
+      sub: 'Stop au doomscrolling sur Instagram, sans perdre vos DM.',
+      keptLabel: 'Toujours là',
+      kept: ['Messages', 'Recherche', 'Stories'],
+    },
+    toolbar: {
+      title: 'Un clic,<br>depuis votre<br>barre.',
+      sub: 'Calme, Fantôme, Temps, Enregistrer. Un mode, ou les quatre.',
+      keys: ['Alt', 'Maj', 'Q'],
+      keysNote: 'met le masquage en pause 15 min',
+    },
+    ghost: {
+      title: 'Lisez vos DM.<br>Sans « Vu ».',
+      sub: 'Regardez les stories sans apparaître parmi les spectateurs.',
+      blockedLabel: 'Bloqué dans votre navigateur',
+      blocked: ['Accusés « Vu »', 'Vues des stories', 'Saisie en cours'],
+      seen: 'Lu — aucun « Vu » envoyé',
+    },
+    modes: {
+      title: 'Quatre modes.<br>Un clic chacun.',
+      rows: [
+        ['Calme', 'Masque fil, Reels et Explorer'],
+        ['Fantôme', 'Ni « Vu », ni vue de story'],
+        ['Temps', 'Une limite par jour, la vôtre'],
+        ['Enregistrer', 'Photos et vidéos en taille réelle'],
+      ],
+    },
+    privacy: {
+      title: 'Sans compte.<br>Sans pistage.',
+      sub: 'Gratuit et open source. Nous ne voyons jamais vos données.',
+      facts: [
+        'Ne fonctionne que sur instagram.com',
+        'Ne demande jamais votre mot de passe',
+        'Ni statistiques, ni publicité',
+        'Votre temps d’écran reste sur l’appareil',
+        'Tout le code est sur GitHub',
+      ],
+      installLabel: 'À l’installation',
+      install: 'instagram.com — rien d’autre',
+    },
+    ig: { reply: 'Répondre à {name}…', active: 'En ligne', message: 'Votre message…', dm: ['t’as vu ma story ??', 'celle du ponton'] },
+  },
+  de: {
+    result: {
+      title: 'Kein Feed.<br>Keine Reels.<br>Kein Entdecken.',
+      sub: 'Schluss mit Doomscrolling auf Instagram – DMs bleiben.',
+      keptLabel: 'Funktioniert weiter',
+      kept: ['Nachrichten', 'Suche', 'Stories'],
+    },
+    toolbar: {
+      title: 'Ein Klick<br>in deiner<br>Leiste.',
+      sub: 'Ruhe, Geist, Zeit, Speichern. Einer oder alle vier.',
+      keys: ['Alt', 'Umschalt', 'Q'],
+      keysNote: 'pausiert das Ausblenden für 15 Min.',
+    },
+    ghost: {
+      title: 'DMs lesen.<br>Ohne „Gesehen“.',
+      sub: 'Stories ansehen, ohne in der Zuschauerliste zu stehen.',
+      blockedLabel: 'Im Browser gestoppt',
+      blocked: ['„Gesehen“-Meldungen', 'Story-Aufrufe', 'Tipp-Anzeige'],
+      seen: 'Gelesen – kein „Gesehen“',
+    },
+    modes: {
+      title: 'Vier Modi.<br>Je ein Klick.',
+      rows: [
+        ['Ruhe', 'Feed, Reels & Entdecken weg'],
+        ['Geist', 'Kein „Gesehen“, keine Story-Aufrufe'],
+        ['Zeit', 'Ein Tageslimit, das du wählst'],
+        ['Speichern', 'Fotos & Videos in voller Größe'],
+      ],
+    },
+    privacy: {
+      title: 'Kein Konto.<br>Kein Tracking.',
+      sub: 'Kostenlos und Open Source. Wir sehen deine Daten nie.',
+      facts: [
+        'Läuft nur auf instagram.com',
+        'Fragt nie nach deinem Passwort',
+        'Keine Analyse, keine Werbung',
+        'Bildschirmzeit bleibt auf dem Gerät',
+        'Der ganze Code liegt auf GitHub',
+      ],
+      installLabel: 'Bei der Installation',
+      install: 'instagram.com – sonst nichts',
+    },
+    ig: { reply: 'Antworten an {name} …', active: 'Gerade aktiv', message: 'Nachricht senden …', dm: ['hast du meine story gesehen??', 'die vom steg'] },
+  },
+  it: {
+    result: {
+      title: 'Niente feed.<br>Niente Reel.<br>Niente Esplora.',
+      sub: 'Basta doomscrolling su Instagram, senza perdere i DM.',
+      keptLabel: 'Funziona ancora',
+      kept: ['Messaggi', 'Cerca', 'Storie'],
+    },
+    toolbar: {
+      title: 'Un clic<br>dalla tua<br>barra.',
+      sub: 'Silenzio, Fantasma, Tempo, Salva. Uno o tutti e quattro.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'mette in pausa per 15 min',
+    },
+    ghost: {
+      title: 'Leggi i DM.<br>Niente “Visualizzato”.',
+      sub: 'Guarda le storie senza finire tra gli spettatori.',
+      blockedLabel: 'Bloccato nel browser',
+      blocked: ['Conferme di lettura', 'Visualizzazioni storie', 'Sta scrivendo…'],
+      seen: 'Letto — nessun “Visualizzato”',
+    },
+    modes: {
+      title: 'Quattro modalità.<br>Un tocco ciascuna.',
+      rows: [
+        ['Silenzio', 'Nasconde feed, Reel ed Esplora'],
+        ['Fantasma', 'Niente “Visualizzato” né viste'],
+        ['Tempo', 'Un limite al giorno, scelto da te'],
+        ['Salva', 'Foto e video a piena risoluzione'],
+      ],
+    },
+    privacy: {
+      title: 'Nessun account.<br>Nessun tracciamento.',
+      sub: 'Gratis e open source. Non vediamo mai i tuoi dati.',
+      facts: [
+        'Funziona solo su instagram.com',
+        'Non chiede mai la password',
+        'Niente statistiche, niente pubblicità',
+        'Il tempo di utilizzo resta sul dispositivo',
+        'Tutto il codice è su GitHub',
+      ],
+      installLabel: 'All’installazione chiede',
+      install: 'instagram.com — nient’altro',
+    },
+    ig: { reply: 'Rispondi a {name}…', active: 'Attivo ora', message: 'Messaggio…', dm: ['hai visto la mia storia??', 'quella del pontile'] },
+  },
+  tr: {
+    result: {
+      title: 'Akış yok.<br>Reels yok.<br>Keşfet yok.',
+      sub: 'Instagram’da sonsuz kaydırmaya son. DM’lerin yerinde.',
+      keptLabel: 'Çalışmaya devam eder',
+      kept: ['Mesajlar', 'Arama', 'Hikâyeler'],
+    },
+    toolbar: {
+      title: 'Araç<br>çubuğundan<br>tek tık.',
+      sub: 'Sessiz, Hayalet, Süre, Kaydet. Birini ya da dördünü aç.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'gizlemeyi 15 dk duraklatır',
+    },
+    ghost: {
+      title: 'DM’leri oku.<br>“Görüldü” yok.',
+      sub: 'Hikâyeleri izleyenler listesine girmeden izle.',
+      blockedLabel: 'Tarayıcında durdurulur',
+      blocked: ['“Görüldü” bildirimi', 'Hikâye görüntüleme', 'Yazıyor…'],
+      seen: 'Okundu — “Görüldü” gitmedi',
+    },
+    modes: {
+      title: 'Dört mod.<br>Her biri tek dokunuş.',
+      rows: [
+        ['Sessiz', 'Akış, Reels ve Keşfet gizli'],
+        ['Hayalet', '“Görüldü” ve izlenme yok'],
+        ['Süre', 'Kendi seçtiğin günlük sınır'],
+        ['Kaydet', 'Fotoğraf ve video, tam boyut'],
+      ],
+    },
+    privacy: {
+      title: 'Hesap yok.<br>Takip yok.',
+      sub: 'Ücretsiz ve açık kaynak. Verilerini asla görmeyiz.',
+      facts: [
+        'Yalnızca instagram.com’da çalışır',
+        'Asla şifreni sormaz',
+        'Analiz yok, reklam yok',
+        'Ekran süren cihazında kalır',
+        'Tüm kod GitHub’da',
+      ],
+      installLabel: 'Kurulumda istediği',
+      install: 'instagram.com — başka bir şey değil',
+    },
+    ig: { reply: 'Yanıt gönder…', active: 'Şu an aktif', message: 'Mesaj…', dm: ['hikâyemi gördün mü??', 'iskeledeki'] },
+  },
+  ru: {
+    result: {
+      title: 'Без ленты.<br>Без Reels.<br>Без «Интересного».',
+      sub: 'Хватит думскроллинга в Instagram — сообщения на месте.',
+      keptLabel: 'Работает как прежде',
+      kept: ['Сообщения', 'Поиск', 'Истории'],
+    },
+    toolbar: {
+      title: 'Один клик<br>на панели<br>браузера.',
+      sub: 'Тишина, Невидимка, Время, Сохранить. Один режим или все.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'ставит скрытие на паузу на 15 мин',
+    },
+    ghost: {
+      title: 'Читайте DM.<br>Без «Просмотрено».',
+      sub: 'Смотрите истории, не попадая в список зрителей.',
+      blockedLabel: 'Блокируется в браузере',
+      blocked: ['«Просмотрено»', 'Просмотры историй', '«Печатает…»'],
+      seen: 'Прочитано — без «Просмотрено»',
+    },
+    modes: {
+      title: 'Четыре режима.<br>Одно касание.',
+      rows: [
+        ['Тишина', 'Скрывает ленту, Reels, «Интересное»'],
+        ['Невидимка', 'Без «Просмотрено» и просмотров'],
+        ['Время', 'Дневной лимит, который выбираете вы'],
+        ['Сохранить', 'Фото и видео в полном размере'],
+      ],
+    },
+    privacy: {
+      title: 'Без аккаунта.<br>Без слежки.',
+      sub: 'Бесплатно и с открытым кодом. Мы не видим ваши данные.',
+      facts: [
+        'Работает только на instagram.com',
+        'Никогда не просит пароль',
+        'Без аналитики и рекламы',
+        'Экранное время — только на устройстве',
+        'Весь код открыт на GitHub',
+      ],
+      installLabel: 'При установке просит',
+      install: 'instagram.com — и больше ничего',
+    },
+    ig: { reply: 'Ответьте {name}…', active: 'В сети', message: 'Напишите сообщение…', dm: ['ты видел мою историю??', 'ту, с пирса'] },
+  },
+  ar: {
+    result: {
+      title: 'بلا موجز.<br>بلا ريلز.<br>بلا استكشاف.',
+      sub: 'أوقف التمرير بلا نهاية في Instagram واحتفظ برسائلك.',
+      keptLabel: 'يبقى كما هو',
+      kept: ['الرسائل', 'البحث', 'القصص'],
+    },
+    toolbar: {
+      title: 'نقرة واحدة<br>من شريط<br>الأدوات.',
+      sub: 'هدوء، شبح، الوقت، حفظ. شغّل واحدًا أو الأربعة.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'يوقف الإخفاء مؤقتًا 15 دقيقة',
+    },
+    ghost: {
+      title: 'اقرأ الرسائل.<br>بلا "شوهدت".',
+      sub: 'شاهد القصص دون أن تظهر في قائمة المشاهدين.',
+      blockedLabel: 'يُوقف داخل متصفحك',
+      blocked: ['إشعار "شوهدت"', 'مشاهدات القصص', 'جارٍ الكتابة'],
+      seen: 'مقروءة — لم تُرسل "شوهدت"',
+    },
+    modes: {
+      title: 'أربعة أوضاع.<br>لمسة لكل منها.',
+      rows: [
+        ['هدوء', 'يخفي الموجز والريلز والاستكشاف'],
+        ['شبح', 'بلا "شوهدت" وبلا مشاهدات'],
+        ['الوقت', 'حد يومي تختاره أنت'],
+        ['حفظ', 'صور وفيديو بالحجم الكامل'],
+      ],
+    },
+    privacy: {
+      title: 'بلا حساب.<br>بلا تتبّع.',
+      sub: 'مجاني ومفتوح المصدر. لا نرى بياناتك أبدًا.',
+      facts: [
+        'يعمل على instagram.com فقط',
+        'لا يطلب كلمة مرورك أبدًا',
+        'بلا تحليلات وبلا إعلانات',
+        'وقت الشاشة يبقى على جهازك',
+        'كل الشيفرة على GitHub',
+      ],
+      installLabel: 'يطلب عند التثبيت',
+      install: 'instagram.com — ولا شيء غيره',
+    },
+    ig: { reply: 'الرد على {name}…', active: 'نشط الآن', message: 'مراسلة…', dm: ['شفت قصتي؟؟', 'اللي على الرصيف'] },
+  },
+  hi: {
+    result: {
+      title: 'फ़ीड नहीं।<br>Reels नहीं।<br>Explore नहीं।',
+      sub: 'Instagram पर डूमस्क्रॉलिंग बंद — आपके DM बने रहें।',
+      keptLabel: 'चलता रहता है',
+      kept: ['मैसेज', 'सर्च', 'स्टोरी'],
+    },
+    toolbar: {
+      title: 'टूलबार से<br>बस एक<br>क्लिक।',
+      sub: 'शांत, घोस्ट, समय, सेव। एक चालू करें या चारों।',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'छिपाना 15 मिनट के लिए रोकता है',
+    },
+    ghost: {
+      title: 'DM पढ़ें।<br>"देखा गया" नहीं।',
+      sub: 'दर्शकों की सूची में आए बिना स्टोरी देखें।',
+      blockedLabel: 'आपके ब्राउज़र में रोका गया',
+      blocked: ['"देखा गया" रसीद', 'स्टोरी व्यू', 'टाइपिंग संकेत'],
+      seen: 'पढ़ा — "देखा गया" नहीं गया',
+    },
+    modes: {
+      title: 'चार मोड।<br>हर एक एक टैप में।',
+      rows: [
+        ['शांत', 'फ़ीड, Reels और Explore छिपाएँ'],
+        ['घोस्ट', '"देखा गया" और स्टोरी व्यू नहीं'],
+        ['समय', 'आपकी चुनी दैनिक सीमा'],
+        ['सेव', 'फ़ोटो और वीडियो, पूरे साइज़ में'],
+      ],
+    },
+    privacy: {
+      title: 'कोई अकाउंट नहीं।<br>कोई ट्रैकिंग नहीं।',
+      sub: 'मुफ़्त और ओपन सोर्स। हम आपका डेटा कभी नहीं देखते।',
+      facts: [
+        'सिर्फ़ instagram.com पर चलता है',
+        'कभी आपका पासवर्ड नहीं माँगता',
+        'कोई एनालिटिक्स नहीं, कोई विज्ञापन नहीं',
+        'स्क्रीन टाइम आपके डिवाइस पर रहता है',
+        'पूरा कोड GitHub पर',
+      ],
+      installLabel: 'इंस्टॉल पर माँगता है',
+      install: 'instagram.com — और कुछ नहीं',
+    },
+    ig: { reply: '{name} को जवाब दें…', active: 'अभी सक्रिय', message: 'मैसेज…', dm: ['मेरी स्टोरी देखी??', 'वो घाट वाली'] },
+  },
+  id: {
+    result: {
+      title: 'Tanpa feed.<br>Tanpa Reels.<br>Tanpa Jelajahi.',
+      sub: 'Stop doomscrolling di Instagram, DM tetap aman.',
+      keptLabel: 'Tetap berfungsi',
+      kept: ['Pesan', 'Cari', 'Stories'],
+    },
+    toolbar: {
+      title: 'Sekali klik<br>dari<br>toolbar.',
+      sub: 'Tenang, Hantu, Waktu, Simpan. Nyalakan satu atau keempatnya.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'menjeda penyembunyian 15 menit',
+    },
+    ghost: {
+      title: 'Baca DM.<br>Tanpa “Dilihat”.',
+      sub: 'Tonton Stories tanpa masuk daftar penonton.',
+      blockedLabel: 'Dihentikan di browser',
+      blocked: ['Tanda “Dilihat”', 'Tayangan Stories', 'Sedang mengetik'],
+      seen: 'Dibaca — tanpa “Dilihat”',
+    },
+    modes: {
+      title: 'Empat mode.<br>Sekali ketuk.',
+      rows: [
+        ['Tenang', 'Sembunyikan feed, Reels & Jelajahi'],
+        ['Hantu', 'Tanpa “Dilihat”, tanpa tayangan'],
+        ['Waktu', 'Batas harian pilihanmu'],
+        ['Simpan', 'Foto & video ukuran penuh'],
+      ],
+    },
+    privacy: {
+      title: 'Tanpa akun.<br>Tanpa pelacakan.',
+      sub: 'Gratis dan open source. Kami tak pernah melihat datamu.',
+      facts: [
+        'Hanya bekerja di instagram.com',
+        'Tak pernah meminta kata sandi',
+        'Tanpa analitik, tanpa iklan',
+        'Waktu layar tetap di perangkatmu',
+        'Semua kode ada di GitHub',
+      ],
+      installLabel: 'Saat dipasang meminta',
+      install: 'instagram.com — tidak lebih',
+    },
+    ig: { reply: 'Balas ke {name}…', active: 'Aktif sekarang', message: 'Kirim pesan…', dm: ['udah lihat story-ku??', 'yang di dermaga'] },
+  },
+  zh: {
+    result: {
+      title: '没有信息流。<br>没有 Reels。<br>没有探索页。',
+      sub: '告别 Instagram 无尽刷屏，私信照常使用。',
+      keptLabel: '照常可用',
+      kept: ['私信', '搜索', '快拍'],
+    },
+    toolbar: {
+      title: '工具栏上<br>一键开启。',
+      sub: '安静、幽灵、时间、保存。开一个，或四个全开。',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: '暂停隐藏 15 分钟',
+    },
+    ghost: {
+      title: '看私信，<br>不发“已读”。',
+      sub: '看快拍，不出现在观看者名单里。',
+      blockedLabel: '在你的浏览器里拦截',
+      blocked: ['“已读”回执', '快拍观看记录', '“正在输入”'],
+      seen: '已看过 — 未发送“已读”',
+    },
+    modes: {
+      title: '四种模式，<br>一点即开。',
+      rows: [
+        ['安静', '隐藏信息流、Reels 和探索页'],
+        ['幽灵', '不显示“已读”和快拍观看'],
+        ['时间', '自己设定每日上限'],
+        ['保存', '原尺寸保存照片和视频'],
+      ],
+    },
+    privacy: {
+      title: '无需账号，<br>没有追踪。',
+      sub: '免费开源。我们看不到你的任何数据。',
+      facts: [
+        '只在 instagram.com 上运行',
+        '从不索要你的密码',
+        '没有统计分析，没有广告',
+        '使用时长只存在你的设备上',
+        '全部代码公开在 GitHub',
+      ],
+      installLabel: '安装时只请求',
+      install: 'instagram.com — 别无其他',
+    },
+    ig: { reply: '回复 {name}…', active: '在线', message: '发消息…', dm: ['看到我的快拍了吗？？', '码头那条'] },
   },
 };
 // ---------------------------------------------------------------------------
@@ -922,6 +1406,11 @@ const HEAD = `
   .x-lock { display: flex; align-items: center; gap: 14px; }
   .x-lock .name { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: rgba(255, 255, 255, 0.86); }
   .x-h { margin: 0; font-size: 84px; font-weight: 800; line-height: 0.98; letter-spacing: -0.045em; color: #fff; }
+  /* Scripts with marks above and below the line need room the Latin cut does not. */
+  html[lang='hi'] .x-h { line-height: 1.32; letter-spacing: -0.01em; }
+  html[lang='ar'] .x-h { line-height: 1.24; letter-spacing: 0; }
+  html[lang='zh'] .x-h { line-height: 1.14; letter-spacing: -0.01em; }
+  html[lang='hi'] .x-sub, html[lang='ar'] .x-sub { line-height: 1.45; letter-spacing: 0; }
   .x-sub { margin: 30px 0 0; font-size: 34px; font-weight: 500; line-height: 1.24; letter-spacing: -0.018em; color: rgba(255, 255, 255, 0.8); text-wrap: pretty; }
   .x-label { margin: 0 0 14px; font-size: 19px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(255, 255, 255, 0.52); }
   .x-tags { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -934,6 +1423,8 @@ const HEAD = `
   .x-keys { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
   .x-keys kbd { display: inline-grid; place-items: center; min-width: 54px; height: 50px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.28); border-bottom-width: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 700 23px/1 var(--font); }
   .x-keys .plus { color: rgba(255, 255, 255, 0.4); }
+  /* A shortcut is typed left to right in every language. */
+  [dir='rtl'] .x-keys.kbds { direction: ltr; justify-content: flex-end; }
   .x-keys .what { margin-inline-start: 8px; }
   .x-modes { display: grid; gap: 22px; }
   .x-mode { display: flex; align-items: center; gap: 20px; }
@@ -950,7 +1441,7 @@ const HEAD = `
   .x-glow.warm { background: radial-gradient(closest-side, rgba(255, 150, 110, 0.22), transparent); }
 
   /* A browser window, drawn plainly: a toolbar, the address, the extension's button. */
-  .bw { position: absolute; z-index: 2; overflow: hidden; border-radius: 18px 0 0 0; background: #fff; box-shadow: 0 50px 130px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .bw { position: absolute; z-index: 2; overflow: hidden; border-start-start-radius: 18px; background: #fff; box-shadow: 0 50px 130px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.14); }
   .bw-bar { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 22px; border-bottom: 1px solid #dfe1e7; background: #eff1f5; color: #5f6368; }
   .bw-bar > svg { flex: none; width: 23px; height: 23px; }
   .bw-url { display: flex; flex: 1; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 999px; background: #fff; color: #202124; font: 500 20px/1 var(--font); letter-spacing: -0.005em; }
@@ -988,7 +1479,8 @@ const FIT = `<script>
     document.querySelectorAll('[data-fit]').forEach(function (el) {
       var max = Number(el.getAttribute('data-fit'));
       var size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.getBoundingClientRect().height > max && size > 12) {
+      // Too tall, or a word too long for the column (a Russian headline can be one word wider than the box).
+      while ((el.getBoundingClientRect().height > max || el.scrollWidth > el.clientWidth + 1) && size > 12) {
         size -= 1;
         el.style.fontSize = size + 'px';
       }
@@ -1249,7 +1741,7 @@ function shotsFor(lang) {
         ${column({
           title: L.toolbar.title,
           sub: L.toolbar.sub,
-          extra: `<div class="x-keys" style="margin-top:48px">${L.toolbar.keys.map((k) => `<kbd>${k}</kbd>`).join('<span class="plus">+</span>')}</div>
+          extra: `<div class="x-keys kbds" style="margin-top:48px">${L.toolbar.keys.map((k) => `<kbd>${k}</kbd>`).join('<span class="plus">+</span>')}</div>
             <p class="x-keys" style="margin-top:14px"><span>${L.toolbar.keysNote}</span></p>`,
         })}
         ${browserWindow({ ...WIN, page: cleanPage, badge: '128', active: true })}

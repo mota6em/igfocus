@@ -1,43 +1,47 @@
-IGFocus adalah cara memakai Instagram tanpa gangguan di browser. IGFocus menyembunyikan bagian yang dibuat agar kamu terus menggulir, menghentikan tanda yang melaporkan aktivitasmu, menghitung berapa banyak waktumu habis di sana, dan menyimpan apa yang ingin kamu simpan — semuanya di perangkatmu sendiri, tanpa akun.
+Berhenti doomscrolling tanpa menghapus akunmu. IGFocus menyembunyikan bagian Instagram yang dibuat agar kamu terus menggulir — feed, Reels, dan Jelajahi — dan tetap menyisakan yang benar-benar kamu cari: pesan, pencarian, profil, dan Stories.
 
-Empat mode, masing-masing satu ketukan: Tenang, Hantu, Waktu, dan Simpan. Tidak ada yang aktif sebelum kamu memilihnya, semua mode bisa digabung, dan setiap perubahan bisa dibatalkan.
+Mode hantu memungkinkanmu membaca DM dan menonton Stories tanpa mengirim "Dilihat". Batas harian memberi tahu kapan sudah cukup. Semuanya berjalan di browser-mu, tanpa akun dan tanpa pelacakan.
 
-TENANG — sembunyikan feed, Reels, dan saran
-• Sembunyikan Reels, Jelajahi, postingan yang disarankan, dan daftar "Disarankan untuk Anda"
-• Sembunyikan baris Stories, atau seluruh feed beranda
-• Sembunyikan jumlah suka dan pengikut, dan redam lencana notifikasi merah
-• Pesan, pencarian, dan profil tetap berjalan seperti biasa
-Di tempat yang disembunyikan, catatan singkat memberitahumu — dengan tautan ke pesanmu dan tombol yang menampilkan semuanya selama 15 menit.
+EMPAT MODE, SEKALI KLIK MASING-MASING
+Buka IGFocus dari toolbar dan nyalakan yang kamu perlukan. Mode bisa digabung bebas, dan mematikan satu mode hanya membatalkan mode itu.
 
-HANTU — tonton Stories secara anonim, baca tanpa "Dilihat"
+TENANG — sembunyikan feed, Reels, dan Jelajahi
+• Menyembunyikan feed beranda, Reels, Jelajahi, dan postingan yang disarankan
+• Menyembunyikan bilah samping "Disarankan untuk Anda"
+• Pesan, pencarian, profil, dan baris Stories tetap berfungsi
+• Di tempat yang disembunyikan, catatan singkat memberi tahu, dengan tombol yang menampilkan semuanya lagi selama 15 menit
+
+HANTU — tanpa "Dilihat", tanpa tayangan Stories
+• Baca DM tanpa mengirim tanda "Dilihat"
 • Tonton Stories tanpa muncul di daftar penonton
-• Baca pesan tanpa mengirim tanda "Dilihat"
-• Hentikan indikator "sedang mengetik…" dan pemberitahuan saat bergabung ke siaran langsung
-Mode hantu memblokir tanda-tanda ini di browser-mu sebelum terkirim. Hitungan pesan belum dibaca milikmu tetap akurat.
+• Menyembunyikan indikator mengetik saat kamu menulis
+• Tanda-tanda itu diblokir di browser-mu, sebelum terkirim
 
-WAKTU — waktu layar dan batas harian
+WAKTU — batas harian pilihanmu
 • Lihat menitmu tiap hari, digambar sebagai satu minggu
-• Hanya dihitung saat tab berada di depan dan kamu aktif
-• Pilih apa yang terjadi di batasmu: jam merah, halaman abu-abu, atau layar yang menghentikan halaman
-• Lima menit lagi selalu tinggal satu klik
-Menitmu disimpan di perangkatmu sendiri selama 60 hari, tidak pernah diunggah, dan satu tombol menghapusnya.
+• Dihitung hanya saat tab ada di depan dan kamu aktif
+• Di batas: jam menjadi merah, warna memudar, atau halaman berhenti
+• Lima menit lagi selalu tinggal sekali klik
 
-SIMPAN — unduh Stories, foto, dan video
-• Simpan foto, video, atau Reels apa pun dalam resolusi penuh yang dimuat halaman
-• Simpan satu Stories atau sorotan utuh dengan satu klik
+SIMPAN — foto dan video ukuran penuh
+• Tombol simpan di foto, video, dan Reels
+• Simpan satu Story atau sorotan utuh dengan sekali klik
 • Buka foto profil dalam ukuran penuh
-• Ekstrak soundtrack sebagai MP3, dikonversi di dalam browser-mu
-Saat pertama kali dinyalakan, browser meminta izin unduhan.
+• Meminta izin unduhan hanya saat kamu menyalakan Simpan
+
+PENGATURAN LAIN
+Lebih dari 30 pengaturan terpisah di panel, antara lain: sembunyikan jumlah suka dan pengikut, sembunyikan komentar, redupkan atau sembunyikan lencana belum dibaca, sembunyikan baris Stories, buka di kotak masuk alih-alih feed, skala abu-abu, kontrol kecepatan video, dan pengekstrak audio MP3 opsional. Tekan Alt+Shift+Q untuk menjeda penyembunyian selama 15 menit; Mode hantu dan pengatur waktu tetap menyala.
 
 PRIVASI
-• Tanpa akun, tanpa server, tanpa analitik, tanpa iklan
-• Hanya berjalan di instagram.com dan tidak pernah meminta kata sandimu
-• Pengaturanmu tetap di browser; tidak ada yang dikumpulkan, dibagikan, atau dijual
-• Sumber terbuka: github.com/mota6em/igfocus
+• Tanpa akun, tanpa pendaftaran, tak pernah meminta kata sandi
+• Tanpa analitik, tanpa iklan, tanpa pelacakan
+• Hanya bekerja di instagram.com — saat dipasang tidak meminta apa pun selain itu
+• Waktu layarmu disimpan di perangkatmu dan dihapus dengan satu tombol
+• Gratis dan open source (AGPL-3.0): github.com/mota6em/igfocus
 
 PERLU DIKETAHUI
-• Berjalan di Chrome, Edge, Brave, Opera, dan browser Chromium lain — tidak di aplikasi ponsel
-• Panelnya tersedia dalam 12 bahasa, termasuk Bahasa Indonesia
-• Jeda penyembunyian selama 15 menit kapan saja; Mode hantu dan pengatur waktu tetap aktif
+• Berjalan di Chrome, Edge, Brave, Opera, dan browser Chromium lain di komputer — tidak di aplikasi ponsel
+• Panel tersedia dalam bahasa Indonesia, Inggris, Spanyol, Portugis, Prancis, Jerman, Italia, Turki, Rusia, Arab, Hindi, dan Tionghoa (Sederhana)
+• Setelah pembaruan dengan fitur baru, IGFocus membuka halaman singkat "Apa yang baru", dan jika kamu menghapusnya, survei singkat opsional; keduanya hanya menerima bahasa dan nomor versimu
 
-IGFocus adalah proyek independen. IGFocus tidak berafiliasi dengan, didukung, atau disponsori oleh Instagram maupun Meta.
+IGFocus adalah proyek independen. Tidak berafiliasi dengan, didukung, atau disponsori oleh Instagram maupun Meta.

@@ -59,8 +59,8 @@ to English.
 Every description has the same shape: what IGFocus is and why, the four modes
 (Quiet, Ghost, Time, Save) each as a heading and four bullets, privacy, a few
 facts, and a last line saying it is independent of Instagram and Meta. The
-English one was rewritten for 1.5.3; the other eleven are still the 1.3.0
-text until they are translated from it.
+English one was rewritten for 1.5.3 and the other eleven translated from
+it.
 
 `npm run check:locales` fails if a file is missing, over 16,000 characters,
 says "Instagram" more than four times (the store's keyword-spam guidance is
