@@ -369,6 +369,10 @@ function standIn(js, css) {
               if (only.indexOf('tile-') === 0) {
                 card = document.querySelector('[data-mode="' + only.slice(5) + '"]');
               }
+              // "modes" is the grid of four mode tiles, under its heading.
+              if (only === 'modes') {
+                card = document.querySelector('section[aria-labelledby="igf-modes"]');
+              }
               if (!card) { document.title = 'missing'; return; }
               var style = document.createElement('style');
               style.textContent = 'html,body{width:368px!important;height:auto!important;margin:0!important;background:transparent!important}';
@@ -395,370 +399,69 @@ function standIn(js, css) {
 // ---------------------------------------------------------------------------
 
 /*
- * The twelve languages the popup speaks, and the store's words for each —
- * headlines, the four promises, the labels on the pictures. The product's
- * own strings (section names, the note, the curtain, the save bar) are not
- * here: they come from PRODUCT, so they can only ever match the extension.
+ * The store's words for each picture. Every line was checked against the
+ * code before it went in (store/AUDIT.md): nothing here names a feature that
+ * ships switched off, and no number is a count the product does not show.
  *
- * `{ghost}` is the product's own name for Ghost Mode in that language. The
- * `ig` block is Instagram's interface in miniature — a placeholder, a status
- * line, two messages — so a German shopper sees a German Instagram around
- * the German panel. Lines break where `<br>` says, because a headline broken
- * by the browser breaks wherever the width runs out.
+ * Headlines are three short lines at most, because the store shows a
+ * screenshot at 593 pixels on a computer and about 360 on a phone, and the
+ * headline is all a phone shopper can read. Everything else is 26px or more
+ * at full size, so it still reads at half size.
+ *
+ * English only for now: the 1.6 set is designed and approved in English
+ * first, then translated. Languages without a block here keep the pictures
+ * already in store/assets/<lang>/.
  */
-const SHOT_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it', 'tr', 'ru', 'ar', 'hi', 'id', 'zh'];
+const SHOT_LANGS = ['en'];
 
 const COPY = {
   en: {
-    hero: 'Instagram,<br>on your terms.',
-    feats: ['Hide the feed & Reels', 'Watch stories unseen', 'Set a daily limit', 'Save in full size'],
-    trust: ['Free', 'Open source', 'No account', 'No tracking'],
-    hide: {
-      title: 'Hide the feed.<br>Keep your messages.',
-      goneLabel: 'Gone',
-      gone: ['Feed', 'Reels', 'Explore', 'Suggestions', 'Stories tray'],
-      keptLabel: 'Still there',
-      kept: ['Messages', 'Search', 'Profiles'],
+    result: {
+      title: 'No feed.<br>No Reels.<br>No Explore.',
+      sub: 'Stop doomscrolling Instagram — and keep your DMs.',
+      keptLabel: 'Still works',
+      kept: ['Messages', 'Search', 'Stories'],
+    },
+    toolbar: {
+      title: 'One click<br>from your<br>toolbar.',
+      sub: 'Quiet, Ghost, Time, Save. Turn on one, or all four.',
+      keys: ['Alt', 'Shift', 'Q'],
+      keysNote: 'pauses the hiding for 15 min',
     },
     ghost: {
-      title: 'Watch stories unseen.<br>Read DMs without “Seen”.',
-      sub: '{ghost} stops story views, read receipts and typing before they leave your browser.',
-      viewer: 'Not in the viewer list',
-      seen: 'Read — <s>Seen</s> never sent',
+      title: 'Read DMs.<br>No “Seen”.',
+      sub: 'Watch stories without joining the viewer list.',
+      blockedLabel: 'Stopped in your browser',
+      blocked: ['Seen receipts', 'Story views', 'Typing dots'],
+      seen: 'Read — no “Seen” sent',
     },
-    save: {
-      title: 'Save any story, Reel<br>or photo. Full size.',
-      sub: 'Full-resolution files in one click. A whole story at once, profile pictures uncropped, audio as MP3.',
-      note: 'Full resolution, not a resized copy',
+    modes: {
+      title: 'Four modes.<br>One tap each.',
+      rows: [
+        ['Quiet', 'Hide feed, Reels & Explore'],
+        ['Ghost', 'No “Seen”, no story views'],
+        ['Time', 'A daily limit you choose'],
+        ['Save', 'Photos & videos, full size'],
+      ],
     },
-    time: {
-      title: 'See your minutes.<br>Draw your own line.',
-      sub: 'Counted on your machine, only while you are really there. Five more minutes is always one click away.',
-      note: 'The corner clock turns red',
+    privacy: {
+      title: 'No account.<br>No tracking.',
+      sub: 'Free and open source. We never see your data.',
+      facts: [
+        'Works only on instagram.com',
+        'Never asks for your password',
+        'No analytics, no ads',
+        'Screen time stays on your device',
+        'Every line of code on GitHub',
+      ],
+      installLabel: 'Install asks for',
+      install: 'instagram.com — nothing else',
     },
-    ig: { suggested: 'Suggested for you', reply: 'Reply to {name}…', active: 'Active now', message: 'Message…', dm: ['did you see my story??', 'the one from the pier'] },
-  },
-  es: {
-    hero: 'Instagram,<br>a tu manera.',
-    feats: ['Oculta el feed y los Reels', 'Mira historias sin ser visto', 'Pon un límite diario', 'Guarda en tamaño completo'],
-    trust: ['Gratis', 'Código abierto', 'Sin cuenta', 'Sin rastreo'],
-    hide: {
-      title: 'Oculta el feed.<br>Conserva tus mensajes.',
-      goneLabel: 'Fuera',
-      gone: ['Feed', 'Reels', 'Explorar', 'Sugerencias', 'Barra de historias'],
-      keptLabel: 'Se quedan',
-      kept: ['Mensajes', 'Búsqueda', 'Perfiles'],
-    },
-    ghost: {
-      title: 'Mira historias sin ser visto.<br>Lee DMs sin «Visto».',
-      sub: 'El {ghost} bloquea las vistas de historias, las confirmaciones de lectura y el «escribiendo…» antes de que salgan de tu navegador.',
-      viewer: 'Fuera de la lista de espectadores',
-      seen: 'Leído — <s>Visto</s> nunca enviado',
-    },
-    save: {
-      title: 'Guarda historias, Reels<br>y fotos. Tamaño completo.',
-      sub: 'Archivos en resolución completa con un clic. Una historia entera de una vez, fotos de perfil sin recortar, audio en MP3.',
-      note: 'Resolución completa, no una copia reducida',
-    },
-    time: {
-      title: 'Mira tus minutos.<br>Traza tu propio límite.',
-      sub: 'Se cuentan en tu equipo y solo mientras de verdad estás ahí. Cinco minutos más siempre están a un clic.',
-      note: 'El reloj de la esquina se pone rojo',
-    },
-    ig: { suggested: 'Sugerencias para ti', reply: 'Responder a {name}…', active: 'Activo ahora', message: 'Mensaje…', dm: ['¿viste mi historia??', 'la del muelle'] },
-  },
-  pt: {
-    hero: 'Instagram,<br>do seu jeito.',
-    feats: ['Oculte o feed e os Reels', 'Veja stories sem aparecer', 'Defina um limite diário', 'Salve em tamanho real'],
-    trust: ['Grátis', 'Código aberto', 'Sem conta', 'Sem rastreamento'],
-    hide: {
-      title: 'Oculte o feed.<br>Fique com suas mensagens.',
-      goneLabel: 'Sai',
-      gone: ['Feed', 'Reels', 'Explorar', 'Sugestões', 'Barra de stories'],
-      keptLabel: 'Fica',
-      kept: ['Mensagens', 'Pesquisa', 'Perfis'],
-    },
-    ghost: {
-      title: 'Veja stories sem aparecer.<br>Leia DMs sem “Visto”.',
-      sub: 'O {ghost} bloqueia visualizações de stories, confirmações de leitura e o “digitando…” antes que saiam do seu navegador.',
-      viewer: 'Fora da lista de visualizações',
-      seen: 'Lida — <s>Visto</s> nunca enviado',
-    },
-    save: {
-      title: 'Salve stories, Reels<br>e fotos. Tamanho real.',
-      sub: 'Arquivos em resolução total com um clique. Um story inteiro de uma vez, foto de perfil sem corte, áudio em MP3.',
-      note: 'Resolução total, não uma cópia reduzida',
-    },
-    time: {
-      title: 'Veja seus minutos.<br>Trace o seu limite.',
-      sub: 'Contados no seu computador, só enquanto você está mesmo ali. Mais cinco minutos estão sempre a um clique.',
-      note: 'O relógio no canto fica vermelho',
-    },
-    ig: { suggested: 'Sugestões para você', reply: 'Responder a {name}…', active: 'Ativo agora', message: 'Mensagem…', dm: ['viu meu story??', 'aquele do píer'] },
-  },
-  fr: {
-    hero: 'Instagram,<br>à votre façon.',
-    feats: ['Masquez le fil et les Reels', 'Voyez les stories sans être vu', 'Fixez une limite par jour', 'Enregistrez en pleine taille'],
-    trust: ['Gratuit', 'Open source', 'Sans compte', 'Sans pistage'],
-    hide: {
-      title: 'Masquez le fil.<br>Gardez vos messages.',
-      goneLabel: 'Disparaît',
-      gone: ['Fil', 'Reels', 'Explorer', 'Suggestions', 'Barre des stories'],
-      keptLabel: 'Reste',
-      kept: ['Messages', 'Recherche', 'Profils'],
-    },
-    ghost: {
-      title: 'Voyez les stories sans être vu.<br>Lisez vos DM sans « Vu ».',
-      sub: 'Le {ghost} bloque les vues de stories, les accusés de lecture et le « en train d’écrire » avant qu’ils ne quittent votre navigateur.',
-      viewer: 'Absent de la liste des spectateurs',
-      seen: 'Lu — <s>Vu</s> jamais envoyé',
-    },
-    save: {
-      title: 'Enregistrez stories, Reels<br>et photos. En pleine taille.',
-      sub: 'Des fichiers en pleine résolution, en un clic. Une story entière d’un coup, les photos de profil sans recadrage, le son en MP3.',
-      note: 'Pleine résolution, pas une copie réduite',
-    },
-    time: {
-      title: 'Voyez vos minutes.<br>Fixez votre limite.',
-      sub: 'Comptées sur votre appareil, seulement quand vous êtes vraiment là. Cinq minutes de plus restent à un clic.',
-      note: 'L’horloge du coin passe au rouge',
-    },
-    ig: { suggested: 'Suggestions pour vous', reply: 'Répondre à {name}…', active: 'En ligne', message: 'Votre message…', dm: ['t’as vu ma story ??', 'celle du ponton'] },
-  },
-  de: {
-    hero: 'Instagram,<br>nach deinen Regeln.',
-    feats: ['Feed & Reels ausblenden', 'Storys ungesehen ansehen', 'Tageslimit setzen', 'In voller Größe speichern'],
-    trust: ['Kostenlos', 'Open Source', 'Kein Konto', 'Kein Tracking'],
-    hide: {
-      title: 'Blende den Feed aus.<br>Behalte deine Nachrichten.',
-      goneLabel: 'Weg',
-      gone: ['Feed', 'Reels', 'Entdecken', 'Vorschläge', 'Story-Leiste'],
-      keptLabel: 'Bleibt',
-      kept: ['Nachrichten', 'Suche', 'Profile'],
-    },
-    ghost: {
-      title: 'Storys ungesehen ansehen.<br>DMs ohne „Gesehen“ lesen.',
-      sub: 'Der {ghost} stoppt Story-Aufrufe, Lesebestätigungen und die Tipp-Anzeige, bevor sie deinen Browser verlassen.',
-      viewer: 'Nicht in der Zuschauerliste',
-      seen: 'Gelesen — <s>Gesehen</s> nie gesendet',
-    },
-    save: {
-      title: 'Speichere Storys, Reels<br>und Fotos. In voller Größe.',
-      sub: 'Dateien in voller Auflösung, mit einem Klick. Eine ganze Story auf einmal, Profilbilder unbeschnitten, Ton als MP3.',
-      note: 'Volle Auflösung, keine verkleinerte Kopie',
-    },
-    time: {
-      title: 'Sieh deine Minuten.<br>Zieh deine eigene Grenze.',
-      sub: 'Gezählt auf deinem Gerät, nur solange du wirklich da bist. Fünf Minuten mehr sind immer einen Klick entfernt.',
-      note: 'Die Uhr in der Ecke wird rot',
-    },
-    ig: { suggested: 'Vorschläge für dich', reply: 'Antworten an {name} …', active: 'Gerade aktiv', message: 'Nachricht senden …', dm: ['hast du meine story gesehen??', 'die vom steg'] },
-  },
-  it: {
-    hero: 'Instagram,<br>a modo tuo.',
-    feats: ['Nascondi feed e Reel', 'Guarda le storie senza apparire', 'Imposta un limite al giorno', 'Salva a piena risoluzione'],
-    trust: ['Gratis', 'Open source', 'Nessun account', 'Nessun tracciamento'],
-    hide: {
-      title: 'Nascondi il feed.<br>Tieni i tuoi messaggi.',
-      goneLabel: 'Sparisce',
-      gone: ['Feed', 'Reel', 'Esplora', 'Suggerimenti', 'Barra delle storie'],
-      keptLabel: 'Resta',
-      kept: ['Messaggi', 'Ricerca', 'Profili'],
-    },
-    ghost: {
-      title: 'Guarda le storie senza apparire.<br>Leggi i DM senza «Visualizzato».',
-      sub: 'La {ghost} blocca le visualizzazioni delle storie, le conferme di lettura e il «sta scrivendo» prima che lascino il browser.',
-      viewer: 'Non sei tra gli spettatori',
-      seen: 'Letto — <s>Visualizzato</s> mai inviato',
-    },
-    save: {
-      title: 'Salva storie, Reel<br>e foto. A piena risoluzione.',
-      sub: 'File a piena risoluzione in un clic. Una storia intera in una volta, foto profilo non ritagliate, audio in MP3.',
-      note: 'Piena risoluzione, non una copia ridotta',
-    },
-    time: {
-      title: 'Guarda i tuoi minuti.<br>Traccia il tuo limite.',
-      sub: 'Contati sul tuo computer, solo quando ci sei davvero. Cinque minuti in più sono sempre a un clic.',
-      note: 'L’orologio nell’angolo diventa rosso',
-    },
-    ig: { suggested: 'Suggeriti per te', reply: 'Rispondi a {name}…', active: 'Attivo ora', message: 'Messaggio…', dm: ['hai visto la mia storia??', 'quella del pontile'] },
-  },
-  tr: {
-    hero: 'Instagram,<br>senin kurallarınla.',
-    feats: ['Akışı ve Reels’i gizle', 'Hikâyeleri gizlice izle', 'Günlük sınır koy', 'Tam boyutta kaydet'],
-    trust: ['Ücretsiz', 'Açık kaynak', 'Hesap yok', 'Takip yok'],
-    hide: {
-      title: 'Akışı gizle.<br>Mesajların kalsın.',
-      goneLabel: 'Gider',
-      gone: ['Akış', 'Reels', 'Keşfet', 'Öneriler', 'Hikâye şeridi'],
-      keptLabel: 'Kalır',
-      kept: ['Mesajlar', 'Arama', 'Profiller'],
-    },
-    ghost: {
-      title: 'Hikâyeleri gizlice izle.<br>DM’leri “Görüldü” olmadan oku.',
-      sub: '{ghost}; hikâye görüntülemelerini, okundu bilgisini ve “yazıyor…” bildirimini tarayıcından çıkmadan durdurur.',
-      viewer: 'İzleyenler listesinde yoksun',
-      seen: 'Okundu — <s>Görüldü</s> hiç gitmedi',
-    },
-    save: {
-      title: 'Hikâye, Reels ve fotoğrafı<br>kaydet. Tam boyutta.',
-      sub: 'Tam çözünürlüklü dosyalar tek tıkla. Bir hikâyenin tamamı tek seferde, profil fotoğrafı kırpılmadan, ses MP3 olarak.',
-      note: 'Tam çözünürlük, küçültülmüş kopya değil',
-    },
-    time: {
-      title: 'Dakikalarını gör.<br>Sınırını kendin çiz.',
-      sub: 'Kendi cihazında ve yalnızca gerçekten oradayken sayılır. Beş dakika daha her zaman bir tık uzakta.',
-      note: 'Köşedeki saat kırmızıya döner',
-    },
-    ig: { suggested: 'Senin için önerilenler', reply: 'Yanıt gönder…', active: 'Şu an aktif', message: 'Mesaj…', dm: ['hikâyemi gördün mü??', 'iskeledeki'] },
-  },
-  ru: {
-    hero: 'Instagram —<br>по вашим правилам.',
-    feats: ['Скрыть ленту и Reels', 'Смотреть истории незаметно', 'Поставить дневной лимит', 'Сохранять в полном размере'],
-    trust: ['Бесплатно', 'Открытый код', 'Без аккаунта', 'Без слежки'],
-    hide: {
-      title: 'Скройте ленту.<br>Сообщения останутся.',
-      goneLabel: 'Уходит',
-      gone: ['Лента', 'Reels', 'Интересное', 'Рекомендации', 'Полоса историй'],
-      keptLabel: 'Остаётся',
-      kept: ['Сообщения', 'Поиск', 'Профили'],
-    },
-    ghost: {
-      title: 'Смотрите истории незаметно.<br>Читайте DM без «Просмотрено».',
-      sub: '{ghost} блокирует просмотры историй, отметки о прочтении и «печатает…» ещё до того, как они покинут браузер.',
-      viewer: 'Вас нет в списке зрителей',
-      seen: 'Прочитано — <s>Просмотрено</s> не отправлено',
-    },
-    save: {
-      title: 'Сохраняйте истории, Reels<br>и фото. В полном размере.',
-      sub: 'Файлы в полном разрешении в один клик. Вся история сразу, аватар без обрезки, звук в MP3.',
-      note: 'Полное разрешение, а не уменьшенная копия',
-    },
-    time: {
-      title: 'Считайте минуты.<br>Проведите свою черту.',
-      sub: 'Считается только на вашем устройстве и только пока вы действительно здесь. Ещё пять минут — всегда в один клик.',
-      note: 'Часы в углу краснеют',
-    },
-    ig: { suggested: 'Рекомендации для вас', reply: 'Ответьте {name}…', active: 'В сети', message: 'Напишите сообщение…', dm: ['ты видел мою историю??', 'ту, с пирса'] },
-  },
-  ar: {
-    hero: 'Instagram<br>بشروطك أنت.',
-    feats: ['أخفِ التغذية والريلز', 'شاهد القصص دون أن تظهر', 'ضع حدًا يوميًا', 'احفظ بالحجم الكامل'],
-    trust: ['مجاني', 'مفتوح المصدر', 'بلا حساب', 'بلا تتبّع'],
-    hide: {
-      title: 'أخفِ التغذية.<br>واحتفظ برسائلك.',
-      goneLabel: 'يختفي',
-      gone: ['التغذية', 'الريلز', 'استكشاف', 'الاقتراحات', 'شريط القصص'],
-      keptLabel: 'يبقى',
-      kept: ['الرسائل', 'البحث', 'الملفات الشخصية'],
-    },
-    ghost: {
-      title: 'شاهد القصص دون أن تظهر.<br>اقرأ الرسائل دون «تمت المشاهدة».',
-      sub: 'يوقف {ghost} مشاهدات القصص وإشعارات القراءة و«يكتب الآن…» قبل أن تغادر متصفحك.',
-      viewer: 'لست في قائمة المشاهدين',
-      seen: 'قُرئت — <s>تمت المشاهدة</s> لم تُرسَل',
-    },
-    save: {
-      title: 'احفظ أي قصة أو ريل<br>أو صورة. بالحجم الكامل.',
-      sub: 'ملفات بدقتها الكاملة بنقرة واحدة. قصة كاملة دفعة واحدة، وصورة الملف الشخصي دون قص، والصوت بصيغة MP3.',
-      note: 'دقة كاملة، لا نسخة مصغّرة',
-    },
-    time: {
-      title: 'اعرف أين يذهب وقتك.<br>وارسم حدّك بنفسك.',
-      sub: 'يُحتسب على جهازك فقط، وفقط حين تكون موجودًا فعلًا. خمس دقائق إضافية دائمًا على بُعد نقرة.',
-      note: 'تتحوّل الساعة في الزاوية إلى الأحمر',
-    },
-    ig: { suggested: 'مقترح لك', reply: 'الرد على {name}…', active: 'نشط الآن', message: 'مراسلة…', dm: ['شفت قصتي؟؟', 'اللي على الرصيف'] },
-  },
-  hi: {
-    hero: 'Instagram,<br>आपकी शर्तों पर।',
-    feats: ['फ़ीड और Reels छिपाएँ', 'बिना दिखे स्टोरी देखें', 'रोज़ की सीमा तय करें', 'पूरे साइज़ में सेव करें'],
-    trust: ['मुफ़्त', 'ओपन सोर्स', 'अकाउंट की ज़रूरत नहीं', 'कोई ट्रैकिंग नहीं'],
-    hide: {
-      title: 'फ़ीड छिपाएँ।<br>मैसेज रहने दें।',
-      goneLabel: 'हटेगा',
-      gone: ['फ़ीड', 'Reels', 'एक्सप्लोर', 'सुझाव', 'स्टोरी बार'],
-      keptLabel: 'रहेगा',
-      kept: ['मैसेज', 'सर्च', 'प्रोफ़ाइल'],
-    },
-    ghost: {
-      title: 'बिना दिखे स्टोरी देखें।<br>“देखा गया” भेजे बिना DM पढ़ें।',
-      sub: '{ghost} स्टोरी व्यू, रीड रसीद और “टाइप कर रहे हैं…” को आपके ब्राउज़र से निकलने से पहले ही रोक देता है।',
-      viewer: 'व्यूअर लिस्ट में नहीं',
-      seen: 'पढ़ा — <s>देखा गया</s> कभी नहीं गया',
-    },
-    save: {
-      title: 'कोई भी स्टोरी, Reel या फ़ोटो<br>सेव करें। पूरे साइज़ में।',
-      sub: 'एक क्लिक में पूरे रिज़ॉल्यूशन की फ़ाइल। पूरी स्टोरी एक साथ, प्रोफ़ाइल फ़ोटो बिना कटे, ऑडियो MP3 में।',
-      note: 'पूरा रिज़ॉल्यूशन, छोटी कॉपी नहीं',
-    },
-    time: {
-      title: 'अपने मिनट देखें।<br>अपनी सीमा खुद तय करें।',
-      sub: 'सिर्फ़ आपकी मशीन पर गिने जाते हैं, और तभी जब आप सच में वहाँ हों। पाँच मिनट और — हमेशा एक क्लिक दूर।',
-      note: 'कोने की घड़ी लाल हो जाती है',
-    },
-    ig: { suggested: 'आपके लिए सुझाव', reply: '{name} को जवाब दें…', active: 'अभी सक्रिय', message: 'मैसेज…', dm: ['मेरी स्टोरी देखी??', 'वो घाट वाली'] },
-  },
-  id: {
-    hero: 'Instagram,<br>sesuai aturanmu.',
-    feats: ['Sembunyikan feed & Reels', 'Tonton Stories secara anonim', 'Pasang batas harian', 'Simpan ukuran penuh'],
-    trust: ['Gratis', 'Sumber terbuka', 'Tanpa akun', 'Tanpa pelacakan'],
-    hide: {
-      title: 'Sembunyikan feed.<br>Pesanmu tetap ada.',
-      goneLabel: 'Hilang',
-      gone: ['Feed', 'Reels', 'Jelajahi', 'Saran', 'Baris Stories'],
-      keptLabel: 'Tetap',
-      kept: ['Pesan', 'Pencarian', 'Profil'],
-    },
-    ghost: {
-      title: 'Tonton Stories secara anonim.<br>Baca DM tanpa “Dilihat”.',
-      sub: '{ghost} menghentikan tayangan Stories, tanda sudah dibaca, dan “sedang mengetik…” sebelum keluar dari browser-mu.',
-      viewer: 'Tidak ada di daftar penonton',
-      seen: 'Dibaca — <s>Dilihat</s> tak pernah terkirim',
-    },
-    save: {
-      title: 'Simpan Stories, Reels,<br>dan foto. Ukuran penuh.',
-      sub: 'File resolusi penuh dengan satu klik. Satu Stories utuh sekaligus, foto profil tanpa terpotong, audio sebagai MP3.',
-      note: 'Resolusi penuh, bukan salinan kecil',
-    },
-    time: {
-      title: 'Lihat menitmu.<br>Tarik garismu sendiri.',
-      sub: 'Dihitung di perangkatmu, hanya saat kamu benar-benar di sana. Lima menit lagi selalu tinggal satu klik.',
-      note: 'Jam di pojok berubah merah',
-    },
-    ig: { suggested: 'Disarankan untuk Anda', reply: 'Balas ke {name}…', active: 'Aktif sekarang', message: 'Kirim pesan…', dm: ['udah lihat story-ku??', 'yang di dermaga'] },
-  },
-  zh: {
-    hero: 'Instagram，<br>由你做主。',
-    feats: ['隐藏信息流和 Reels', '匿名看快拍', '设置每日上限', '原图画质保存'],
-    trust: ['免费', '开源', '无需账号', '无追踪'],
-    hide: {
-      title: '隐藏信息流，<br>私信照常用。',
-      goneLabel: '隐藏',
-      gone: ['信息流', 'Reels', '探索', '推荐', '快拍栏'],
-      keptLabel: '保留',
-      kept: ['私信', '搜索', '主页'],
-    },
-    ghost: {
-      title: '匿名看快拍，<br>读私信不显示“已读”。',
-      sub: '{ghost}会在快拍浏览记录、已读回执和“正在输入…”离开浏览器之前将其拦截。',
-      viewer: '不在浏览者名单中',
-      seen: '已看 — <s>已读</s> 从未发送',
-    },
-    save: {
-      title: '快拍、Reels、照片，<br>原图画质一键保存。',
-      sub: '一键保存完整分辨率的文件。整条快拍一次保存，头像不裁剪，音频导出为 MP3。',
-      note: '完整分辨率，而非缩小的副本',
-    },
-    time: {
-      title: '看清你的时间，<br>自己划定界线。',
-      sub: '只在你的设备上、只在你真正在看时计时。再看五分钟，永远只需一次点击。',
-      note: '角落的时钟会变红',
-    },
-    ig: { suggested: '为你推荐', reply: '回复 {name}…', active: '在线', message: '发消息…', dm: ['看到我的快拍了吗？？', '码头那条'] },
+    tile: { line1: 'Hide feed & Reels.', line2: 'Read DMs, no “Seen”.' },
+    marquee: { title: 'Instagram,<br>without the doomscroll.', sub: 'Hide the feed, Reels and Explore. Read DMs with no “Seen”.' },
+    ig: { reply: 'Reply to {name}…', active: 'Active now', message: 'Message…', dm: ['did you see my story??', 'the one from the pier'] },
   },
 };
-
 // ---------------------------------------------------------------------------
 // The look
 // ---------------------------------------------------------------------------
@@ -1214,6 +917,65 @@ const HEAD = `
   .mini .sw::after { content: ''; position: absolute; top: 2px; right: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
   .tname { margin: 16px 0 0; font-size: 42px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
   .ttag { margin: 10px 0 0; width: 200px; font-size: 17px; font-weight: 500; line-height: 1.3; color: var(--ink-2); }
+
+  /* --- 1.6 set: big type, full bleed, square canvas ------------------------ */
+  .x-lock { display: flex; align-items: center; gap: 14px; }
+  .x-lock .name { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: rgba(255, 255, 255, 0.86); }
+  .x-h { margin: 0; font-size: 84px; font-weight: 800; line-height: 0.98; letter-spacing: -0.045em; color: #fff; }
+  .x-sub { margin: 30px 0 0; font-size: 34px; font-weight: 500; line-height: 1.24; letter-spacing: -0.018em; color: rgba(255, 255, 255, 0.8); text-wrap: pretty; }
+  .x-label { margin: 0 0 14px; font-size: 19px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: rgba(255, 255, 255, 0.52); }
+  .x-tags { display: flex; flex-wrap: wrap; gap: 12px; }
+  .x-tag { display: inline-flex; align-items: center; gap: 10px; padding: 11px 22px 11px 15px; border: 1.5px solid rgba(167, 114, 255, 0.55); border-radius: 999px; background: rgba(167, 114, 255, 0.16); font-size: 26px; font-weight: 650; letter-spacing: -0.012em; color: #fff; }
+  .x-tag svg { width: 24px; height: 24px; color: var(--violet-3); }
+  .x-tag.stop { border-color: rgba(251, 113, 133, 0.55); background: rgba(251, 113, 133, 0.13); }
+  .x-tag.stop svg { color: #fda4af; }
+  .x-call { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 12px; padding: 13px 24px 13px 18px; border: 2px solid rgba(255, 201, 139, 0.85); border-radius: 999px; background: #17111f; color: #fff; font-size: 27px; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+  .x-call i { display: block; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--warm); box-shadow: 0 0 0 6px rgba(255, 201, 139, 0.22); }
+  .x-keys { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 500; color: rgba(255, 255, 255, 0.7); }
+  .x-keys kbd { display: inline-grid; place-items: center; min-width: 54px; height: 50px; padding: 0 14px; border: 1.5px solid rgba(255, 255, 255, 0.28); border-bottom-width: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 700 23px/1 var(--font); }
+  .x-keys .plus { color: rgba(255, 255, 255, 0.4); }
+  .x-keys .what { margin-inline-start: 8px; }
+  .x-modes { display: grid; gap: 22px; }
+  .x-mode { display: flex; align-items: center; gap: 20px; }
+  .x-mode .glyph { width: 60px; height: 60px; border-radius: 17px; }
+  .x-mode .glyph svg { width: 32px; height: 32px; }
+  .x-mode b { display: block; font-size: 33px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; }
+  .x-mode span { display: block; margin-top: 3px; font-size: 25px; font-weight: 500; color: rgba(255, 255, 255, 0.74); letter-spacing: -0.01em; }
+  .x-facts { padding: 10px 40px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 26px; background: rgba(255, 255, 255, 0.055); box-shadow: 0 40px 100px rgba(0, 0, 0, 0.45); }
+  .x-fact { display: flex; align-items: center; gap: 22px; padding: 24px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 30px; font-weight: 650; letter-spacing: -0.018em; }
+  .x-fact:last-child { border-bottom: 0; }
+  .x-fact .ok { display: grid; place-items: center; flex: none; width: 50px; height: 50px; border-radius: 50%; background: rgba(74, 222, 128, 0.16); color: #86efac; }
+  .x-fact .ok svg { width: 28px; height: 28px; }
+  .x-glow { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(124, 58, 237, 0.42), rgba(124, 58, 237, 0.12) 60%, transparent); }
+  .x-glow.warm { background: radial-gradient(closest-side, rgba(255, 150, 110, 0.22), transparent); }
+
+  /* A browser window, drawn plainly: a toolbar, the address, the extension's button. */
+  .bw { position: absolute; z-index: 2; overflow: hidden; border-radius: 18px 0 0 0; background: #fff; box-shadow: 0 50px 130px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+  .bw-bar { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 22px; border-bottom: 1px solid #dfe1e7; background: #eff1f5; color: #5f6368; }
+  .bw-bar > svg { flex: none; width: 23px; height: 23px; }
+  .bw-url { display: flex; flex: 1; align-items: center; gap: 10px; height: 42px; padding: 0 18px; border-radius: 999px; background: #fff; color: #202124; font: 500 20px/1 var(--font); letter-spacing: -0.005em; }
+  .bw-url svg { width: 18px; height: 18px; color: #5f6368; }
+  .bw-ext { position: relative; display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; }
+  .bw-ext .mark { box-shadow: none; }
+  .bw-ext.on { background: rgba(124, 58, 237, 0.14); box-shadow: 0 0 0 3px var(--warm); }
+  .bw-ext em { position: absolute; right: -8px; bottom: -3px; min-width: 26px; height: 20px; padding: 0 5px; border-radius: 5px; background: #d62976; color: #fff; font: 700 13px/20px var(--font); font-style: normal; text-align: center; }
+  .bw-page { position: relative; overflow: hidden; background: #fff; }
+  .bw .ig { border-radius: 0; box-shadow: none; }
+  /* In a window this narrow Instagram folds its rail down to the icons. */
+  .ig.compact .ig-nav { width: 72px; padding: 20px 12px; }
+  .ig.compact .ig-word { width: 24px; height: 24px; margin: 6px 10px 22px; border-radius: 7px; }
+  .ig.compact .ig-nav li b { display: none; }
+  .ig.compact .ig-main { padding: 22px 20px; }
+  .bw .ig-main { display: flex; flex-direction: column; align-items: center; }
+  .bw .ig-main .tray { align-self: flex-start; }
+  .bw .quiet { box-shadow: 0 10px 34px rgba(0, 0, 0, 0.1); }
+  .bw-pop { position: absolute; z-index: 4; }
+  .bw-pop .popup { border-radius: 14px; box-shadow: 0 30px 80px rgba(20, 10, 40, 0.42), 0 0 0 1px rgba(0, 0, 0, 0.08); }
+
+  /* The promo tile and the marquee. */
+  .t-name { font-size: 44px; font-weight: 800; letter-spacing: -0.04em; color: #fff; line-height: 1; }
+  .t-line { font-size: 27px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.22; color: #fff; }
+  .t-line.dim { color: rgba(255, 255, 255, 0.72); }
 </style>`;
 
 /*
@@ -1303,48 +1065,13 @@ const at = (x, y, extra = '') => `inset-inline-start:${x}px;top:${y}px;${extra}`
 
 const fmt = (text, vars) => text.replace(/\{(\w+)\}/g, (all, key) => (key in vars ? String(vars[key]) : all));
 
-const lockup = (size, nameSize, small = false) =>
-  `<div class="lockup${small ? ' small' : ''}">${MARK(size)}<span class="name" style="font-size:${nameSize}px">IGFocus</span></div>`;
-
-const masthead = `<div class="abs" style="${at(80, 50)}">${lockup(34, 21, true)}</div>`;
-
 const glyph = (name) => `<span class="glyph">${G[name]}</span>`;
-
-const chip = (name, label) => `<p class="chip">${glyph(name)}<span>${label}</span></p>`;
-
-const tag = (text, kind) => `<span class="tag ${kind}">${kind === 'gone' ? G.minus : G.check}<span>${text}</span></span>`;
-
-const trust = (items) => `<div class="trust">${items.map((item) => `<span>${item}</span>`).join('')}</div>`;
-
-/* A callout. Drawn as an annotation — a dot, a warm hairline, dark glass — so it never reads as a button. */
-const note = (text, style, tone = '') => `<span class="note ${tone}" style="${style}"><i></i><span>${text}</span></span>`;
 
 /* The four corner brackets of the mark, around whatever this picture is about. */
 const focus = (inner, { gap = 20, arm = 48, w = 5, r = 18 } = {}) =>
   `<div class="focal">${inner}<div class="focus" style="--g:${gap}px;--arm:${arm}px;--w:${w}px;--r:${r}px"><i></i><i></i><i></i><i></i></div></div>`;
 
-const scrim = '<div class="scrim"></div>';
-const aura = (x, y, w, h, tone = '') => `<div class="aura ${tone}" style="${at(x, y)}width:${w}px;height:${h}px"></div>`;
-
-/* Instagram, out of focus: whatever is passed in, blurred into light behind the words. */
-const blurred = (inner, { x = 0, y = 0, blur = 10, opacity = 0.5, grey = false } = {}) =>
-  `<div class="field" style="${at(x, y)}filter:blur(${blur}px) saturate(${grey ? 0 : 1.25});opacity:${opacity}">${inner}</div>`;
-
-const MOSAIC = ['', 'sea', 'dawn', 'violet', 'sea', '', 'dawn', 'violet', '', 'sea', 'dawn', '', 'sea', 'violet', '', 'dawn', 'sea', ''];
-const mosaic = () => `<div class="mosaic">${MOSAIC.map((kind) => `<div class="m">${art(kind)}</div>`).join('')}</div>`;
-
 const POPUP_W = 400;
-
-/*
- * The panel from its header to the end of its four modes, as large as fits
- * in a box `height` tall — the crop point is measured per language, since a
- * hint that wraps in German makes the list longer than in English.
- */
-const panelToModes = (lang, height, maxScale) => {
-  const visible = MEASURED[`${lang}/modes`];
-  const scale = Math.min(maxScale, height / visible);
-  return { html: popup({ lang, query: 'preset=all&tall=1', scale, height: 1000, visible }), height: visible * scale };
-};
 
 /* The whole popup, at a scale, in a language; `visible` crops its foot off. */
 const popup = ({ lang, query = '', scale = 1, height = 600, visible = height }) => `
@@ -1361,8 +1088,9 @@ const popup = ({ lang, query = '', scale = 1, height = 600, visible = height }) 
  */
 const CARD_W = 368;
 const MEASURED = {};
-const sectionCrop = ({ lang, preset, section, scale = 1 }) => {
-  const height = MEASURED[`${lang}/${preset}/${section}`];
+const sectionCrop = ({ lang, preset, section, scale = 1, adjust = 0 }) => {
+  // `adjust` grows the crop (a tile's shadow past the section's box) or shrinks it (a last row left out).
+  const height = MEASURED[`${lang}/${preset}/${section}`] + adjust;
   return `
   <div class="crop" style="width:${CARD_W * scale}px;height:${height * scale}px;border-radius:${12 * scale}px">
     <div style="transform:scale(${scale});transform-origin:0 0;width:${CARD_W}px;height:${height}px;overflow:hidden">
@@ -1370,31 +1098,6 @@ const sectionCrop = ({ lang, preset, section, scale = 1 }) => {
     </div>
   </div>`;
 };
-
-/* A dusk, drawn: sky, a sun, two hills. Stands in for a photo without pretending to be one. */
-const HILLS = `<svg viewBox="0 0 300 120" preserveAspectRatio="none">
-  <path d="M0 78C40 60 70 52 110 62s70 30 110 16 55-30 80-28V120H0Z" fill="#2a2140" opacity="0.92"/>
-  <path d="M0 96c50-18 90-6 130 6s80 4 110-10 45-6 60-2V120H0Z" fill="#171226"/>
-</svg>`;
-function art(kind = '') {
-  return `<div class="art ${kind}">${HILLS}</div>`;
-}
-
-const story = ({ w, h, segs, on, name, ago, pill, L }) => `
-  <div class="story" style="width:${w}px;height:${h}px">
-    ${art()}
-    <div class="shade"></div>
-    <div class="segs">${'<i class="on"></i>'.repeat(on)}${'<i></i>'.repeat(segs - on)}</div>
-    <div class="story-head"><span class="ring"><i></i></span><span>${name}</span><span class="ago">${ago}</span></div>
-    <div class="story-foot"><span class="reply">${fmt(L.ig.reply, { name })}</span>${I.heart}${I.send}</div>
-    ${pill ? `<span class="pill" style="bottom:76px">${pill}</span>` : ''}
-  </div>`;
-
-const saveBar = (label) => `
-  <div class="bar" style="top:14px;inset-inline-end:14px">
-    <span class="btn wide"><i>${I.save}</i><span>${label}</span></span>
-    <span class="btn"><i>${I.music}</i></span>
-  </div>`;
 
 const dm = (width, L) => `
   <div class="card" style="width:${width}px">
@@ -1413,20 +1116,6 @@ const dm = (width, L) => `
 const ring = '<span class="ring"><i></i></span>';
 const tray = `<div class="tray">${ring.repeat(6)}</div>`;
 
-const post = ({ suggested = '', kind = '', height = 128 } = {}) => `
-  <div class="post">
-    <div class="p-head"><span class="ava"></span><span class="line"></span><span class="line time"></span></div>
-    <div class="p-img" style="height:${height}px">${art(kind)}${suggested ? `<span class="sug-tag">${suggested}</span>` : ''}</div>
-    <div class="p-acts">${I.heart}${I.comment}${I.send}${I.bookmark}</div>
-    <div class="p-text"><span class="line" style="width:64px;background:#262626;opacity:.8"></span><span class="line" style="width:78%"></span><span class="line" style="width:52%"></span></div>
-  </div>`;
-
-const suggestions = `
-  <div class="sug-head"><span class="line"></span><span class="line"></span></div>
-  ${'<div class="sug"><span class="ava"></span><span class="line"></span><span class="line"></span></div>'.repeat(5)}`;
-
-const me = '<div class="me"><span class="ava"></span><span><span class="line"></span><span class="line"></span></span><span class="sw"></span></div>';
-
 const navItem = (svg, width, extra = '', badge = '') =>
   `<li class="${extra}">${svg}<b style="width:${width}px"></b>${badge}</li>`;
 
@@ -1441,259 +1130,219 @@ const quietNote = (Q) => `
     <span class="qlink">${Q.settings}</span>
   </div>`;
 
+// ---------------------------------------------------------------------------
+// The pictures
+// ---------------------------------------------------------------------------
+
 /*
- * Instagram's home page as a wireframe, as it comes: the Stories tray, a
- * post, a suggested post, the suggestions down the side, Explore and Reels in
- * the rail, and the red badges.
+ * The 1.6 set. One grid for all five: the words in a column on the left
+ * (lockup, a headline of three short lines, one sentence, one row of
+ * labels) and the product on the right, running off the edge — the store
+ * asks for full-bleed pictures with square corners, and a window cut by the
+ * frame reads as a real screen rather than a sticker on a background.
+ *
+ * 01 and 02 are a pair, because a computer shows them side by side: the
+ * same clean Instagram in the same window, first as the result, then with
+ * the panel open over it from the toolbar.
+ *
+ *   01  the result     Instagram with the feed, Reels and Explore gone
+ *   02  the toolbar    the real panel, opened from its button
+ *   03  Ghost Mode     a DM read with no "Seen", the panel's Ghost switches
+ *   04  the modes      the panel's four mode tiles, what each one does
+ *   05  privacy        what IGFocus touches, and what it never does
  */
-const IG_W = 860;
-const igHome = ({ w, h, L }) => `
-  <div class="ig" style="width:${IG_W}px;height:${Math.round((h * IG_W) / w)}px;zoom:${(w / IG_W).toFixed(4)}">
+
+const B = {
+  back: icon('<path d="M15 5l-7 7 7 7"/>', 2),
+  fwd: icon('<path d="M9 5l7 7-7 7"/>', 2),
+  reload: icon('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.2h-4.2"/>', 2),
+  lock: icon('<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>', 2),
+  menu: icon('<circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/>', 1),
+};
+
+const xlock = (size = 48) => `<div class="x-lock">${MARK(size)}<span class="name">IGFocus</span></div>`;
+const xtags = (items, kind = '') =>
+  `<div class="x-tags">${items.map((text) => `<span class="x-tag ${kind}">${kind === 'stop' ? G.minus : G.check}<span>${text}</span></span>`).join('')}</div>`;
+const xcall = (text, style) => `<span class="x-call" style="${style}"><i></i><span>${text}</span></span>`;
+const glow = (x, y, w, h, tone = '') => `<div class="x-glow ${tone}" style="${at(x, y)}width:${w}px;height:${h}px"></div>`;
+
+/* The left column every picture shares. */
+const column = ({ title, sub = '', extra = '', top = 150, width = 520 }) => `
+  <div class="abs" style="${at(72, 56)}">${xlock()}</div>
+  <div class="abs" style="${at(72, top)}width:${width}px">
+    <h1 class="x-h" data-fit="270">${title}</h1>
+    ${sub ? `<p class="x-sub" data-fit="132">${sub}</p>` : ''}
+    ${extra}
+  </div>`;
+
+/*
+ * Instagram's home page once Quiet is on, as a wireframe: the rail without
+ * Explore or Reels, the Stories tray kept, and the extension's own note
+ * where the feed was (.igf-quiet, word for word from quiet-copy.ts).
+ */
+const igQuiet = ({ w, h, zoom, Q }) => `
+  <div class="ig compact" style="width:${Math.round(w / zoom)}px;height:${Math.round(h / zoom)}px;zoom:${zoom}">
     <aside class="ig-nav">
       <span class="ig-word"></span>
       <ul>
         ${navItem(I.home, 44, 'on')}
         ${navItem(I.search, 50)}
-        ${navItem(I.compass, 56)}
-        ${navItem(I.reels, 40)}
         ${navItem(I.message, 66, '', '<em>3</em>')}
-        ${navItem(I.heart, 82, '', '<em class="dot"></em>')}
+        ${navItem(I.heart, 82)}
         ${navItem(I.plus, 48)}
         <li><span class="ava"></span><b style="width:46px"></b></li>
       </ul>
     </aside>
-    <main class="ig-main">${tray}<div style="width:392px;margin:0 auto">${post()}${post({ suggested: L.ig.suggested, kind: 'sea' })}${post({ kind: 'dawn' })}</div></main>
-    <aside class="ig-rail">${me}${suggestions}</aside>
+    <main class="ig-main">${tray}<div style="margin-top:34px">${quietNote(Q)}</div></main>
   </div>`;
 
-/* The daily-limit curtain over the page, with the clock in the corner, as focus.content.ts draws both. */
-const curtain = ({ w, h, lang, L }) => {
-  const P = PRODUCT.pageCopy(lang);
-  const limit = PRODUCT.formatDuration(30 * 60_000, lang);
-  const spent = PRODUCT.formatDuration(31 * 60_000, lang);
-  return `
-  <div class="ig" style="width:${IG_W}px;height:${Math.round((h * IG_W) / w)}px;zoom:${(w / IG_W).toFixed(4)}">
-    <aside class="ig-nav">
-      <span class="ig-word"></span>
-      <ul>
-        ${navItem(I.home, 44, 'on')}${navItem(I.search, 50)}${navItem(I.compass, 56)}${navItem(I.reels, 40)}
-        ${navItem(I.message, 66, '', '<em>3</em>')}${navItem(I.heart, 82)}${navItem(I.plus, 48)}
-        <li><span class="ava"></span><b style="width:46px"></b></li>
-      </ul>
-    </aside>
-    <main class="ig-main">${tray}<div style="width:392px;margin:0 auto">${post({ kind: 'dawn' })}${post({ suggested: L.ig.suggested, kind: 'sea' })}</div></main>
-    <aside class="ig-rail">${me}${suggestions}</aside>
-    <div class="veil">
-      <div class="panel">
-        <div class="pmark">${MARK_STROKE}</div>
-        <h2>${PRODUCT.fill(P.title, { limit })}</h2>
-        <p>${P.body}</p>
-        <p class="spent">${PRODUCT.fill(P.spent, { time: spent })}</p>
-        <div class="prow"><span class="pbtn primary">${P.more}</span><span class="pbtn">${P.leave}</span></div>
-      </div>
+/* A browser window at (x, y), `w` by `h`, with a page in it. */
+const browserWindow = ({ x, y, w, h, page, badge = '', active = false }) => `
+  <div class="bw" style="${at(x, y)}width:${w}px;height:${h}px">
+    <div class="bw-bar">
+      ${B.back}${B.fwd}${B.reload}
+      <span class="bw-url">${B.lock}<span>instagram.com</span></span>
+      <span class="bw-ext${active ? ' on' : ''}">${MARK(28)}${badge ? `<em>${badge}</em>` : ''}</span>
+      ${B.menu}
     </div>
-    <span class="clock">${spent}</span>
-  </div>`;
-};
-
-const reelCard = (lang, L) => `
-  <div class="card reel">
-    <div class="p-head"><span class="ava"></span><span class="line" style="width:96px;height:9px"></span><span class="line time" style="width:22px"></span></div>
-    <div class="p-img">${art('sea')}${saveBar(PRODUCT.mediaSay(lang, 'mediaSave'))}</div>
-    <div class="p-acts">${I.heart}${I.comment}${I.send}${I.bookmark}</div>
-    <div class="p-text" style="padding-top:2px"><span class="line" style="width:74px;background:#262626;opacity:.8"></span><span class="line" style="width:70%"></span></div>
+    <div class="bw-page" style="height:${h - 64}px">${page}</div>
   </div>`;
 
-const profileCard = (lang) => `
-  <div class="card profile">
-    <div class="big"><span class="fill">${art('dawn')}</span>
-      <div class="bar" style="left:50%;bottom:-22px;transform:translateX(-50%)">
-        <span class="btn wide"><i>${I.eye}</i><span>${PRODUCT.mediaSay(lang, 'mediaAvatarView')}</span></span>
-        <span class="btn"><i>${I.save}</i></span>
-      </div>
-    </div>
-    <b>studio.vale</b>
-    <div class="stats"><span class="line" style="width:52px"></span><span class="line" style="width:64px"></span><span class="line" style="width:58px"></span></div>
-  </div>`;
-
-/* Four rows of the panel with the words taken out: a glyph, two bars, a switch. */
-const mini = () => `
-  <div class="mini">
-    ${MODE_GLYPHS.map((name) => `<div class="r">${glyph(name)}<span class="bars"><i></i><i></i></span><span class="sw"></span></div>`).join('')}
-  </div>`;
-
-// ---------------------------------------------------------------------------
-// The pictures
-// ---------------------------------------------------------------------------
+/*
+ * The Ghost Mode card's last row is the live-join switch, marked
+ * experimental in the panel; the picture stops above it rather than
+ * show a cut-off row.
+ */
+const GHOST_LAST_ROW = 52;
 
 function shotsFor(lang) {
   const L = COPY[lang];
-  const S = (key, fallback) => PRODUCT.tr(lang, key, fallback);
   const Q = PRODUCT.quietCopy(lang);
-  const ghostName = S('section.privacy', 'Ghost Mode');
-  const hero = panelToModes(lang, 716, 1.06);
+  // Where the four modes end, less the strip of the next card the measure leaves in.
+  const modes = MEASURED[`${lang}/modes`] - 4;
+
+  // The window both 01 and 02 use, so the pair reads as one screen.
+  const WIN = { x: 640, y: 64, w: 640, h: 800 };
+  const cleanPage = igQuiet({ w: WIN.w, h: WIN.h - 64, zoom: 1.24, Q });
+
+  // The panel in 02, from its header to the end of the four modes.
+  const popScale = Math.min(1.34, 640 / modes);
+  const popW = POPUP_W * popScale;
 
   return [
-    /*
-     * 01 — the hook. The panel, sharp, in the brackets; a busy feed behind
-     * it, out of focus; the promise and the four things it keeps, one per
-     * mode, in type that reads at the size the store shows it.
-     */
     {
       file: 'chrome-screenshot-01.png',
       body: `<div class="stage">
-        ${blurred(igHome({ w: 1500, h: 940, L }), { x: 380, y: -70, blur: 8, opacity: 0.5 })}
-        ${scrim}
-        ${aura(640, 20, 780, 780)}
-        <div class="abs" style="${at(80, 84)}width:620px">
-          ${lockup(60, 36)}
-          <h1 style="margin-top:42px;font-size:86px" data-fit="200">${L.hero}</h1>
-          <div class="feats" style="margin-top:50px">
-            ${MODE_GLYPHS.map((name, i) => `<div class="feat">${glyph(name)}<span>${L.feats[i]}</span></div>`).join('')}
-          </div>
-        </div>
-        <div class="abs" style="${at(80, 690)}max-width:620px">${trust(L.trust)}</div>
-        <div class="abs" style="${at(760, Math.round((800 - hero.height) / 2))}">${focus(hero.html, { gap: 18 })}</div>
+        ${glow(420, -260, 1100, 1100)}
+        ${column({
+          title: L.result.title,
+          sub: L.result.sub,
+          extra: `<div style="margin-top:44px"><p class="x-label">${L.result.keptLabel}</p>${xtags(L.result.kept)}</div>`,
+        })}
+        ${browserWindow({ ...WIN, page: cleanPage, badge: '128' })}
       </div>`,
     },
-    /*
-     * 02 — Hide. Instagram's home page as it comes, blurred behind; in
-     * focus, the note that stands where the feed was once it is hidden. What
-     * goes and what stays, as two rows of labels rather than a paragraph.
-     */
     {
       file: 'chrome-screenshot-02.png',
       body: `<div class="stage">
-        ${blurred(igHome({ w: 1300, h: 860, L }), { x: 470, y: -30, blur: 9, opacity: 0.55 })}
-        ${scrim}
-        ${aura(620, 90, 700, 640)}
-        ${masthead}
-        <div class="abs" style="${at(80, 136)}width:540px">
-          ${chip('hide', S('section.hide', 'Hide'))}
-          <h1 style="font-size:66px" data-fit="150">${L.hide.title}</h1>
-          <div class="tagrow"><p class="taglabel">${L.hide.goneLabel}</p><div class="tags">${L.hide.gone.map((text) => tag(text, 'gone')).join('')}</div></div>
-          <div class="tagrow"><p class="taglabel">${L.hide.keptLabel}</p><div class="tags">${L.hide.kept.map((text) => tag(text, 'kept')).join('')}</div></div>
+        ${glow(420, -260, 1100, 1100)}
+        ${column({
+          title: L.toolbar.title,
+          sub: L.toolbar.sub,
+          extra: `<div class="x-keys" style="margin-top:48px">${L.toolbar.keys.map((k) => `<kbd>${k}</kbd>`).join('<span class="plus">+</span>')}</div>
+            <p class="x-keys" style="margin-top:14px"><span>${L.toolbar.keysNote}</span></p>`,
+        })}
+        ${browserWindow({ ...WIN, page: cleanPage, badge: '128', active: true })}
+        <div class="bw-pop" style="${at(WIN.x + WIN.w - 24 - popW, WIN.y + 64 + 8)}">
+          ${popup({ lang, query: 'preset=all&tall=1', scale: popScale, height: 1000, visible: modes })}
         </div>
-        <div class="abs" style="${at(686, 206)}">${focus(`<div style="zoom:1.3">${quietNote(Q)}</div>`, { gap: 22 })}</div>
       </div>`,
     },
-    /*
-     * 03 — Ghost Mode. The story, sharp — watched, and not in the viewer
-     * list. The DM behind it, read without "Seen". Under the words, the
-     * panel's own line for what Ghost Mode stopped this week.
-     */
     {
       file: 'chrome-screenshot-03.png',
       body: `<div class="stage">
-        ${blurred(mosaic(), { x: -220, y: -300, blur: 22, opacity: 0.6 })}
-        ${scrim}
-        ${aura(700, 60, 640, 700)}
-        ${masthead}
-        <div class="abs" style="${at(80, 136)}width:600px">
-          ${chip('ghost', ghostName)}
-          <h1 style="font-size:54px" data-fit="124">${L.ghost.title}</h1>
-          <p class="sub" style="max-width:500px" data-fit="112">${fmt(L.ghost.sub, { ghost: ghostName })}</p>
-        </div>
-        <div class="abs" style="${at(80, 470)}">${sectionCrop({ lang, preset: 'ghost', section: 'tile-ghost', scale: 1.1 })}</div>
-        <div class="abs" style="${at(530, 470)}">${dm(400, L)}${note(L.ghost.seen, `${at(-18, -26)}max-width:350px;white-space:normal`, 'warn')}</div>
-        <div class="abs" style="${at(904, 136)}">
-          ${focus(story({ w: 290, h: 540, segs: 6, on: 2, name: 'studio.vale', ago: '2h', L }))}
-          ${note(L.ghost.viewer, 'left:50%;top:-76px;transform:translateX(-50%)')}
-        </div>
+        ${glow(520, -200, 1000, 1000)}
+        ${column({
+          title: L.ghost.title,
+          sub: L.ghost.sub,
+          extra: `<div style="margin-top:44px"><p class="x-label">${L.ghost.blockedLabel}</p>${xtags(L.ghost.blocked, 'stop')}</div>`,
+        })}
+        <div class="abs" style="${at(680, 56)}"><div style="zoom:1.3">${dm(440, L)}</div></div>
+        ${xcall(L.ghost.seen, at(640, 352))}
+        <div class="abs" style="${at(752, 452)}">${focus(sectionCrop({ lang, preset: 'ghost', section: 'privacy', scale: 1.3, adjust: -GHOST_LAST_ROW }), { gap: 16, arm: 40 })}</div>
       </div>`,
     },
-    /*
-     * 04 — Save. The save bar on a post, in focus; the "Save all" pill in
-     * the story viewer; the profile picture's own pair. The three controls
-     * the save switches add, each where it appears.
-     */
     {
       file: 'chrome-screenshot-04.png',
       body: `<div class="stage">
-        ${blurred(mosaic(), { x: -160, y: -340, blur: 24, opacity: 0.55 })}
-        ${scrim}
-        ${aura(360, 200, 760, 640)}
-        ${masthead}
-        <div class="abs" style="${at(80, 116)}width:660px">
-          ${chip('save', S('section.save', 'Save'))}
-          <h1 style="font-size:56px" data-fit="118">${L.save.title}</h1>
+        ${glow(560, -120, 900, 900)}
+        <div class="abs" style="${at(72, 56)}">${xlock()}</div>
+        <div class="abs" style="${at(72, 150)}width:560px">
+          <h1 class="x-h" data-fit="180">${L.modes.title}</h1>
+          <div class="x-modes" style="margin-top:48px">
+            ${L.modes.rows.map(([name, what], i) => `<div class="x-mode">${glyph(MODE_GLYPHS[i])}<div><b>${name}</b><span>${what}</span></div></div>`).join('')}
+          </div>
         </div>
-        <p class="abs sub" style="${at(790, 176)}width:420px;margin:0;font-size:22px" data-fit="120">${L.save.sub}</p>
-        <div class="abs" style="${at(96, 352)}">${story({ w: 236, h: 420, segs: 12, on: 4, name: 'studio.vale', ago: '5h', pill: PRODUCT.mediaSay(lang, 'mediaBatchAll', { n: 12 }), L })}</div>
-        <div class="abs" style="${at(396, 334)}">
-          ${focus(reelCard(lang, L), { gap: 18 })}
-          ${note(L.save.note, `${at(96, 136)}max-width:400px;white-space:normal`)}
-        </div>
-        <div class="abs" style="${at(908, 392)}">${profileCard(lang)}</div>
+        <div class="abs" style="${at(676, Math.round((800 - (MEASURED[`${lang}/all/modes`] + 14) * 1.5) / 2))}">${focus(sectionCrop({ lang, preset: 'all', section: 'modes', scale: 1.5, adjust: 14 }), { gap: 18, arm: 44 })}</div>
       </div>`,
     },
-    /*
-     * 05 — Screen time. The panel's own Screen time card, in focus: the
-     * week as a chart, today against the line. Behind it, the curtain that
-     * goes up at the limit and the clock in the corner, as the page shows
-     * them.
-     */
     {
       file: 'chrome-screenshot-05.png',
       body: `<div class="stage">
-        ${blurred(igHome({ w: 1300, h: 860, L }), { x: 470, y: -30, blur: 12, opacity: 0.4, grey: true })}
-        ${scrim}
-        ${aura(700, 160, 660, 640)}
-        ${masthead}
-        <div class="abs" style="${at(80, 136)}width:476px">
-          ${chip('time', S('section.focus', 'Screen time'))}
-          <h1 style="font-size:58px" data-fit="136">${L.time.title}</h1>
-          <p class="sub" data-fit="150">${L.time.sub}</p>
+        ${glow(520, -160, 1000, 1000)}
+        ${glow(-200, 420, 700, 600, 'warm')}
+        ${column({
+          title: L.privacy.title,
+          sub: L.privacy.sub,
+          extra: `<div style="margin-top:44px"><p class="x-label">${L.privacy.installLabel}</p>${xtags([L.privacy.install])}</div>`,
+        })}
+        <div class="abs" style="${at(632, 96)}width:620px">
+          <div class="x-facts">${L.privacy.facts.map((fact) => `<div class="x-fact"><span class="ok">${G.check}</span><span>${fact}</span></div>`).join('')}</div>
         </div>
-        <div class="abs" style="${at(80, 716)}max-width:760px">${trust(L.trust)}</div>
-        <div class="abs" style="${at(600, 56)}">${curtain({ w: 600, h: 410, lang, L })}</div>
-        ${note(L.time.note, `position:absolute;z-index:6;${at(604, 490)}max-width:262px;white-space:normal`, 'warn')}
-        <div class="abs" style="${at(884, 372)}">${focus(sectionCrop({ lang, preset: 'focus', section: 'focus', scale: 0.96 }), { gap: 15, arm: 40 })}</div>
       </div>`,
     },
   ];
 }
 
 /*
- * The small tile is what the store's search results show, at about 275
- * pixels wide, beside the name and the summary — so it carries no sentence
- * the listing does not already say. The mark, the name, four words, and the
- * panel's four rows with the words taken out, in the brackets. It is not
- * localized by the store, so it holds as few words as it can.
+ * The small tile is the picture in the store's search results, shown at
+ * about 275 pixels wide beside the name — so two short lines and the mark,
+ * nothing that needs reading closely. The store does not localize tiles.
  */
-const TILE = `<div class="stage">
-  ${aura(150, -150, 460, 460)}
-  ${aura(-140, 110, 380, 340, 'warm')}
-  <div class="abs" style="${at(34, 38)}">
-    ${MARK(78)}
-    <p class="tname">IGFocus</p>
-    <p class="ttag">Instagram,<br>on your terms.</p>
+const TILE = (L) => `<div class="stage">
+  ${glow(170, -180, 520, 520)}
+  ${glow(-160, 120, 420, 380, 'warm')}
+  <div class="abs" style="${at(36, 40)}display:flex;align-items:center;gap:18px">${MARK(84)}<span class="t-name">IGFocus</span></div>
+  <div class="abs" style="${at(38, 160)}">
+    <p class="t-line">${L.tile.line1}</p>
+    <p class="t-line dim">${L.tile.line2}</p>
   </div>
-  <div class="abs" style="${at(250, 42)}">${focus(mini(), { gap: 10, arm: 22, w: 3, r: 9 })}</div>
 </div>`;
 
 function tiles() {
   const L = COPY.en;
-  const marquee = panelToModes('en', 476, 1);
+  const Q = PRODUCT.quietCopy('en');
+  const modes = MEASURED['en/modes'] - 4;
+  const popScale = 400 / modes;
+  const popW = POPUP_W * popScale;
+  const win = { x: 800, y: 64, w: 600, h: 560 };
   return [
-    { file: 'chrome-small-promo.png', size: [440, 280], body: TILE },
-    // The same tile at three times the pixels, for anywhere outside the store.
-    { file: 'chrome-small-promo@3x.png', size: [440, 280], dpr: 3, body: TILE },
+    { file: 'chrome-small-promo.png', size: [440, 280], body: TILE(L) },
+    { file: 'chrome-small-promo@3x.png', size: [440, 280], dpr: 3, body: TILE(L) },
     {
       file: 'chrome-marquee.png',
       size: [1400, 560],
       body: `<div class="stage">
-        ${blurred(igHome({ w: 1300, h: 820, L }), { x: 560, y: -60, blur: 8, opacity: 0.5 })}
-        ${scrim}
-        ${aura(760, -80, 720, 720)}
-        <div class="abs" style="${at(96, 72)}width:640px">
-          ${lockup(52, 30)}
-          <h1 style="margin-top:32px;font-size:74px">${L.hero}</h1>
-          <div class="feats" style="margin-top:34px">
-            ${MODE_GLYPHS.map((name, i) => `<div class="feat">${glyph(name)}<span>${L.feats[i]}</span></div>`).join('')}
-          </div>
+        ${glow(560, -360, 1100, 1100)}
+        <div class="abs" style="${at(90, 70)}">${xlock(52)}</div>
+        <div class="abs" style="${at(90, 168)}width:680px">
+          <h1 class="x-h" style="font-size:72px" data-fit="160">${L.marquee.title}</h1>
+          <p class="x-sub" style="font-size:30px;margin-top:26px">${L.marquee.sub}</p>
         </div>
-        <div class="abs" style="${at(930, Math.round((560 - marquee.height) / 2))}">${focus(marquee.html, { gap: 14, arm: 36 })}</div>
+        ${browserWindow({ ...win, page: igQuiet({ w: win.w, h: win.h - 64, zoom: 1.1, Q }), badge: '128', active: true })}
+        <div class="bw-pop" style="${at(win.x + win.w - 24 - popW, win.y + 64 + 8)}">
+          ${popup({ lang: 'en', query: 'preset=all&tall=1', scale: popScale, height: 1000, visible: modes })}
+        </div>
       </div>`,
     },
   ];
@@ -1899,7 +1548,7 @@ stage();
 const measuring = await serve();
 try {
   for (const lang of LANGS) {
-    for (const [preset, section] of [['ghost', 'tile-ghost'], ['focus', 'focus']]) {
+    for (const [preset, section] of [['ghost', 'privacy'], ['all', 'modes']]) {
       MEASURED[`${lang}/${preset}/${section}`] = await measure(`?lang=${lang}&preset=${preset}&only=${section}`);
     }
     MEASURED[`${lang}/modes`] = await measure(`?lang=${lang}&preset=all&tall=1&measure=modes`, POPUP_W);

@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus – Mode Focus pour Instagram, Mode Fantôme et plus"
+    "message": "IGFocus – Masquer le fil et les Reels d’Instagram, Mode fantôme, Focus"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Masquez fil, Reels, stories. Voyez-les sans être vu, lisez vos DM sans « Vu », limite quotidienne, téléchargez photos et vidéos."
+    "message": "Stop au doomscrolling : masquez fil, Reels et Explorer d’Instagram. Mode fantôme : DM et stories sans « Vu ». Limite quotidienne."
   }
 }

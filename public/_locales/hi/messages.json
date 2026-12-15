@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus – Instagram फ़ोकस मोड, घोस्ट मोड और भी बहुत कुछ"
+    "message": "IGFocus – Instagram फ़ीड और Reels छिपाएँ, घोस्ट मोड, फ़ोकस मोड"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Instagram फ़ीड, Reels, स्टोरी छिपाएँ। बिना दिखे स्टोरी देखें, \"देखा गया\" भेजे बिना DM पढ़ें, दैनिक सीमा, फ़ोटो-वीडियो डाउनलोड करें।"
+    "message": "डूमस्क्रॉलिंग रोकें: Instagram फ़ीड, Reels और Explore छिपाएँ। घोस्ट मोड: \"देखा गया\" भेजे बिना DM पढ़ें, स्टोरी देखें। दैनिक सीमा।"
   }
 }

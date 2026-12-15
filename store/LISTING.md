@@ -1,8 +1,9 @@
 # Chrome Web Store listing — IGFocus
 
 Everything the Developer Dashboard asks for, ready to paste or upload, and the
-order to do it in. Section 7 is the checklist for this release; the rest is
-the reference behind it.
+order to do it in. **For 1.5.3, start with `store/RELAUNCH-1.5.3.md`** — the
+claim audit, the exact listing text, the new pictures and the submit
+checklist. Sections 0 and 7 below are the 1.3.0 history.
 
 ---
 
@@ -20,7 +21,10 @@ The **name and the summary are unchanged on purpose**: they already rank
 IGFocus #1 for "instagram ohne ablenkung", #3 for "distraction free instagram"
 and #4 for "instagram ghost mode" (checked 2026-09-27), and each names only
 features that ship. They live in `public/_locales/` (34 languages), generated
-by `npm run locales` from `tools/gen-locales.mjs`.
+by `npm run locales` from `tools/gen-locales.mjs`. Since 1.5.3 there are 13
+locale folders — the 12 languages the panel speaks, with Portuguese for both
+Brazil and Portugal — because the store prints the folder count as the
+listing's "Languages".
 
 ---
 
@@ -32,8 +36,8 @@ Come from the package — `__MSG_extName__` and `__MSG_extDescription__` — in
 the visitor's language. Nothing to paste. English:
 
 ```
-IGFocus – Instagram Focus Mode, Ghost Mode & More
-Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without "Seen", daily time limit, download photos & videos.
+IGFocus – Hide Instagram Feed & Reels, Ghost Mode, Focus Mode
+Stop doomscrolling: hide the Instagram feed, Reels & Explore. Ghost Mode: read DMs & watch stories with no "Seen". Daily time limit.
 ```
 
 ### Detailed description
@@ -45,22 +49,18 @@ to English.
 
 | File | Dashboard language(s) | File | Dashboard language(s) |
 | --- | --- | --- | --- |
-| `en.md` | English (default) | `hi.md` | Hindi |
-| `es.md` | Spanish | `id.md` | Indonesian |
-| `pt.md` | Portuguese (Brazil) **and** Portuguese (Portugal) | `zh.md` | Chinese (China) |
-| `fr.md` | French | `zh_TW.md` | Chinese (Taiwan) |
-| `de.md` | German | `hu.md` | Hungarian |
-| `it.md` | Italian | `ja.md` | Japanese |
-| `tr.md` | Turkish | `ko.md` | Korean |
-| `ru.md` | Russian | `pl.md` | Polish |
-| `ar.md` | Arabic | `nl.md` | Dutch |
-| `uk.md` | Ukrainian | `vi.md` | Vietnamese |
+| `en.md` | English (default) | `ru.md` | Russian |
+| `es.md` | Spanish | `ar.md` | Arabic |
+| `pt.md` | Portuguese (Brazil) **and** Portuguese (Portugal) | `hi.md` | Hindi |
+| `fr.md` | French | `id.md` | Indonesian |
+| `de.md` | German | `zh.md` | Chinese (China) |
+| `it.md` | Italian | `tr.md` | Turkish |
 
 Every description has the same shape: what IGFocus is and why, the four modes
 (Quiet, Ghost, Time, Save) each as a heading and four bullets, privacy, a few
 facts, and a last line saying it is independent of Instagram and Meta. The
-eight languages the panel does not speak say so plainly ("the panel is
-available in 12 languages; Hungarian is not among them yet").
+English one was rewritten for 1.5.3; the other eleven are still the 1.3.0
+text until they are translated from it.
 
 `npm run check:locales` fails if a file is missing, over 16,000 characters,
 says "Instagram" more than four times (the store's keyword-spam guidance is
@@ -74,7 +74,7 @@ names something that ships.
 
 | People type | Name | Summary | Description |
 | --- | --- | --- | --- |
-| instagram | ✓ (34 locales) | ✓ | ✓ (3×) |
+| instagram | ✓ (13 locales) | ✓ | ✓ (3×) |
 | distraction-free / hide feed / hide reels | ✓ | ✓ | ✓ |
 | ghost mode | ✓ | | ✓ |
 | view stories anonymously / anonymous story viewer | (nl, cs, ro, he, ru, vi, ja, ko, zh) | ✓ | ✓ Ghost heading |
@@ -110,24 +110,12 @@ languages show the English set.
 
 ### The five pictures
 
-Every picture puts Instagram's noise out of focus — blurred into colour behind
-the words — and one thing IGFocus does sharp, inside the mark's four warm
-brackets. Headlines are 54–86 px so they read at the 593 px the listing shows a
-screenshot; labels replace paragraphs.
-
-| # | Shows | Headline (English) | Caption, if the dashboard asks |
-| --- | --- | --- | --- |
-| 1 | The real panel, all four modes on, beside the four promises | Instagram, on your terms. | Four modes, one tap each: hide the feed, watch unseen, set a limit, save in full size |
-| 2 | The note that stands where the feed was; what goes, what stays | Hide the feed. Keep your messages. | Hide the feed, Reels, Explore and suggestions. Messages stay. |
-| 3 | A story watched, a DM read, the panel's Ghost tile with today's count | Watch stories unseen. Read DMs without "Seen". | View stories anonymously and read DMs without "Seen" |
-| 4 | The save bar, "Save all", the profile picture's pair | Save any story, Reel or photo. Full size. | Save stories, Reels and photos at full resolution |
-| 5 | The panel's week chart, the curtain at the limit, the corner clock | See your minutes. Draw your own line. | See your screen time and set a daily limit |
-
-The panel is the real popup, rendered in each language; the note, the
-curtain and the save bar use the content scripts' own strings from
-`src/config/quiet-copy.ts`, `src/config/focus-copy.ts` and `src/lib/i18n.ts`.
-The Instagram pages are wireframes: no captured page, no Instagram logo, no
-real account, no invented figures. Nothing that ships switched off is shown.
+See `store/RELAUNCH-1.5.3.md` section 3 for the 1.5.3 set (result, toolbar,
+Ghost Mode, modes, privacy), how each was built and its QA. The panel, the
+note and the switches in them are the built popup, rendered live; the
+Instagram page and the browser are plain wireframes with no Instagram logo,
+no captured page and no real account. Nothing that ships switched off is
+shown.
 
 ### The identity
 

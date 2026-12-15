@@ -72,7 +72,7 @@ console.log('\nwhat the store will index');
   // "anonymously" are the two a story-viewer search is made of, and the
   // summary said neither for three releases.
   const summary = DESCRIPTION.en.toLowerCase();
-  for (const term of ['instagram', 'feed', 'reels', 'stories', 'anonymously', 'seen', 'limit', 'download']) {
+  for (const term of ['doomscrolling', 'instagram', 'feed', 'reels', 'explore', 'ghost mode', 'seen', 'limit']) {
     check(summary.includes(term), `the English summary says "${term}"`);
   }
   check(
@@ -86,7 +86,7 @@ console.log('\nwhat the store will index');
   // there to carry — and "story" was missing from it for the first two
   // releases, which is a search nobody could have found us with.
   const name = `IGFocus – ${NAME_SUFFIX.en}`.toLowerCase();
-  for (const term of ['instagram', 'focus mode', 'ghost mode']) {
+  for (const term of ['hide instagram feed', 'reels', 'ghost mode', 'focus mode']) {
     check(name.includes(term), `the English name says "${term}"`);
   }
 
@@ -105,21 +105,20 @@ console.log('\nwhat the store will index');
   check(repeated.length === 0, 'no summary repeats a word like a keyword list', repeated.length > 0 ? ` → ${repeated.join(', ')}` : '');
 }
 
-console.log('\nthe long description, in every language the popup speaks and eight more');
+console.log('\nthe long description, in every language the popup speaks');
 
 {
   /*
    * The dashboard's cap for the detailed description, the twelve languages
    * the extension's own UI ships in — a listing a person can read in their
-   * language for a product that then talks to them in it — and eight more
-   * where a large share of the people who use Instagram in a browser search
-   * the store in their own language. The dashboard offers a description for
+   * language for a product that then talks to them in it. The dashboard offers a description for
    * every locale in `public/_locales`; one without a file falls back to
    * English.
    */
   const DESCRIPTION_LIMIT = 16_000;
   const UI_LANGS = ['en', 'es', 'pt', 'fr', 'de', 'it', 'tr', 'ru', 'ar', 'hi', 'id', 'zh'];
-  const MORE_LANGS = ['hu', 'ja', 'ko', 'pl', 'nl', 'vi', 'uk', 'zh_TW'];
+  // The listing offers no language the panel does not speak (see gen-locales.mjs).
+  const MORE_LANGS = [];
   // A character in these scripts carries a word, so the same text is shorter.
   const DENSE = new Set(['ja', 'ko', 'zh', 'zh_TW']);
   const dir = path.join(process.cwd(), 'store', 'descriptions');

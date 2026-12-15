@@ -1,11 +1,11 @@
 {
   "extName": {
-    "message": "IGFocus – Instagram Focus Mode, Ghost Mode & More"
+    "message": "IGFocus – Hide Instagram Feed & Reels, Ghost Mode, Focus Mode"
   },
   "extShortName": {
     "message": "IGFocus"
   },
   "extDescription": {
-    "message": "Hide Instagram feed, Reels & Stories. View stories anonymously, read DMs without \"Seen\", daily time limit, download photos & videos."
+    "message": "Stop doomscrolling: hide the Instagram feed, Reels & Explore. Ghost Mode: read DMs & watch stories with no \"Seen\". Daily time limit."
   }
 }

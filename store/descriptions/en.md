@@ -1,43 +1,47 @@
-IGFocus is a distraction-free way to use Instagram in your browser. It hides the parts built to keep you scrolling, stops the receipts that report on you, counts what your time there costs, and saves what you want to keep — all on your own device, with no account.
+Stop doomscrolling without deleting your account. IGFocus hides the parts of Instagram built to keep you scrolling — the feed, Reels and Explore — and keeps the parts you actually came for: your messages, search, profiles and stories.
 
-Four modes, one tap each: Quiet, Ghost, Time and Save. Nothing is on until you choose it, the modes combine freely, and every change can be undone.
+Ghost Mode lets you read DMs and watch stories without sending "Seen". A daily limit tells you when you have had enough. It all runs in your browser, with no account and no tracking.
 
-QUIET — hide the feed, Reels and suggestions
-• Hide Reels, Explore, suggested posts and the "Suggested for you" list
-• Hide the Stories tray, or the whole home feed
-• Hide like and follower counts, and quiet the red notification badges
-• Messages, search and profiles keep working as usual
-Where something is hidden, a short note says so — with a link to your messages and a button that shows everything for 15 minutes.
+FOUR MODES, ONE CLICK EACH
+Open IGFocus from your toolbar and switch on what you need. Modes combine freely, and switching one off undoes only that mode.
 
-GHOST — view stories anonymously, read without "Seen"
+QUIET — hide the feed, Reels and Explore
+• Hide the home feed, Reels, Explore and suggested posts
+• Hide the "Suggested for you" sidebar
+• Messages, search, profiles and the Stories tray keep working
+• Where something is hidden, a short note says so, with a button that shows everything again for 15 minutes
+
+GHOST — no "Seen", no story views
+• Read DMs without sending the "Seen" receipt
 • Watch stories without appearing in the viewer list
-• Read messages without sending the "Seen" receipt
-• Stop the typing indicator and live-join notices
-Ghost Mode blocks these receipts in your browser, before they are sent. Your own unread counts stay correct.
+• Hide the typing indicator while you write
+• Receipts are blocked in your browser, before they are sent
 
-TIME — screen time and a daily limit
+TIME — a daily limit you choose
 • See your minutes for each day, drawn as a week
 • Counted only while the tab is in front of you and you are active
-• Choose what your limit does: a red clock, a greyed-out page, or a screen that stops the page
+• At your limit: turn the clock red, drain the colour, or stop the page
 • Five more minutes is always one click away
-Your minutes are kept on your own device for 60 days, never uploaded, and one button deletes them.
 
-SAVE — story saver and media downloader
-• Save any photo, video or Reel at the full resolution the page loaded
+SAVE — photos and videos in full size
+• A save button on photos, videos and Reels
 • Save a whole story or highlight in one click
 • Open profile pictures at full size
-• Extract a soundtrack as MP3, converted inside your browser
-Saving asks for the browser's download permission the first time you turn it on.
+• Asks for the download permission only when you turn Save on
+
+MORE SWITCHES
+Over 30 individual settings in the panel, including: hide like and follower counts, hide comments, grey out or hide unread badges, hide the Stories tray, open in your inbox instead of the feed, grayscale, video speed controls, and an optional MP3 audio extractor. Press Alt+Shift+Q to pause the hiding for 15 minutes; Ghost Mode and the timer stay on.
 
 PRIVACY
-• No account, no server, no analytics, no ads
-• Runs only on instagram.com and never asks for your password
-• Your settings stay in your browser; nothing is collected, shared or sold
-• Open source: github.com/mota6em/igfocus
+• No account, no sign-up, never asks for your password
+• No analytics, no ads, no tracking
+• Works only on instagram.com — the install prompt asks for nothing else
+• Your screen time is stored on your device and deleted with one button
+• Free and open source (AGPL-3.0): github.com/mota6em/igfocus
 
 GOOD TO KNOW
-• Works in Chrome, Edge, Brave, Opera and other Chromium browsers — not in the phone app
-• The panel speaks 12 languages
-• Pause the hiding for 15 minutes whenever you like; Ghost Mode and the timer stay on
+• Works in Chrome, Edge, Brave, Opera and other Chromium browsers on a computer — not in the phone app
+• The panel is available in English, Spanish, Portuguese, French, German, Italian, Turkish, Russian, Arabic, Hindi, Indonesian and Chinese (Simplified)
+• After a feature update IGFocus opens a short "what's new" page, and if you remove it, an optional short survey; both receive only your language and version number
 
 IGFocus is an independent project. It is not affiliated with, endorsed by or sponsored by Instagram or Meta.
