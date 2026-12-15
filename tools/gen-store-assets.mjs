@@ -457,7 +457,7 @@ const COPY = {
       installLabel: 'Install asks for',
       install: 'instagram.com — nothing else',
     },
-    tile: { line1: 'Hide feed & Reels.', line2: 'Read DMs, no “Seen”.' },
+    tile: { kicker: 'Stop doomscrolling', foot: 'No account · No tracking · Free' },
     marquee: { title: 'Instagram,<br>without the doomscroll.', sub: 'Hide the feed, Reels and Explore. Read DMs with no “Seen”.' },
     ig: { reply: 'Reply to {name}…', active: 'Active now', message: 'Message…', dm: ['did you see my story??', 'the one from the pier'] },
   },
@@ -1798,16 +1798,41 @@ function shotsFor(lang) {
 
 /*
  * The small tile is the picture in the store's search results, shown at
- * about 275 pixels wide beside the name — so two short lines and the mark,
- * nothing that needs reading closely. The store does not localize tiles.
+ * about 275 pixels wide beside the name. It has to stop a scrolling eye, so
+ * it carries colour and faces: the mark, one short promise, and the four
+ * things IGFocus does as emoji chips — every one a real, shipping feature.
+ * Chip text is 21px here, about 13px in the results list. The store does not
+ * localize tiles.
  */
+const TILE_CHIPS = [
+  { emoji: '🙈', label: 'Hide feed', tint: '#ff4f8b' },
+  { emoji: '🎬', label: 'No Reels', tint: '#ff9a3c' },
+  { emoji: '👻', label: 'Ghost Mode', tint: '#a970ff' },
+  { emoji: '⏱️', label: 'Time limit', tint: '#4fa3ff' },
+];
+const tileChip = ({ emoji, label, tint }) => `<div style="display:flex;align-items:center;gap:9px;height:54px;padding:0 14px 0 8px;border-radius:16px;
+  background:linear-gradient(135deg, ${tint}38, ${tint}14);border:1.5px solid ${tint}99;box-shadow:0 8px 22px -12px ${tint}">
+  <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:${tint}33;font-size:25px;line-height:1">${emoji}</span>
+  <span style="font-size:21px;font-weight:800;letter-spacing:-0.02em;color:#fff;white-space:nowrap">${label}</span>
+</div>`;
 const TILE = (L) => `<div class="stage">
-  ${glow(170, -180, 520, 520)}
-  ${glow(-160, 120, 420, 380, 'warm')}
-  <div class="abs" style="${at(36, 40)}display:flex;align-items:center;gap:18px">${MARK(84)}<span class="t-name">IGFocus</span></div>
-  <div class="abs" style="${at(38, 160)}">
-    <p class="t-line">${L.tile.line1}</p>
-    <p class="t-line dim">${L.tile.line2}</p>
+  ${glow(150, -200, 560, 560)}
+  ${glow(-180, 110, 460, 420, 'warm')}
+  <div class="abs" style="${at(26, 22)}display:flex;align-items:center;gap:13px">${MARK(58)}
+    <span style="display:flex;flex-direction:column;gap:3px">
+      <span class="t-name" style="font-size:33px">IGFocus</span>
+      <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em;color:rgba(255,255,255,0.78)">${L.tile.kicker}</span>
+    </span>
+  </div>
+  <div class="abs" style="${at(318, 14)}transform:rotate(9deg);display:flex;align-items:center;gap:6px;padding:7px 12px 7px 9px;border-radius:999px;
+    background:#fff;color:#16161d;font-size:16px;font-weight:800;box-shadow:0 10px 26px -8px rgba(214,41,118,0.8)">
+    <span style="font-size:20px;line-height:1">👀</span><span style="text-decoration:line-through;text-decoration-thickness:2.5px;text-decoration-color:#d62976">Seen</span>
+  </div>
+  <div class="abs" style="${at(26, 104)}display:grid;grid-template-columns:1fr 1fr;width:388px;gap:10px 10px">
+    ${TILE_CHIPS.map(tileChip).join('')}
+  </div>
+  <div class="abs" style="${at(26, 236)}display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:rgba(255,255,255,0.7)">
+    <span style="font-size:17px">🔒</span>${L.tile.foot}
   </div>
 </div>`;
 
