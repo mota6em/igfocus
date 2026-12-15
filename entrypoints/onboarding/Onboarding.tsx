@@ -15,19 +15,24 @@ import { Logo } from '@/src/components/Logo';
 import { Icons } from '@/src/components/Icons';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { confetti } from '@/src/lib/confetti';
+import { markOn, markOnboarded } from '@/src/config/journey';
+import { updateJourney } from '@/src/lib/journey';
 
+// Quiet first and already ticked: the whole setup is one click on the button.
 const GOALS: { id: ModeId; emoji: string; title: keyof PageText }[] = [
-  { id: 'ghost', emoji: '👻', title: 'goalGhost' },
-  { id: 'save', emoji: '📥', title: 'goalSave' },
   { id: 'quiet', emoji: '🙈', title: 'goalQuiet' },
+  { id: 'ghost', emoji: '👻', title: 'goalGhost' },
   { id: 'time', emoji: '⏱️', title: 'goalTime' },
+  { id: 'save', emoji: '📥', title: 'goalSave' },
 ];
+const SUGGESTED: ModeId = 'quiet';
 
 const IG_URL = 'https://www.instagram.com/';
 
+/* A link that names a goal (#save from the page card) picks that one; otherwise Quiet. */
 function initialPick(): Set<ModeId> {
   const hash = location.hash.replace('#', '');
-  return new Set(GOALS.some((goal) => goal.id === hash) ? [hash as ModeId] : []);
+  return new Set([GOALS.some((goal) => goal.id === hash) ? (hash as ModeId) : SUGGESTED]);
 }
 
 export default function Onboarding() {
@@ -46,13 +51,9 @@ export default function Onboarding() {
         setLang(savedLang);
         setSettings(loaded);
         document.documentElement.classList.toggle('dark', theme === 'dark');
-        setPicked((current) => {
-          const next = new Set(current);
-          for (const goal of GOALS) {
-            if (modeState(loaded, MODE_BY_ID[goal.id]) === 'on') next.add(goal.id);
-          }
-          return next;
-        });
+        // Opened again after setup: show what is on, not the suggestion.
+        const on = GOALS.filter((goal) => modeState(loaded, MODE_BY_ID[goal.id]) === 'on').map((goal) => goal.id);
+        if (on.length > 0) setPicked((current) => new Set([...(location.hash ? current : []), ...on]));
       },
     );
   }, []);
@@ -96,6 +97,10 @@ export default function Onboarding() {
     await firstRunDoneItem.setValue(true);
     await settingsItem.setValue(next);
     setSettings(next);
+    const now = Date.now();
+    await updateJourney((journey) =>
+      next === settings ? markOnboarded(journey, now) : markOn(journey, 'onboarding', now),
+    );
     browser.runtime.sendMessage({ type: STATS_CHECK }).catch(() => undefined);
     setSaveDenied(picked.has('save') && !granted);
     setBusy(false);
@@ -120,6 +125,7 @@ export default function Onboarding() {
   }
 
   async function skip() {
+    await updateJourney((journey) => markOnboarded(journey, Date.now()));
     await openInstagram();
   }
 
@@ -176,7 +182,14 @@ export default function Onboarding() {
                       {goal.emoji}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold leading-snug">{say(lang, goal.title)}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-semibold leading-snug">
+                        {say(lang, goal.title)}
+                        {goal.id === SUGGESTED ? (
+                          <span className="igf-ig rounded-full px-2 py-[1px] text-[11px] font-semibold text-white">
+                            {t(lang, 'obRecommended')}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="mt-1 block text-[13px] leading-snug text-muted">
                         {tr(lang, `mode.${goal.id}.hint`, MODE_BY_ID[goal.id].hint)}
                       </span>

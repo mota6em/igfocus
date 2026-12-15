@@ -8,6 +8,7 @@ import {
   langItem,
   pausedUntilItem,
   recapWeekItem,
+  reofferedItem,
   settingsItem,
   streakNotedItem,
   unlocksItem,
@@ -47,6 +48,8 @@ import {
 } from '@/src/config/stats';
 import { dayKey, dayStart, daysUpTo, formatDuration } from '@/src/config/focus';
 import { OPEN_ONBOARDING, OPEN_POPUP, STATS_ADD } from '@/src/lib/messages';
+import { markOn, shouldReoffer, welcomeBack } from '@/src/config/journey';
+import { readJourney, updateJourney } from '@/src/lib/journey';
 import type { LangCode } from '@/src/lib/i18n';
 
 const TAB_TITLE = 'IGFocus';
@@ -786,11 +789,12 @@ export default defineContentScript({
       return quietPage() ?? (firstRunWanted() ? 'first' : null);
     }
 
+    // Same order as the onboarding page: Quiet first, and already picked.
     const GOALS: { id: ModeId; emoji: string; key: keyof PageText }[] = [
-      { id: 'ghost', emoji: '👻', key: 'goalGhost' },
-      { id: 'save', emoji: '📥', key: 'goalSave' },
       { id: 'quiet', emoji: '🙈', key: 'goalQuiet' },
+      { id: 'ghost', emoji: '👻', key: 'goalGhost' },
       { id: 'time', emoji: '⏱️', key: 'goalTime' },
+      { id: 'save', emoji: '📥', key: 'goalSave' },
     ];
 
     function buildFirstRun(): HTMLElement {
@@ -821,7 +825,7 @@ export default defineContentScript({
       body.className = 'igf-quiet-body';
       body.textContent = say(lang, 'firstBody');
 
-      const picked = new Set<ModeId>();
+      const picked = new Set<ModeId>(['quiet']);
       const grid = document.createElement('div');
       grid.className = 'igf-first-goals';
       grid.setAttribute('role', 'group');
@@ -830,15 +834,15 @@ export default defineContentScript({
       const start = document.createElement('button');
       start.type = 'button';
       start.className = 'igf-quiet-button igf-quiet-primary';
-      start.textContent = say(lang, 'firstPick');
-      start.disabled = true;
+      start.textContent = say(lang, 'firstGo');
+      start.disabled = false;
 
       for (const goal of GOALS) {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'igf-first-goal';
         chip.dataset.goal = goal.id;
-        chip.setAttribute('aria-pressed', 'false');
+        chip.setAttribute('aria-pressed', String(picked.has(goal.id)));
         const emoji = document.createElement('span');
         emoji.className = 'igf-first-emoji';
         emoji.setAttribute('aria-hidden', 'true');
@@ -866,7 +870,10 @@ export default defineContentScript({
           if (goal.id !== 'save' && picked.has(goal.id)) next = setMode(next, MODE_BY_ID[goal.id], true);
         }
         void firstRunDoneItem.setValue(true);
-        if (next !== settings) void settingsItem.setValue(next);
+        if (next !== settings) {
+          void settingsItem.setValue(next);
+          void updateJourney((journey) => markOn(journey, 'page', Date.now()));
+        }
       });
 
       const later = document.createElement('button');
@@ -1165,7 +1172,27 @@ export default defineContentScript({
       const today = dayKey(Date.now());
       if ((await streakNotedItem.getValue()) === today) return;
       await streakNotedItem.setValue(today);
-      const [daily, focus] = await Promise.all([dailyItem.getValue(), focusDaysItem.getValue()]);
+      const [daily, focus, journey] = await Promise.all([
+        dailyItem.getValue(),
+        focusDaysItem.getValue(),
+        readJourney(),
+      ]);
+      // Back after a gap: say so once, and that nothing was switched off meanwhile.
+      const away = welcomeBack(journey, daily ?? {}, today);
+      if (away > 0) {
+        await updateJourney((current) => ({ ...current, welcomedDay: today }));
+        showNote({
+          kind: 'win',
+          icon: '👋',
+          kicker: say(lang, 'backKicker'),
+          text: say(lang, 'backNote', { n: away }),
+          action: { label: say(lang, 'open'), run: openPopup },
+          dismiss: say(lang, 'dismiss'),
+          lang,
+          stay: 6000,
+        });
+        return;
+      }
       const days = { ...(daily ?? {}), [today]: { ...(daily?.[today] ?? {}), visits: 1 } };
       const streak = streakOn(days, focus ?? {}, today);
       if (streak < 2) return;
@@ -1179,6 +1206,22 @@ export default defineContentScript({
         lang,
         stay: 5000,
       });
+    }
+
+    /*
+     * Set up, or waved through, and three days later still nothing on: the
+     * first-visit card comes back once — the only nudge IGFocus ever repeats,
+     * decided here from local timestamps and nowhere else.
+     */
+    async function maybeReoffer() {
+      if (!enabled || !firstRunDone || FEATURES.some((feature) => isCounted(feature, settings))) return;
+      const [journey, already] = await Promise.all([readJourney(), reofferedItem.getValue()]);
+      if (already || !shouldReoffer(journey, false, Date.now())) return;
+      await Promise.all([
+        reofferedItem.setValue(true),
+        updateJourney((current) => ({ ...current, reofferedAt: Date.now() })),
+      ]);
+      await firstRunDoneItem.setValue(false);
     }
 
     async function maybeRecap() {
@@ -1240,6 +1283,7 @@ export default defineContentScript({
     ]);
     settingsLoaded = true;
     armPauseTimer();
+    void maybeReoffer();
     if (enabled && FEATURES.some((feature) => isCounted(feature, settings))) stats.add('visits', 1);
     else stats.touch();
 

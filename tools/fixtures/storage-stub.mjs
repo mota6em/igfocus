@@ -26,6 +26,11 @@ const state = (globalThis.__igfState ??= {
   videoRate: 1,
   health: {},
   healthDismissed: {},
+  reoffered: true,
+  installedAt: 0,
+  journey: null,
+  totals: {},
+  streakNoted: '',
 });
 
 function item(key, empty) {
@@ -66,6 +71,9 @@ export const streakNotedItem = item('streakNoted', '');
 export const videoRateItem = item('videoRate', 1);
 export const healthItem = item('health', {});
 export const healthDismissedItem = item('healthDismissed', {});
+export const reofferedItem = item('reoffered', false);
+export const installedAtItem = item('installedAt', 0);
+export const journeyItem = item('journey', null);
 
 // The handle the harness drives the page through.
 globalThis.__igfStorage = {

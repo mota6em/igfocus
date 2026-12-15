@@ -28,6 +28,8 @@ export interface PageText {
   dismiss: string;
   streakKicker: string;
   streakNote: string;
+  backKicker: string;
+  backNote: string;
 }
 
 const COPY: Record<LangCode, PageText> = {
@@ -59,6 +61,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Dismiss',
     streakKicker: 'Streak',
     streakNote: 'Day {n} with IGFocus — keep it going',
+    backKicker: 'Welcome back',
+    backNote: 'You were away {n} days. Everything you set is still on.',
   },
   es: {
     ghostStory: 'Historia vista sin que lo sepan',
@@ -88,6 +92,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Cerrar',
     streakKicker: 'Racha',
     streakNote: 'Día {n} con IGFocus: sigue así',
+    backKicker: 'Bienvenido de nuevo',
+    backNote: 'Estuviste fuera {n} días. Todo lo que activaste sigue activo.',
   },
   pt: {
     ghostStory: 'Story visto sem aparecer',
@@ -117,6 +123,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Fechar',
     streakKicker: 'Sequência',
     streakNote: 'Dia {n} com o IGFocus — continue assim',
+    backKicker: 'Que bom te ver de volta',
+    backNote: 'Você ficou {n} dias fora. Tudo o que ativou continua ligado.',
   },
   fr: {
     ghostStory: 'Story vue sans laisser de trace',
@@ -146,6 +154,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Fermer',
     streakKicker: 'Série',
     streakNote: 'Jour {n} avec IGFocus — continuez',
+    backKicker: 'Bon retour',
+    backNote: 'Vous étiez absent {n} jours. Tout ce que vous avez réglé est toujours actif.',
   },
   de: {
     ghostStory: 'Story unbemerkt angesehen',
@@ -175,6 +185,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Schließen',
     streakKicker: 'Serie',
     streakNote: 'Tag {n} mit IGFocus – weiter so',
+    backKicker: 'Willkommen zurück',
+    backNote: 'Du warst {n} Tage weg. Alles, was du eingestellt hast, ist noch an.',
   },
   it: {
     ghostStory: 'Storia vista senza farti vedere',
@@ -204,6 +216,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Chiudi',
     streakKicker: 'Serie',
     streakNote: 'Giorno {n} con IGFocus: continua così',
+    backKicker: 'Bentornato',
+    backNote: 'Sei stato via {n} giorni. Tutto ciò che hai impostato è ancora attivo.',
   },
   tr: {
     ghostStory: 'Hikâye görünmeden izlendi',
@@ -233,6 +247,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Kapat',
     streakKicker: 'Seri',
     streakNote: 'IGFocus ile {n}. gün — devam et',
+    backKicker: 'Tekrar hoş geldin',
+    backNote: '{n} gün uzaktaydın. Açtığın her şey hâlâ açık.',
   },
   ru: {
     ghostStory: 'История просмотрена незаметно',
@@ -262,6 +278,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Закрыть',
     streakKicker: 'Серия',
     streakNote: 'День {n} с IGFocus — так держать',
+    backKicker: 'С возвращением',
+    backNote: 'Вас не было {n} дн. Всё, что вы включили, по-прежнему работает.',
   },
   ar: {
     ghostStory: 'شاهدت القصة دون أن يُعرف',
@@ -291,6 +309,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'إغلاق',
     streakKicker: 'سلسلة',
     streakNote: 'اليوم {n} مع IGFocus — واصل',
+    backKicker: 'مرحبًا بعودتك',
+    backNote: 'غبت {n} أيام. كل ما ضبطته ما زال يعمل.',
   },
   hi: {
     ghostStory: 'स्टोरी बिना दिखे देखी गई',
@@ -320,6 +340,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'बंद करें',
     streakKicker: 'स्ट्रीक',
     streakNote: 'IGFocus के साथ दिन {n} — जारी रखें',
+    backKicker: 'फिर से स्वागत है',
+    backNote: 'आप {n} दिन दूर रहे। आपने जो चालू किया था, वह अब भी चालू है।',
   },
   id: {
     ghostStory: 'Cerita ditonton tanpa ketahuan',
@@ -349,6 +371,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: 'Tutup',
     streakKicker: 'Beruntun',
     streakNote: 'Hari ke-{n} bersama IGFocus — lanjutkan',
+    backKicker: 'Selamat datang kembali',
+    backNote: 'Kamu pergi {n} hari. Semua yang kamu atur masih menyala.',
   },
   zh: {
     ghostStory: '已隐身看完快拍',
@@ -378,6 +402,8 @@ const COPY: Record<LangCode, PageText> = {
     dismiss: '关闭',
     streakKicker: '连续',
     streakNote: '和 IGFocus 一起的第 {n} 天——继续保持',
+    backKicker: '欢迎回来',
+    backNote: '你离开了 {n} 天，你开启的一切都还在运行。',
   },
 };
 

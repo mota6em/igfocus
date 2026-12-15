@@ -19,6 +19,7 @@ import { accrueTick, addUsage, dayKey, trimDays, usageOf, type TickOwner } from 
 import {
   addDaily,
   addTotals,
+  COUNTERS,
   cleanCounts,
   compactCount,
   isEmpty,
@@ -28,6 +29,8 @@ import {
   type AchievementId,
 } from '@/src/config/stats';
 import { detectLang } from '@/src/lib/i18n';
+import { markResult } from '@/src/config/journey';
+import { readJourney, updateJourney } from '@/src/lib/journey';
 import { DEFAULT_SETTINGS, FEATURES } from '@/src/config/features';
 import { byePage, updatePage } from '@/src/config/update';
 import { PAUSE_MS } from '@/src/config/quiet-copy';
@@ -40,6 +43,7 @@ import {
   firstRunDoneItem,
   focusDaysItem,
   installedAtItem,
+  journeyItem,
   langItem,
   partnerAvatarsItem,
   reofferedItem,
@@ -102,11 +106,15 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener((details) => {
     void syncGhostRules();
     if (details.reason === 'install') {
-      void installedAtItem.setValue(Date.now());
+      const now = Date.now();
+      void installedAtItem.setValue(now);
+      void journeyItem.setValue({ v: 1, installedAt: now });
       void welcome();
     }
     if (details.reason === 'update') {
       void browser.storage.local.remove('ghostBlocked');
+      // An install from before the journey: rebuilt from its settings and counts, once.
+      void readJourney();
       void reoffer();
       void announce(details.previousVersion);
     }
@@ -363,6 +371,9 @@ function readStats(): Promise<{ stats: AutoLikeStats }> {
  */
 let focusOwner: TickOwner | null = null;
 
+/** Set once the journey has its first result, so ticks stop reading it. */
+let journeyResultSeen = false;
+
 function focusTick(px: number, tabId: number | undefined): Promise<FocusTickReply> {
   return serialize(async () => {
     const now = Date.now();
@@ -376,6 +387,11 @@ function focusTick(px: number, tabId: number | undefined): Promise<FocusTickRepl
     if (ms > 0 || scrolled > 0) {
       days = trimDays(addUsage(days, today, ms, scrolled));
       await focusDaysItem.setValue(days);
+      // Time mode's result is the minutes it counted: that ends the bridge too.
+      if (ms > 0 && !journeyResultSeen) {
+        journeyResultSeen = true;
+        await updateJourney((journey) => markResult(journey, now));
+      }
     }
 
     if (now - lastEvaluated > 60_000) await evaluate(now);
@@ -438,6 +454,10 @@ function statsAdd(raw: unknown, tabId: number | undefined, tab: unknown): Promis
         dailyItem.setValue(addDaily(daily, today, counts)),
         totalsItem.setValue(addTotals(totals, counts)),
       ]);
+      // The first thing IGFocus ever did on the page ends the "open Instagram" bridge.
+      if (COUNTERS.some((key) => key !== 'visits' && (counts[key] ?? 0) > 0)) {
+        await updateJourney((journey) => markResult(journey, Date.now()));
+      }
       unlocked = await evaluate();
     }
     if (tab !== undefined) await setBadge(tabId, tab);

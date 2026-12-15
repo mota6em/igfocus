@@ -263,10 +263,14 @@ const pick = (p, goal) => p.card()?.querySelector(`button.igf-first-goal[data-go
     'and says IGFocus is ready',
   );
   check(p.card()?.querySelectorAll('button.igf-first-goal').length === 4, 'one chip per goal');
-  check(p.card()?.querySelector('button.igf-quiet-primary')?.disabled === true, 'nothing to turn on until a goal is picked');
+  check(
+    p.card()?.querySelector('button.igf-first-goal')?.dataset.goal === 'quiet' &&
+      p.card()?.querySelector('button.igf-first-goal[data-goal="quiet"]')?.getAttribute('aria-pressed') === 'true' &&
+      p.card()?.querySelector('button.igf-quiet-primary')?.disabled === false,
+    'Quiet comes first and already picked: one click turns it on',
+  );
 
   pick(p, 'ghost');
-  pick(p, 'quiet');
   check(
     p.card()?.querySelector('button.igf-first-goal[data-goal="ghost"]')?.getAttribute('aria-pressed') === 'true',
     'a picked chip says so',
@@ -295,6 +299,12 @@ const pick = (p, goal) => p.card()?.querySelector(`button.igf-first-goal[data-go
     'picking Save opens the page that can ask for downloads',
   );
   check(p.storage.state.firstRunDone === true, 'and answers the card');
+}
+
+{
+  const p = await page({ settings: { ...DEFAULT_SETTINGS }, firstRunDone: false, body: home });
+  pick(p, 'quiet');
+  check(p.card()?.querySelector('button.igf-quiet-primary')?.disabled === true, 'un-ticking Quiet leaves nothing to turn on');
 }
 
 {

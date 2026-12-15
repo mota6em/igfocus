@@ -7,6 +7,7 @@ import { EMPTY_STATE, type FocusDays, type FocusState } from '@/src/config/focus
 import type { UnsendRecord } from '@/src/config/unsend';
 import { EMPTY_TOTALS, type Daily, type Totals, type Unlocks } from '@/src/config/stats';
 import type { LangCode } from './i18n';
+import type { Journey } from '@/src/config/journey';
 
 export type ThemeName = 'light' | 'dark';
 export type { LangCode };
@@ -76,6 +77,14 @@ export const pinHintDismissedItem = storage.defineItem<boolean>('local:pinHintDi
 });
 export const reofferedItem = storage.defineItem<boolean>('local:reoffered', {
   fallback: false,
+});
+/*
+ * The journey (src/config/journey.ts): a few timestamps about this install —
+ * set up, first switch, first result, welcomed back. Local only, never
+ * synced: it describes this browser, and nobody else needs it.
+ */
+export const journeyItem = storage.defineItem<Journey | null>('local:journey', {
+  fallback: null,
 });
 /** The last release whose what's-new page was opened (src/config/update.ts). */
 export const announcedItem = storage.defineItem<string>('local:announced', {

@@ -4,6 +4,29 @@ All notable changes to IGFocus are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions match
 the Chrome Web Store / Firefox Add-ons releases.
 
+## [Unreleased] - first-run and retention
+
+### Added
+
+- One-click start: with nothing on, the panel leads with "Start with Quiet"
+  and a single button. The welcome page and the first-visit card on Instagram
+  list Quiet first and already ticked, so setup is one click
+- "Now open Instagram" card: after the first switch, until IGFocus has done
+  something on the page, the panel points at Instagram (it focuses an open
+  tab without reloading it, or opens one)
+- Week strip: the last 7 days as dots with "Active n of the last 7 days";
+  "time saved" (less Instagram than last week) is shown only when Time
+  mode measured it, and nothing is estimated
+- Welcome back: one note on Instagram after 3 or more days away, saying
+  everything is still on
+- One local re-offer of the first-visit card when an install still has
+  nothing on 3 days after setup
+- Local-only journey record (`local:journey`, timestamps only), documented
+  with every other stored metric in `docs/LOCAL-METRICS.md`. No server, no
+  analytics
+- `npm run check:journey`: fresh install, migration, welcome back, re-offer,
+  one-click Quiet and the new copy in all 12 languages
+
 ## [1.5.3] - Unreleased
 
 ### Changed

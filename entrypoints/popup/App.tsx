@@ -11,6 +11,7 @@ import {
   collapsedItem,
   enabledItem,
   firstRunDoneItem,
+  journeyItem,
   langItem,
   pausedUntilItem,
   pinHintDismissedItem,
@@ -45,6 +46,10 @@ import { PAUSE_MS } from '@/src/config/quiet-copy';
 import { snapshotOf, streakOn } from '@/src/config/stats';
 import { STATS_CHECK } from '@/src/lib/messages';
 import { confetti, confettiFrom } from '@/src/lib/confetti';
+import { awaitingResult, markOn, type Journey, type OnFrom } from '@/src/config/journey';
+import { MODE_BY_ID, setMode } from '@/src/config/modes';
+import { readJourney, updateJourney } from '@/src/lib/journey';
+import { openInstagram } from '@/src/lib/open-instagram';
 
 function checkAchievements() {
   browser.runtime.sendMessage({ type: STATS_CHECK }).catch(() => undefined);
@@ -69,6 +74,12 @@ export default function App() {
   const { days: focusDays, now: clock } = useFocusDays();
   const celebrated = useRef(false);
   const [pinHint, setPinHint] = useState(false);
+  const [journey, setJourney] = useState<Journey | null>(null);
+
+  useEffect(() => {
+    void readJourney().then(setJourney);
+    return journeyItem.watch((value) => setJourney(value));
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -162,28 +173,31 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  function commitSettings(next: Settings) {
+  function commitSettings(next: Settings, from: OnFrom = 'popup') {
     setNotice('');
     setSettings(next);
     void settingsItem.setValue(next).then(checkAchievements);
     void firstRunDoneItem.setValue(true);
+    if (FEATURES.some((feature) => isCounted(feature, next))) {
+      void updateJourney((current) => markOn(current, from, Date.now()));
+    }
   }
 
-  function changeMode(next: Settings, origin: HTMLElement | null) {
-    void updateSettings(next).then((done) => {
+  function changeMode(next: Settings, origin: HTMLElement | null, from: OnFrom = 'popup') {
+    void updateSettings(next, from).then((done) => {
       if (done && origin) confettiFrom(origin);
     });
   }
 
   // Every path that turns a save switch on — a mode, a section, the MP3
   // extractor — asks for downloads here, inside the click that threw it.
-  function updateSettings(next: Settings): Promise<boolean> {
+  function updateSettings(next: Settings, from: OnFrom = 'popup'): Promise<boolean> {
     if (!SAVE_FEATURES.some((id) => settings[id] !== true && next[id] === true)) {
-      commitSettings(next);
+      commitSettings(next, from);
       return Promise.resolve(true);
     }
     return grantAccess({ permissions: ['downloads'] }).then((granted) => {
-      if (granted) commitSettings(next);
+      if (granted) commitSettings(next, from);
       else setNotice(t(lang, 'downloadPermission'));
       return granted;
     });
@@ -315,8 +329,11 @@ export default function App() {
             daily={daily}
             focus={focusDays}
             streak={streakOn(daily, focusDays, today)}
+            awaiting={journey !== null && awaitingResult(journey, FEATURES.some((f) => isCounted(f, settings)))}
             onPause={() => setPause(Date.now() + PAUSE_MS)}
             onResume={() => setPause(0)}
+            onQuiet={(origin) => changeMode(setMode(settings, MODE_BY_ID.quiet, true), origin, 'suggest')}
+            onOpenInstagram={() => void openInstagram().then(() => window.close())}
           />
 
           <HealthNote lang={lang} />
